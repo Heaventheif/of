@@ -2,15 +2,13 @@
 <resources>
     <string name="ui_apps">التطبيقات</string>
     <string name="ui_archive_truncated">الأرشيف كبير: عُرضت أول العناصر فقط.</string>
-    <string name="ui_ascending">تصاعدي</string>
+    <string name="ui_dir_truncated">المجلد كبير: عُرضت أول 5000 عنصر فقط.</string>
     <string name="ui_back">رجوع</string>
-    <string name="ui_cancel">إلغاء</string>
     <string name="ui_copy">نسخ</string>
     <string name="ui_copying_n">نسخ %1$d عنصر</string>
     <string name="ui_delete">حذف</string>
     <string name="ui_delete_body">لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="ui_delete_title">حذف %1$d عنصر؟</string>
-    <string name="ui_descending">تنازلي</string>
     <string name="ui_documents">المستندات</string>
     <string name="ui_downloads">التنزيلات</string>
     <string name="ui_empty_folder">هذا المجلد فارغ</string>
@@ -34,9 +32,10 @@
     <string name="ui_music">الموسيقى</string>
     <string name="ui_no_media">لا توجد ملفات في هذا القسم</string>
     <string name="ui_no_results">لا توجد نتائج</string>
-    <string name="ui_ok">موافق</string>
     <string name="ui_op_queue_failed">تعذّرت إضافة العملية</string>
     <string name="ui_op_queued">أُضيفت العملية إلى القائمة</string>
+    <string name="ui_delete_partial_skipped">حُذف ما يمكن حذفه؛ %1$d عنصراً بلا مسار على القرص لم يُرسل</string>
+    <string name="ui_delete_none_deletable">لا يمكن حذف أي من العناصر المحددة (%1$d): لا تملك مساراً على القرص. لم يُرسل طلب حذف ولم يُغير شيء.</string>
     <string name="ui_paste_here">لصق هنا</string>
     <string name="ui_perm_body">يحتاج مدير الملفات هذا الإذن ليعرض ملفاتك ويدير مجلداتك. لا يتصل التطبيق بالإنترنت.</string>
     <string name="ui_perm_grant">منح الإذن</string>
@@ -50,12 +49,7 @@
     <string name="ui_selected_count">%1$d محدد</string>
     <string name="ui_share">مشاركة</string>
     <string name="ui_show_hidden">إظهار الملفات المخفية</string>
-    <string name="ui_sort_by">ترتيب حسب</string>
     <string name="ui_scroll_top">العودة إلى الأعلى</string>
-    <string name="ui_sort_modified">تاريخ التعديل</string>
-    <string name="ui_sort_name">الاسم</string>
-    <string name="ui_sort_size">الحجم</string>
-    <string name="ui_sort_type">النوع</string>
     <string name="ui_used_free">مستخدم %1$s · متاح %2$s</string>
     <string name="ui_videos">الفيديو</string>
     <string name="ui_about_body">مدير ملفات يعمل دون اتصال بالإنترنت. لا يجمع بياناتك ولا يرسلها.</string>
@@ -85,6 +79,8 @@
     <string name="ui_folders_first">المجلدات أولًا</string>
     <string name="ui_keep_editing">متابعة التحرير</string>
     <string name="ui_media_error">تعذّر تحميل المكتبة: %1$s</string>
+    <string name="ui_media_permission_denied">لم يُمنح إذن الوسائط لهذا القسم. امنحه من إعدادات النظام لعرض العناصر هنا.</string>
+    <string name="ui_media_limited">وصول محدود: تُعرض الوسائط التي اخترتها فقط.</string>
     <string name="ui_next">التالي</string>
     <string name="ui_nothing_playing">لا يوجد تشغيل حاليًا</string>
     <string name="ui_now_playing">قيد التشغيل</string>
@@ -119,7 +115,6 @@
     <string name="ui_new_file">ملف جديد</string>
     <string name="ui_err_create">تعذّر الإنشاء</string>
     <string name="ui_created">تم الإنشاء</string>
-    <string name="ui_open">فتح</string>
     <string name="ui_save_changes_body">أجريت تعديلات داخل الأرشيف لم تُحفظ بعد. هل تريد حفظها قبل الخروج؟</string>
     <string name="ui_save_changes_title">حفظ التعديلات؟</string>
     <string name="ui_saving">جارٍ حفظ الأرشيف…</string>
@@ -157,12 +152,12 @@
     <string name="ui_bulk_zeros">أصفار قبل الرقم</string>
     <string name="ui_bulk_zeros_hint">فارغ أو 0 = بلا أصفار</string>
     <string name="ui_bulk_summary">سيتغير %1$d · بلا تغيير %2$d · مشاكل %3$d</string>
+    <string name="ui_bulk_st_unchanged">لن يتغير اسمه</string>
     <string name="ui_bulk_st_dup">اسم مكرر داخل الدفعة</string>
     <string name="ui_bulk_st_conflict">يوجد عنصر آخر بهذا الاسم</string>
     <string name="ui_bulk_st_invalid">اسم غير صالح</string>
-    <string name="ui_bulk_tok_name">الاسم الأصلي</string>
-    <string name="ui_bulk_tok_number">رقم</string>
-    <string name="ui_bulk_nothing">لم يتغير أي اسم بعد — عدّل القالب أو الامتداد</string>
+    <string name="ui_bulk_meta_number">الرقم %1$s</string>
+    <string name="ui_bulk_meta_ext">الامتداد %1$s</string>
     <string name="ui_bulk_apply">تنفيذ</string>
     <string name="ui_bulk_blocked">لم تُنفَّذ العملية: توجد تعارضات أو أسماء غير صالحة</string>
     <string name="ui_bulk_failed">فشلت إعادة التسمية وأُعيدت الملفات كما كانت (%1$d)</string>
@@ -232,4 +227,17 @@
     <string name="ui_detail_unavailable">المعلومات غير متاحة: الملف غير موجود أو مساره غير معروف</string>
     <string name="ui_copy_path">نسخ المسار</string>
     <string name="ui_path_copied">تم نسخ المسار</string>
+    <string name="ui_ascending">تصاعدي</string>
+    <string name="ui_cancel">إلغاء</string>
+    <string name="ui_descending">تنازلي</string>
+    <string name="ui_ok">موافق</string>
+    <string name="ui_sort_by">ترتيب حسب</string>
+    <string name="ui_sort_modified">تاريخ التعديل</string>
+    <string name="ui_sort_name">الاسم</string>
+    <string name="ui_sort_size">الحجم</string>
+    <string name="ui_sort_type">النوع</string>
+    <string name="ie_edit_image">تعديل الصورة</string>
+    <string name="incoming_confirm_title">استيراد ملفات كبيرة؟</string>
+    <string name="incoming_confirm_message">يطلب تطبيق آخر استيراد ما مجموعه %1$d ميغابايت إلى مساحة التخزين المؤقت للتطبيق. هل تريد المتابعة؟</string>
+    <string name="incoming_confirm_accept">استيراد</string>
 </resources>

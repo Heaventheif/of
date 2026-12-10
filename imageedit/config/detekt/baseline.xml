@@ -1,0 +1,402 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:CutEngine.kt$CutEngine$c != null &amp;&amp; c.first === original &amp;&amp; c.second == cell &amp;&amp; !c.third.isRecycled</ID>
+    <ID>ComplexCondition:CutEngine.kt$CutEngine$ops.isEmpty() || docW &lt;= 0f || out.width &lt;= 0 || out.height &lt;= 0</ID>
+    <ID>ComplexCondition:EditorCanvas.kt$released &amp;&amp; pressed.isEmpty() &amp;&amp; (mode == ModePinch || mode == ModePipPinch)</ID>
+    <ID>ComplexCondition:ImageRenderer.kt$ImageRenderer$identityTransform &amp;&amp; layers.none { it.visible } &amp;&amp; !opaqueBackground &amp;&amp; adjust.isIdentity</ID>
+    <ID>ComplexCondition:ImageRenderer.kt$ImageRenderer$src.width() &lt;= 0f || src.height() &lt;= 0f || dst.width() &lt;= 0f || dst.height() &lt;= 0f</ID>
+    <ID>ComplexCondition:LiveGestures.kt$LiveGestures$docX &lt; 0f || docY &lt; 0f || docX &gt; s.docW || docY &gt; s.docH</ID>
+    <ID>CyclomaticComplexMethod:AdjustToolPanel.kt$@Composable fun AdjustToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>CyclomaticComplexMethod:CutToolPanel.kt$@Composable fun CutToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>CyclomaticComplexMethod:EditorCanvas.kt$@Composable fun EditorCanvas( state: EditorUiState, preview: Bitmap?, controller: EditorCanvasController, fonts: org.openfilemanager.imageedit.engine.EditorFonts, cropRect: FloatRect?, onCropRectChange: (FloatRect?) -&gt; Unit, liveCut: LiveCut? = null )</ID>
+    <ID>CyclomaticComplexMethod:EditorCanvasDrawing.kt$internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame( preview: Bitmap?, state: EditorUiState, cropRect: FloatRect?, liveCut: LiveCut?, geom: () -&gt; Layer0Geom, textMeasurer: androidx.compose.ui.text.TextMeasurer )</ID>
+    <ID>CyclomaticComplexMethod:EditorCanvasDrawing.kt$internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiveCutOverlay( g: Layer0Geom, live: LiveCut )</ID>
+    <ID>CyclomaticComplexMethod:ImageEditorScreen.kt$@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) @Composable fun ImageEditorScreen( path: String, resume: Boolean = false, session: Long = 0L, fonts: org.openfilemanager.imageedit.engine.EditorFonts, scanFiles: (List&lt;String&gt;) -&gt; Unit, onBack: () -&gt; Unit, onSaved: () -&gt; Unit = {} )</ID>
+    <ID>CyclomaticComplexMethod:ImageRenderer.kt$ImageRenderer$fun render( base: Bitmap, transform: ImageTransform, layers: List&lt;EditLayer&gt;, docScale: Float, opaqueBackground: Boolean, adjust: Adjust = Adjust(), fonts: EditorFonts ): Bitmap</ID>
+    <ID>CyclomaticComplexMethod:ImageRenderer.kt$ImageRenderer$private fun drawImageLayer(canvas: Canvas, layer: EditLayer.Image, full: Affine2, upright: Affine2)</ID>
+    <ID>CyclomaticComplexMethod:ImageToolPanel.kt$@Composable internal fun ImageToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>CyclomaticComplexMethod:LayerOperations.kt$LayerOperations$private fun bakeOverlayUpright(dst: java.io.File, orientation: Int): String?</ID>
+    <ID>CyclomaticComplexMethod:ShapeRenderer.kt$ShapeRenderer$fun shapePath(kind: ShapeKind, l: Float, t: Float, r: Float, b: Float): Path?</ID>
+    <ID>CyclomaticComplexMethod:ShapeRenderer.kt$ShapeRenderer$internal fun drawShapeLayer(canvas: Canvas, layer: EditLayer.Shape, full: Affine2, upright: Affine2)</ID>
+    <ID>CyclomaticComplexMethod:ShapesToolPanel.kt$@Composable internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>CyclomaticComplexMethod:ShapesToolPanel.kt$private fun shapeLabel(kind: ShapeKind): Int</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:ImageEditorScreen.kt$(tool, icon, labelRes, shortRes)</ID>
+    <ID>EmptyElseBlock:ImageEditorViewModel.kt$ImageEditorViewModel$if (e is EditorEvent.Saved) discardDraft()</ID>
+    <ID>FunctionNaming:AdjustToolPanel.kt$@Composable fun AdjustToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>FunctionNaming:AdjustToolPanel.kt$@Composable private fun AdjustSlider( vm: ImageEditorViewModel, labelRes: Int, value: Int, range: IntRange, set: (Int, Adjust) -&gt; Adjust )</ID>
+    <ID>FunctionNaming:ColorPickers.kt$@Composable fun EditorColorRow(selected: Long, onPick: (Long) -&gt; Unit)</ID>
+    <ID>FunctionNaming:ColorPickers.kt$@Composable private fun ColorPartSlider(labelRes: Int, value: Float, range: ClosedFloatingPointRange&lt;Float&gt;, on: (Float) -&gt; Unit)</ID>
+    <ID>FunctionNaming:ColorPickers.kt$@Composable private fun ColorSwatch(color: Color, selected: Boolean, description: String? = null, onClick: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:CropToolPanel.kt$@Composable internal fun CropToolPanel( vm: ImageEditorViewModel, state: EditorUiState, cropRect: FloatRect?, onCropRectChange: (FloatRect?) -&gt; Unit )</ID>
+    <ID>FunctionNaming:CropToolPanel.kt$@Composable private fun CustomRatioDialog( onDismiss: () -&gt; Unit, onApply: (Int, Int) -&gt; Unit )</ID>
+    <ID>FunctionNaming:CutToolPanel.kt$@Composable fun CutToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>FunctionNaming:CutToolPanel.kt$@Composable private fun CutModeChip( current: CutMode, mode: CutMode, icon: ImageVector, label: Int, vm: ImageEditorViewModel )</ID>
+    <ID>FunctionNaming:CutToolPanel.kt$@Composable private fun CutShapeChip( current: CutShape, shape: CutShape, icon: ImageVector, label: Int, vm: ImageEditorViewModel )</ID>
+    <ID>FunctionNaming:CutToolPanel.kt$@Composable private fun CutSlider( vm: ImageEditorViewModel, label: String, value: Int, range: IntRange, onCommit: (Int) -&gt; Unit )</ID>
+    <ID>FunctionNaming:DrawToolPanel.kt$@Composable internal fun DrawToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>FunctionNaming:EditorCanvas.kt$@Composable fun EditorCanvas( state: EditorUiState, preview: Bitmap?, controller: EditorCanvasController, fonts: org.openfilemanager.imageedit.engine.EditorFonts, cropRect: FloatRect?, onCropRectChange: (FloatRect?) -&gt; Unit, liveCut: LiveCut? = null )</ID>
+    <ID>FunctionNaming:EditorCanvasControls.kt$@Composable internal fun ZoomControls( zoom: Float, panned: Boolean, onZoom: (Float) -&gt; Unit, onReset: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:ImageEditorScreen.kt$@Composable private fun PanelHandle(open: Boolean, onOpenChange: (Boolean) -&gt; Unit)</ID>
+    <ID>FunctionNaming:ImageEditorScreen.kt$@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) @Composable fun ImageEditorScreen( path: String, resume: Boolean = false, session: Long = 0L, fonts: org.openfilemanager.imageedit.engine.EditorFonts, scanFiles: (List&lt;String&gt;) -&gt; Unit, onBack: () -&gt; Unit, onSaved: () -&gt; Unit = {} )</ID>
+    <ID>FunctionNaming:ImageEditorScreen.kt$@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) @Composable private fun SaveDialog( defaultName: String, hasCut: Boolean = false, fullSize: Pair&lt;Int, Int&gt; = 1 to 1, onSave: (String, ExportFormat, Int, Float) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:ImageToolPanel.kt$@Composable internal fun ImageToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>FunctionNaming:LayerCommon.kt$@Composable internal fun LayerCommonRow(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>FunctionNaming:PanelPrimitives.kt$@Composable fun EditorToolPanel( vm: ImageEditorViewModel, state: EditorUiState, cropRect: FloatRect?, onCropRectChange: (FloatRect?) -&gt; Unit )</ID>
+    <ID>FunctionNaming:PanelPrimitives.kt$@Composable fun PanelColumn(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -&gt; Unit)</ID>
+    <ID>FunctionNaming:PanelPrimitives.kt$@Composable fun PanelLabel(text: String)</ID>
+    <ID>FunctionNaming:PanelPrimitives.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun LabeledSlider( label: String, value: Float, range: ClosedFloatingPointRange&lt;Float&gt;, steps: Int = 0, onCommit: (Float, Boolean) -&gt; Unit )</ID>
+    <ID>FunctionNaming:RotateToolPanel.kt$@Composable internal fun RotateToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>FunctionNaming:ShapesToolPanel.kt$@Composable internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>FunctionNaming:ShapesToolPanel.kt$@Composable private fun ShapeIcon(kind: ShapeKind, tint: Color, modifier: Modifier = Modifier.size(28.dp))</ID>
+    <ID>FunctionNaming:TextToolPanel.kt$@Composable internal fun TextToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>FunctionNaming:TextToolPanel.kt$@Composable private fun FontChip(selected: Boolean, label: String, family: EditorFontFamily, fonts: org.openfilemanager.imageedit.engine.EditorFonts, onClick: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:TextToolPanel.kt$@Composable private fun TextContentSection(vm: ImageEditorViewModel, sel: EditLayer.Text)</ID>
+    <ID>FunctionNaming:TextToolPanel.kt$@Composable private fun TextEffectsSection(vm: ImageEditorViewModel, sel: EditLayer.Text, state: EditorUiState)</ID>
+    <ID>FunctionNaming:TextToolPanel.kt$@Composable private fun TextFontSection(vm: ImageEditorViewModel, sel: EditLayer.Text)</ID>
+    <ID>FunctionNaming:TextToolPanel.kt$@Composable private fun TextSlider( vm: ImageEditorViewModel, label: String, value: Float, range: ClosedFloatingPointRange&lt;Float&gt;, apply: (EditLayer.Text, Float) -&gt; EditLayer.Text )</ID>
+    <ID>FunctionNaming:TextToolPanel.kt$@Composable private fun TextStyleSection(vm: ImageEditorViewModel, sel: EditLayer.Text, state: EditorUiState)</ID>
+    <ID>InstanceOfCheckForException:ImageExporter.kt$ImageExporter$t is CancellationException</ID>
+    <ID>LongMethod:AdjustToolPanel.kt$@Composable fun AdjustToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>LongMethod:CropToolPanel.kt$@Composable internal fun CropToolPanel( vm: ImageEditorViewModel, state: EditorUiState, cropRect: FloatRect?, onCropRectChange: (FloatRect?) -&gt; Unit )</ID>
+    <ID>LongMethod:CutToolPanel.kt$@Composable fun CutToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>LongMethod:EditorCanvas.kt$@Composable fun EditorCanvas( state: EditorUiState, preview: Bitmap?, controller: EditorCanvasController, fonts: org.openfilemanager.imageedit.engine.EditorFonts, cropRect: FloatRect?, onCropRectChange: (FloatRect?) -&gt; Unit, liveCut: LiveCut? = null )</ID>
+    <ID>LongMethod:EditorCanvasDrawing.kt$internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame( preview: Bitmap?, state: EditorUiState, cropRect: FloatRect?, liveCut: LiveCut?, geom: () -&gt; Layer0Geom, textMeasurer: androidx.compose.ui.text.TextMeasurer )</ID>
+    <ID>LongMethod:EditorCanvasDrawing.kt$internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiveCutOverlay( g: Layer0Geom, live: LiveCut )</ID>
+    <ID>LongMethod:ImageEditorScreen.kt$@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) @Composable fun ImageEditorScreen( path: String, resume: Boolean = false, session: Long = 0L, fonts: org.openfilemanager.imageedit.engine.EditorFonts, scanFiles: (List&lt;String&gt;) -&gt; Unit, onBack: () -&gt; Unit, onSaved: () -&gt; Unit = {} )</ID>
+    <ID>LongMethod:ImageEditorScreen.kt$@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) @Composable private fun SaveDialog( defaultName: String, hasCut: Boolean = false, fullSize: Pair&lt;Int, Int&gt; = 1 to 1, onSave: (String, ExportFormat, Int, Float) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
+    <ID>LongMethod:ImageRenderer.kt$ImageRenderer$private fun drawImageLayer(canvas: Canvas, layer: EditLayer.Image, full: Affine2, upright: Affine2)</ID>
+    <ID>LongMethod:ImageToolPanel.kt$@Composable internal fun ImageToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>LongMethod:ShapeRenderer.kt$ShapeRenderer$internal fun drawShapeLayer(canvas: Canvas, layer: EditLayer.Shape, full: Affine2, upright: Affine2)</ID>
+    <ID>LongMethod:ShapesToolPanel.kt$@Composable internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
+    <ID>LongParameterList:EditorCanvas.kt$( state: EditorUiState, preview: Bitmap?, controller: EditorCanvasController, fonts: org.openfilemanager.imageedit.engine.EditorFonts, cropRect: FloatRect?, onCropRectChange: (FloatRect?) -&gt; Unit, liveCut: LiveCut? = null )</ID>
+    <ID>LongParameterList:EditorCanvasDrawing.kt$( preview: Bitmap?, state: EditorUiState, cropRect: FloatRect?, liveCut: LiveCut?, geom: () -&gt; Layer0Geom, textMeasurer: androidx.compose.ui.text.TextMeasurer )</ID>
+    <ID>LongParameterList:EditorCanvasGeom.kt$Layer0Geom$( val outW: Int, val outH: Int, val s: EditorUiState, val zoom: Float, val pan: Offset, val viewSize: IntSize, val fit: Float, val density: Float = 1f, val fonts: org.openfilemanager.imageedit.engine.EditorFonts )</ID>
+    <ID>LongParameterList:EditorDraftManager.kt$EditorDraftManager$( private val store: EditorDraftStore, private val imagePath: String, private val scope: CoroutineScope, private val state: StateFlow&lt;EditorUiState&gt;, private val events: SendChannel&lt;EditorEvent&gt;, private val snapshotOf: (EditorUiState) -&gt; Snapshot, private val selectedLayerId: () -&gt; Long?, private val nextId: () -&gt; Long )</ID>
+    <ID>LongParameterList:ImageEditorScreen.kt$( path: String, resume: Boolean = false, session: Long = 0L, fonts: org.openfilemanager.imageedit.engine.EditorFonts, scanFiles: (List&lt;String&gt;) -&gt; Unit, onBack: () -&gt; Unit, onSaved: () -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:ImageExportController.kt$ImageExportController$( private val scope: CoroutineScope, private val getState: () -&gt; EditorUiState, private val setSaving: (Boolean) -&gt; Unit, private val emit: (EditorEvent) -&gt; Unit, private val dispatcher: CoroutineDispatcher = AppDispatchers.io, private val saveFailedRes: Int, private val replaceFailedRes: Int, private val saveAsCopyOp: suspend ( snapshot: ExportSnapshot, baseName: String, format: ExportFormat, quality: Int, scale: Float ) -&gt; ImageExporter.ExportResult, private val replaceOriginalOp: suspend ( snapshot: ExportSnapshot, quality: Int ) -&gt; ImageExporter.ExportResult, )</ID>
+    <ID>LongParameterList:ImageExporter.kt$ImageExporter$( fonts: EditorFonts, src: Path, transform: ImageTransform, layers: List&lt;EditLayer&gt;, cutOps: List&lt;CutOp&gt;, format: ExportFormat, adjust: Adjust, scale: Float )</ID>
+    <ID>LongParameterList:ImageExporter.kt$ImageExporter$( scanFiles: (List&lt;String&gt;) -&gt; Unit, fonts: EditorFonts, originalPath: String, transform: ImageTransform, layers: List&lt;EditLayer&gt;, cutOps: List&lt;CutOp&gt;, baseName: String, format: ExportFormat, quality: Int, adjust: Adjust = Adjust(), scale: Float = 1f )</ID>
+    <ID>LongParameterList:ImageExporter.kt$ImageExporter$( scanFiles: (List&lt;String&gt;) -&gt; Unit, fonts: EditorFonts, originalPath: String, transform: ImageTransform, layers: List&lt;EditLayer&gt;, cutOps: List&lt;CutOp&gt;, quality: Int, adjust: Adjust = Adjust() )</ID>
+    <ID>LongParameterList:ImageRenderer.kt$ImageRenderer$( base: Bitmap, transform: ImageTransform, layers: List&lt;EditLayer&gt;, docScale: Float, opaqueBackground: Boolean, adjust: Adjust = Adjust(), fonts: EditorFonts )</ID>
+    <ID>LongParameterList:ImageRenderer.kt$ImageRenderer$( st: PipStyle, left: Float, top: Float, w: Float, h: Float, cornerRadius: Float )</ID>
+    <ID>LongParameterList:ImageRenderer.kt$ImageRenderer$(layer: EditLayer, docX: Float, docY: Float, docW: Float, docH: Float, slop: Float, fonts: EditorFonts)</ID>
+    <ID>LongParameterList:LayerOperations.kt$LayerOperations$( private val app: Application, private val state: MutableStateFlow&lt;EditorUiState&gt;, private val mutate: (Boolean, (EditorUiState) -&gt; EditorUiState) -&gt; Unit, private val history: ImageEditHistory&lt;Snapshot&gt;, private val idGen: AtomicLong, private val scope: CoroutineScope, private val events: SendChannel&lt;EditorEvent&gt; )</ID>
+    <ID>LongParameterList:LiveGestures.kt$LiveGestures$( private val state: MutableStateFlow&lt;EditorUiState&gt;, private val mutate: (Boolean, (EditorUiState) -&gt; EditorUiState) -&gt; Unit, private val history: ImageEditHistory&lt;Snapshot&gt;, private val snapshotOf: (EditorUiState) -&gt; Snapshot, private val refreshFlags: (EditorUiState) -&gt; EditorUiState, private val fonts: EditorFonts, private val idGen: AtomicLong, private val pipeline: RenderPipeline, private val liveCut: MutableStateFlow&lt;LiveCut?&gt; )</ID>
+    <ID>LongParameterList:RenderPipeline.kt$RenderPipeline$( private val scope: CoroutineScope, private val state: () -&gt; EditorUiState, private val showOriginal: StateFlow&lt;Boolean&gt;, private val preview: MutableStateFlow&lt;Bitmap?&gt;, private val fonts: EditorFonts, private val liveStroke: () -&gt; EditLayer.Stroke?, private val liveShape: () -&gt; EditLayer.Shape? )</ID>
+    <ID>LongParameterList:ShapeRenderer.kt$ShapeRenderer$( canvas: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, paint: Paint )</ID>
+    <ID>LongParameterList:TextRenderer.kt$TextRenderer$( canvas: Canvas, layer: EditLayer.Text, full: Affine2, upright: Affine2, docW: Float, fonts: EditorFonts )</ID>
+    <ID>LoopWithTooManyJumpStatements:EditorCanvas.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:EditorSessionTypes.kt$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ImageEditorViewModel.kt$ImageEditorViewModel$for</ID>
+    <ID>LoopWithTooManyJumpStatements:RenderPipeline.kt$RenderPipeline$for</ID>
+    <ID>MagicNumber:AdjustToolPanel.kt$100</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFF000000</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFF00ACC1</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFF00E476</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFF1E88E5</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFF8E24AA</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFFD81B60</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFFE53935</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFFFB8C00</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFFFDD835</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:ColorPickers.kt$0xFFFFFFFFL</ID>
+    <ID>MagicNumber:ColorPickers.kt$100f</ID>
+    <ID>MagicNumber:ColorPickers.kt$120f</ID>
+    <ID>MagicNumber:ColorPickers.kt$3</ID>
+    <ID>MagicNumber:ColorPickers.kt$360f</ID>
+    <ID>MagicNumber:ColorPickers.kt$80f</ID>
+    <ID>MagicNumber:CropToolPanel.kt$0.01f</ID>
+    <ID>MagicNumber:CropToolPanel.kt$100</ID>
+    <ID>MagicNumber:CropToolPanel.kt$16f</ID>
+    <ID>MagicNumber:CropToolPanel.kt$3</ID>
+    <ID>MagicNumber:CropToolPanel.kt$3f</ID>
+    <ID>MagicNumber:CropToolPanel.kt$45f</ID>
+    <ID>MagicNumber:CropToolPanel.kt$4f</ID>
+    <ID>MagicNumber:CropToolPanel.kt$5f</ID>
+    <ID>MagicNumber:CropToolPanel.kt$9f</ID>
+    <ID>MagicNumber:CropTransformOps.kt$CropTransformOps$4</ID>
+    <ID>MagicNumber:CutEngine.kt$CutEngine$0.5f</ID>
+    <ID>MagicNumber:CutEngine.kt$CutEngine$100</ID>
+    <ID>MagicNumber:CutEngine.kt$CutEngine$100f</ID>
+    <ID>MagicNumber:CutToolPanel.kt$100</ID>
+    <ID>MagicNumber:CutToolPanel.kt$10f</ID>
+    <ID>MagicNumber:CutToolPanel.kt$240f</ID>
+    <ID>MagicNumber:CutToolPanel.kt$300f</ID>
+    <ID>MagicNumber:CutToolPanel.kt$6f</ID>
+    <ID>MagicNumber:DrawToolPanel.kt$60f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$0.01f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$0.25f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$0.6f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$1.7f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$12f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$16f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$24f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$48f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$4f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$6f</ID>
+    <ID>MagicNumber:EditorCanvas.kt$8f</ID>
+    <ID>MagicNumber:EditorCanvasControls.kt$1.01f</ID>
+    <ID>MagicNumber:EditorCanvasControls.kt$1.5f</ID>
+    <ID>MagicNumber:EditorCanvasControls.kt$100f</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$0xFF00E5FF</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$0xFF00E676</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$0xFFFF5252</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$1.5f</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$12</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$12f</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$2.5f</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$20f</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$28f</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$3</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$3f</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$4</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$4f</ID>
+    <ID>MagicNumber:EditorCanvasDrawing.kt$5f</ID>
+    <ID>MagicNumber:EditorCanvasGeom.kt$12f</ID>
+    <ID>MagicNumber:EditorCanvasGeom.kt$Layer0Geom$3</ID>
+    <ID>MagicNumber:EditorCanvasGeom.kt$Layer0Geom$4</ID>
+    <ID>MagicNumber:EditorCanvasGeom.kt$Layer0Geom$48f</ID>
+    <ID>MagicNumber:EditorCanvasGeom.kt$Layer0Geom$56f</ID>
+    <ID>MagicNumber:EditorDraftCodec.kt$DraftFieldReader$200_000</ID>
+    <ID>MagicNumber:EditorModels.kt$100</ID>
+    <ID>MagicNumber:EditorSessionTypes.kt$12f</ID>
+    <ID>MagicNumber:ImageDecoder.kt$ImageDecoder$180f</ID>
+    <ID>MagicNumber:ImageDecoder.kt$ImageDecoder$3</ID>
+    <ID>MagicNumber:ImageDecoder.kt$ImageDecoder$4</ID>
+    <ID>MagicNumber:ImageDecoder.kt$ImageDecoder$5</ID>
+    <ID>MagicNumber:ImageDecoder.kt$ImageDecoder$6</ID>
+    <ID>MagicNumber:ImageDecoder.kt$ImageDecoder$7</ID>
+    <ID>MagicNumber:ImageDecoder.kt$ImageDecoder$8</ID>
+    <ID>MagicNumber:ImageDecoder.kt$ImageDecoder$90f</ID>
+    <ID>MagicNumber:ImageEditorScreen.kt$0.25f</ID>
+    <ID>MagicNumber:ImageEditorScreen.kt$0.36f</ID>
+    <ID>MagicNumber:ImageEditorScreen.kt$0.45f</ID>
+    <ID>MagicNumber:ImageEditorScreen.kt$0.5f</ID>
+    <ID>MagicNumber:ImageEditorScreen.kt$0.75f</ID>
+    <ID>MagicNumber:ImageEditorScreen.kt$90</ID>
+    <ID>MagicNumber:ImageEditorViewModel.kt$ImageEditorViewModel$2048</ID>
+    <ID>MagicNumber:ImageEditorViewModel.kt$ImageEditorViewModel$72f</ID>
+    <ID>MagicNumber:ImageExporter.kt$ImageExporter$0.05f</ID>
+    <ID>MagicNumber:ImageExporter.kt$ImageExporter$0x20</ID>
+    <ID>MagicNumber:ImageExporter.kt$ImageExporter$0x7f</ID>
+    <ID>MagicNumber:ImageExporter.kt$ImageExporter$10</ID>
+    <ID>MagicNumber:ImageExporter.kt$ImageExporter$100</ID>
+    <ID>MagicNumber:ImageExporter.kt$ImageExporter$256</ID>
+    <ID>MagicNumber:ImageExporter.kt$ImageExporter$80</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0.1f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0.25f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0.35f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0.3f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0.45f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0.55f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0.5f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0.6f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0.75f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$0xFFFFFFFF</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$1.35f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$100</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$100f</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$255</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$3</ID>
+    <ID>MagicNumber:ImageRenderer.kt$ImageRenderer$4</ID>
+    <ID>MagicNumber:ImageToolPanel.kt$0.1f</ID>
+    <ID>MagicNumber:ImageToolPanel.kt$0.25f</ID>
+    <ID>MagicNumber:ImageToolPanel.kt$0.5f</ID>
+    <ID>MagicNumber:LayerCommon.kt$100f</ID>
+    <ID>MagicNumber:LayerCommon.kt$5f</ID>
+    <ID>MagicNumber:LayerOperations.kt$LayerOperations$0.01f</ID>
+    <ID>MagicNumber:LayerOperations.kt$LayerOperations$100</ID>
+    <ID>MagicNumber:LayerOperations.kt$LayerOperations$1000</ID>
+    <ID>MagicNumber:LayerOperations.kt$LayerOperations$16f</ID>
+    <ID>MagicNumber:LayerOperations.kt$LayerOperations$24</ID>
+    <ID>MagicNumber:LayerOperations.kt$LayerOperations$24f</ID>
+    <ID>MagicNumber:LayerOperations.kt$LayerOperations$5</ID>
+    <ID>MagicNumber:LayerOperations.kt$LayerOperations$60</ID>
+    <ID>MagicNumber:LayerOperations.kt$LayerOperations$7L</ID>
+    <ID>MagicNumber:LiveGestures.kt$LiveGestures$0.05f</ID>
+    <ID>MagicNumber:LiveGestures.kt$LiveGestures$1.5f</ID>
+    <ID>MagicNumber:LiveGestures.kt$LiveGestures$100</ID>
+    <ID>MagicNumber:LiveGestures.kt$LiveGestures$16f</ID>
+    <ID>MagicNumber:LiveGestures.kt$LiveGestures$300f</ID>
+    <ID>MagicNumber:LiveGestures.kt$LiveGestures$4</ID>
+    <ID>MagicNumber:LiveGestures.kt$LiveGestures$4f</ID>
+    <ID>MagicNumber:LiveGestures.kt$LiveGestures$8f</ID>
+    <ID>MagicNumber:PipGestureMath.kt$PipGestureMath$180f</ID>
+    <ID>MagicNumber:PipGestureMath.kt$PipGestureMath$360f</ID>
+    <ID>MagicNumber:RotateToolPanel.kt$45f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.12f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.18f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.22f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.25f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.30f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.35f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.3f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.42f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.4f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.5f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.65f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.6f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.80f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$0.8f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$10</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$255</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$26.0</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$3.5f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$360.0</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$3f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$4f</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$5</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$6</ID>
+    <ID>MagicNumber:ShapeRenderer.kt$ShapeRenderer$90.0</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$0.085f</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$0.14f</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$0.22f</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$0.26f</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$0.2f</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$0.32f</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$0.5f</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$0.70f</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$0.74f</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$28.0</ID>
+    <ID>MagicNumber:ShapesToolPanel.kt$40f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$0.35f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$0.4f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$0.55f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$0.5f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$0.65f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$0.85f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$0.9f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$16</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$2.2f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$2.6f</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$255</ID>
+    <ID>MagicNumber:StrokeRenderer.kt$StrokeRenderer$8</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$0.05f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$0.08f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$0.114f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$0.12f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$0.1f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$0.299f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$0.35f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$0.587f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$0.5f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$255</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$255f</ID>
+    <ID>MagicNumber:TextRenderer.kt$TextRenderer$3f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$0.08f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$0xFF000000</ID>
+    <ID>MagicNumber:TextToolPanel.kt$0xFF000000L</ID>
+    <ID>MagicNumber:TextToolPanel.kt$0xFFL</ID>
+    <ID>MagicNumber:TextToolPanel.kt$100f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$10f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$140f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$20f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$24</ID>
+    <ID>MagicNumber:TextToolPanel.kt$24f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$250f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$255L</ID>
+    <ID>MagicNumber:TextToolPanel.kt$255f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$40f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$5f</ID>
+    <ID>MagicNumber:TextToolPanel.kt$70f</ID>
+    <ID>MaxLineLength:AdjustToolPanel.kt$else</ID>
+    <ID>MaxLineLength:ColorPickers.kt$val customArgb = android.graphics.Color.HSVToColor(floatArrayOf(hue, sat / 100f, bri / 100f)).toLong() and 0xFFFFFFFFL</ID>
+    <ID>MaxLineLength:CutToolPanel.kt$CutShapeChip(state.cutShape, CutShape.CIRCLE, Icons.Outlined.RadioButtonUnchecked, R.string.ie_cut_shape_circle, vm)</ID>
+    <ID>MaxLineLength:CutToolPanel.kt$CutShapeChip(state.cutShape, CutShape.ELLIPSE, Icons.Outlined.Circle, R.string.ie_cut_shape_ellipse, vm)</ID>
+    <ID>MaxLineLength:CutToolPanel.kt$CutShapeChip(state.cutShape, CutShape.SQUARE, Icons.Outlined.Square, R.string.ie_cut_shape_square, vm)</ID>
+    <ID>MaxLineLength:EditorCanvas.kt$if (!cropStarted) { cropStarted = true; cropStartRect = liveCrop ?: g.fullPreCropRect() }</ID>
+    <ID>MaxLineLength:EditorCanvas.kt$val</ID>
+    <ID>MaxLineLength:EditorCanvasControls.kt$FilledTonalIconButton</ID>
+    <ID>MaxLineLength:EditorCanvasDrawing.kt$android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)</ID>
+    <ID>MaxLineLength:EditorCanvasGeom.kt$internal</ID>
+    <ID>MaxLineLength:EditorDraftCodec.kt$EditorDraftCodec$docWidth = float()</ID>
+    <ID>MaxLineLength:EditorDraftCodec.kt$EditorDraftCodec$id = long()</ID>
+    <ID>MaxLineLength:EditorDraftCodec.kt$EditorDraftCodec$is CutOp.Wand -&gt; { str("wand"); float(op.x); float(op.y); int(op.tolerance); int(op.edgeStop); int(op.feather) }</ID>
+    <ID>MaxLineLength:EditorDraftStore.kt$EditorDraftStore$Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)</ID>
+    <ID>MaxLineLength:EditorModels.kt$EditorFontFamily.Companion$val ARABIC_LIST = listOf(AR_AMIRI, AR_SCHEHERAZADE, AR_TAJAWAL, AR_ALMARAI, AR_LATEEF, AR_NASKH, AR_SANS, AR_MEDIUM, AR_LIGHT, AR_CONDENSED, AR_BLACK)</ID>
+    <ID>MaxLineLength:EditorSessionTypes.kt$copy(centerX = centerX + dx, centerY = centerY + dy, points = points.map { Pair(it.first + dx, it.second + dy) })</ID>
+    <ID>MaxLineLength:EditorSessionTypes.kt$copy(centerX = centerX + dx, centerY = centerY + dy, x1 = x1 + dx, y1 = y1 + dy, x2 = x2 + dx, y2 = y2 + dy)</ID>
+    <ID>MaxLineLength:EditorSessionTypes.kt$internal</ID>
+    <ID>MaxLineLength:ImageEditorScreen.kt$ToolbarItem(EditorTool.ROTATE, Icons.AutoMirrored.Outlined.RotateRight, R.string.ie_tool_rotate, R.string.ie_short_rotate)</ID>
+    <ID>MaxLineLength:ImageEditorScreen.kt$confirm = DialogAction(stringResource(R.string.ie_discard), { showDiscard = false; vm.discardDraft(); onBack() }, destructive = true)</ID>
+    <ID>MaxLineLength:ImageEditorScreen.kt$tint = if (compareToggle) MaterialTheme.colorScheme.primary else androidx.compose.material3.LocalContentColor.current</ID>
+    <ID>MaxLineLength:ImageEditorViewModel.kt$ImageEditorViewModel$_events.trySend(EditorEvent.Message(if (missing == 0) R.string.ie_draft_restored else R.string.ie_draft_partial))</ID>
+    <ID>MaxLineLength:ImageEditorViewModel.kt$ImageEditorViewModel$val bmp = if (src.isFile) ImageDecoder.decodeOverlay(app, android.net.Uri.fromFile(src).toString()) else null</ID>
+    <ID>MaxLineLength:ImageRenderer.kt$ImageRenderer$canvas.drawPath(framePath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (st.backgroundColor ?: 0xFFFFFFFF).toInt() })</ID>
+    <ID>MaxLineLength:ImageRenderer.kt$ImageRenderer$fun</ID>
+    <ID>MaxLineLength:ImageToolPanel.kt$FilterChip</ID>
+    <ID>MaxLineLength:LayerOperations.kt$LayerOperations$ImageEditorViewModel.PipAlign.FIT_WIDTH -&gt; sel.copy(centerX = s.docW / 2f, docWidth = s.docW, docHeight = null)</ID>
+    <ID>MaxLineLength:LayerOperations.kt$LayerOperations$s.copy(layers = s.layers.map { if (it.id == sel.id) (it as EditLayer.Image).copy(visible = !it.visible) else it })</ID>
+    <ID>MaxLineLength:LayerOperations.kt$LayerOperations$val copy = sel.copy(id = idGen.getAndIncrement(), centerX = sel.centerX + shift, centerY = sel.centerY + shift)</ID>
+    <ID>MaxLineLength:LiveGestures.kt$LiveGestures$mutate(true) { it.copy(cutOps = it.cutOps + CutOp.Wand(docX, docY, it.cutTolerance, it.cutEdge, it.cutFeather)) }</ID>
+    <ID>MaxLineLength:LiveGestures.kt$LiveGestures$s.copy(layers = s.layers + stroke.copy(id = idGen.getAndIncrement(), centerX = cx.toFloat(), centerY = cy.toFloat()))</ID>
+    <ID>MaxLineLength:LiveGestures.kt$LiveGestures$val op: CutOp = if (live.mode == CutMode.ERASE) CutOp.Erase(pts, s.cutFeather) else CutOp.Keep(pts, s.cutFeather)</ID>
+    <ID>MaxLineLength:RenderPipeline.kt$RenderPipeline$ImageRenderer.render(base, ImageTransform(), emptyList(), s.previewScale, opaqueBackground = false, fonts = fonts)</ID>
+    <ID>MaxLineLength:RenderPipeline.kt$RenderPipeline$ImageRenderer.render(renderBase, t, s.layers + extras, s.previewScale, opaqueBackground = false, adjust = s.adjust, fonts = fonts)</ID>
+    <ID>MaxLineLength:RotateToolPanel.kt$Icon(Icons.Outlined.SwapHoriz, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.ie_flip_h))</ID>
+    <ID>MaxLineLength:RotateToolPanel.kt$Icon(Icons.Outlined.SwapVert, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.ie_flip_v))</ID>
+    <ID>MaxLineLength:ShapesToolPanel.kt$BorderStroke(1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)</ID>
+    <ID>MaxLineLength:ShapesToolPanel.kt$nc.drawLine(x2, y2, x2 - len * kotlin.math.cos(ang + sp).toFloat(), y2 - len * kotlin.math.sin(ang + sp).toFloat(), paint)</ID>
+    <ID>MaxLineLength:ShapesToolPanel.kt$nc.drawLine(x2, y2, x2 - len * kotlin.math.cos(ang - sp).toFloat(), y2 - len * kotlin.math.sin(ang - sp).toFloat(), paint)</ID>
+    <ID>MaxLineLength:StrokeRenderer.kt$StrokeRenderer$return (c and 0xFF000000.toInt()) or (ch(Color.red(c)) shl 16) or (ch(Color.green(c)) shl 8) or ch(Color.blue(c))</ID>
+    <ID>MaxLineLength:TextToolPanel.kt$private</ID>
+    <ID>MaxLineLength:TextToolPanel.kt$val widthScreen = (if (sel.outlineWidthPx &gt; 0f) sel.outlineWidthPx else sel.fontSizePx * 0.08f) * state.previewScale</ID>
+    <ID>MaxLineLength:TextToolPanel.kt$vm.updateSelectedText { it.copy(bgColor = (c and 0x00FFFFFFL) or ((it.bgColor ?: 0xCC000000) and 0xFF000000L)) }</ID>
+    <ID>NestedBlockDepth:EditorCanvasDrawing.kt$internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame( preview: Bitmap?, state: EditorUiState, cropRect: FloatRect?, liveCut: LiveCut?, geom: () -&gt; Layer0Geom, textMeasurer: androidx.compose.ui.text.TextMeasurer )</ID>
+    <ID>NestedBlockDepth:LiveGestures.kt$LiveGestures$fun onShapeDrag(docX: Float, docY: Float, start: Boolean)</ID>
+    <ID>ReturnCount:CutEngine.kt$CutEngine$fun apply(src: Bitmap, ops: List&lt;CutOp&gt;, docW: Float, original: Bitmap = src): Bitmap</ID>
+    <ID>ReturnCount:EditorDraftStore.kt$EditorDraftStore$fun read(imagePath: String): EditorDraft?</ID>
+    <ID>ReturnCount:ImageDecoder.kt$ImageDecoder$fun decodeForExport(path: Path, exifOrientation: Int, capDim: Int): Pair&lt;Bitmap, Float&gt;?</ID>
+    <ID>ReturnCount:ImageDecoder.kt$ImageDecoder$fun decodeOverlay(context: Context, uriString: String, maxDim: Int = 2048): Bitmap?</ID>
+    <ID>ReturnCount:ImageDecoder.kt$ImageDecoder$fun decodePreview(path: Path, exifOrientation: Int, maxDim: Int): Bitmap?</ID>
+    <ID>ReturnCount:ImageEditHistory.kt$ImageEditHistory$fun shouldRecordTextEdit(record: Boolean): Boolean</ID>
+    <ID>ReturnCount:ImageExporter.kt$ImageExporter$private fun renderDocument( fonts: EditorFonts, src: Path, transform: ImageTransform, layers: List&lt;EditLayer&gt;, cutOps: List&lt;CutOp&gt;, format: ExportFormat, adjust: Adjust, scale: Float ): Bitmap?</ID>
+    <ID>ReturnCount:ImageRenderer.kt$ImageRenderer$fun hitTest(layer: EditLayer, docX: Float, docY: Float, docW: Float, docH: Float, slop: Float, fonts: EditorFonts): Boolean</ID>
+    <ID>ReturnCount:LayerOperations.kt$LayerOperations$private fun bakeOverlayUpright(dst: java.io.File, orientation: Int): String?</ID>
+    <ID>ReturnCount:RenderPipeline.kt$RenderPipeline$private fun cutBaseFor(base: Bitmap, s: EditorUiState): Bitmap</ID>
+    <ID>SwallowedException:ImageEditorViewModel.kt$ImageEditorViewModel$e: Exception</ID>
+    <ID>SwallowedException:ImageExportController.kt$ImageExportController$e: Exception</ID>
+    <ID>SwallowedException:ImageExporter.kt$ImageExporter$e: Exception</ID>
+    <ID>SwallowedException:LayerOperations.kt$LayerOperations$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ImageEditorViewModel.kt$ImageEditorViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ImageExportController.kt$ImageExportController$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ImageExporter.kt$ImageExporter$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ImageExporter.kt$ImageExporter$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:LayerOperations.kt$LayerOperations$e: Exception</ID>
+    <ID>TooManyFunctions:CropTransformOps.kt$CropTransformOps</ID>
+    <ID>TooManyFunctions:CutEngine.kt$CutEngine</ID>
+    <ID>TooManyFunctions:EditorCanvasGeom.kt$Layer0Geom</ID>
+    <ID>TooManyFunctions:EditorSessionTypes.kt$EditorCanvasController</ID>
+    <ID>TooManyFunctions:ImageEditHistory.kt$ImageEditHistory&lt;T&gt;</ID>
+    <ID>TooManyFunctions:ImageEditorViewModel.kt$ImageEditorViewModel : AndroidViewModelEditorCanvasController</ID>
+    <ID>TooManyFunctions:ImageRenderer.kt$ImageRenderer</ID>
+    <ID>TooManyFunctions:LayerOperations.kt$LayerOperations</ID>
+    <ID>TooManyFunctions:LiveGestures.kt$LiveGestures</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeCropCorner = 7</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeCropMove = 8</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeCropNew = 9</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeCutBrush = 14</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeCutShape = 13</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeDraw = 1</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeErase = 2</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeHandle = 4</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeLasso = 12</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeMoveLayer = 3</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModePanOrTap = 0</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModePinch = 11</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModePipPinch = 15</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeRotate = 5</ID>
+    <ID>TopLevelPropertyNaming:EditorCanvasGeom.kt$internal const val ModeShapeDraw = 6</ID>
+    <ID>UnusedParameter:CropToolPanel.kt$cropRect: FloatRect?</ID>
+    <ID>UnusedParameter:CropToolPanel.kt$onCropRectChange: (FloatRect?) -&gt; Unit</ID>
+    <ID>UnusedParameter:ImageRenderer.kt$ImageRenderer$docH: Float</ID>
+    <ID>UnusedPrivateProperty:CropToolPanel.kt$val full = FloatRect.xywh(0f, 0f, pw, ph)</ID>
+    <ID>UnusedPrivateProperty:LayerOperations.kt$LayerOperations$val h = sel.frameHeightDoc</ID>
+    <ID>UnusedPrivateProperty:RenderPipeline.kt$RenderPipeline$signal</ID>
+    <ID>VariableNaming:EditorCanvas.kt$val moved_ = cropStartRect.translate(dx, dy)</ID>
+  </CurrentIssues>
+</SmellBaseline>

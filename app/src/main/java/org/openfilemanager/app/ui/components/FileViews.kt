@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -44,11 +46,12 @@ import coil.size.Size
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import org.openfilemanager.app.BidiText
 import org.openfilemanager.app.R
-import org.openfilemanager.app.ui.FileItem
-import org.openfilemanager.app.ui.theme.Dim
+import org.openfilemanager.app.ui.common.FileItem
 import org.openfilemanager.core.FileKind
+import org.openfilemanager.ui.BidiText
+import org.openfilemanager.ui.theme.Dim
+import org.openfilemanager.ui.theme.isOfmDark
 
 internal sealed interface ThumbModel {
     data class DiskFile(val file: File) : ThumbModel
@@ -56,13 +59,9 @@ internal sealed interface ThumbModel {
     data class ApkIconSource(val path: String, val modified: Long) : ThumbModel
 }
 
-/**
- * Icon tile. Images/videos show their frame, audio shows its embedded cover, APKs show their real icon;
- * the type icon underneath is the loading/fallback state. Selection is a small badge, never a cover.
- */
 @Composable
 fun FileThumb(item: FileItem, selected: Boolean, modifier: Modifier = Modifier, size: Dp = Dim.Tile) {
-    val style = kindStyle(item.name, item.kind, item.isDir, org.openfilemanager.app.ui.theme.isOfmDark())
+    val style = kindStyle(item.name, item.kind, item.isDir, org.openfilemanager.ui.theme.isOfmDark())
     val ctx = LocalContext.current
     Box(
         modifier.size(size).clip(MaterialTheme.shapes.small).background(style.accent.copy(alpha = 0.16f)),
@@ -79,8 +78,6 @@ fun FileThumb(item: FileItem, selected: Boolean, modifier: Modifier = Modifier, 
         }
         if (model != null) {
             AsyncImage(
-                // ImageRequest.data يقبل Any (نقطة توسعة Coil)، لكن قيمتها هنا
-                // محصورة بأنواع ThumbModel الثلاثة بلا أي كائن عابر.
                 model = ImageRequest.Builder(ctx).data(when (model) {
                     is ThumbModel.DiskFile -> model.file
                     is ThumbModel.AudioArtwork -> AudioArt(model.path, model.modified)
@@ -102,11 +99,11 @@ fun FileThumb(item: FileItem, selected: Boolean, modifier: Modifier = Modifier, 
     }
 }
 
-/** Size, type and date as separate pieces: each is laid out as its own paragraph, so mixed Arabic/Latin never scrambles. */
+private val MetaDateFormat: DateFormat by lazy { DateFormat.getDateInstance(DateFormat.MEDIUM) }
+
 @Composable
 fun rememberMetaParts(item: FileItem): List<String> {
     val ctx = LocalContext.current
-    val fmt = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     return remember(item.id, item.size, item.modified, item.parent) {
         buildList {
             if (item.isDir) add(ctx.getString(R.string.ui_folder))
@@ -115,7 +112,7 @@ fun rememberMetaParts(item: FileItem): List<String> {
                 item.name.substringAfterLast('.', "").takeIf { it.isNotEmpty() && it.length <= 5 }
                     ?.let { add(it.uppercase()) }
             }
-            if (item.modified > 0) add(fmt.format(Date(item.modified)))
+            if (item.modified > 0) add(MetaDateFormat.format(Date(item.modified)))
             item.parent?.let { add(BidiText.wrap(it)) }
         }
     }
@@ -146,8 +143,9 @@ fun FileRow(
     val haptic = LocalHapticFeedback.current
     Row(
         modifier.fillMaxWidth().heightIn(min = Dim.RowMinHeight).background(bg)
+            .semantics { if (selecting) this.selected = selected }
             .combinedClickable(onClick = onClick, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() })
-            .padding(start = Dim.Gutter, end = if (selecting) Dim.Gutter else 4.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = Dim.Gutter, end = Dim.Gutter, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FileThumb(item, selected)
@@ -174,6 +172,7 @@ fun FileGridCell(
     val haptic = LocalHapticFeedback.current
     Column(
         modifier.clip(MaterialTheme.shapes.medium).background(bg)
+            .semantics { this.selected = selected }
             .combinedClickable(onClick = onClick, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() }).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {

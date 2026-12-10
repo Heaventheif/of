@@ -19,12 +19,10 @@ import java.util.UUID
 
 class VerificationFailedException(message: String) : IOException(message)
 
+class SourceNotDeletedException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
 class CopyResult(val bytes: Long, val sha256: ByteArray)
 
-/**
- * عمليات الملفات الذرية. لا يظهر ملف نصف مكتمل باسم نهائي أبداً:
- * الكتابة إلى ملف مؤقت ثم force ثم نقل ذري.
- */
 object AtomicIO {
     private const val BUFFER_SIZE = 1 shl 20
     private const val MIN_BUFFER_SIZE = 8 shl 10
@@ -32,40 +30,58 @@ object AtomicIO {
 
     internal fun tempSibling(target: Path): Path = target.resolveSibling(".fm-tmp-" + UUID.randomUUID())
 
-    /** مزامنة مجلد (fsync) بعد إعادة تسمية أو حذف فيه. */
-    internal fun fsyncDirectory(dir: Path?) {
-        if (dir == null) return
-        try {
-            FileChannel.open(dir, StandardOpenOption.READ).use { it.force(true) }
-        } catch (_: IOException) {
-            // لا فتح للمجلد أو مزامنة غير مدعومة على نظام الملفات هذا.
-        } catch (_: UnsupportedOperationException) {
-            // القناة لا تدعم force هنا.
-        } catch (_: SecurityException) {
-            // وصول مقيد للمجلد؛ لا أكثر مما قبلها.
-        }
-    }
-
     /**
-     * مزامنة محتوى ملف كُتب للتو (fsync) قبل نشره بإعادة تسمية. إعادة التسمية الذرية
-     * تحمي الاسم لا البيانات: بلا force قد يظهر الاسم النهائي بمحتوى ناقص بعد انقطاع الطاقة.
-     * أفضل جهد كـ [fsyncDirectory]: ما لا يسمح بفتح القناة يتراجع بصمت.
+     * Receives a report that an fsync could not be performed (typical on
+     * FAT/exFAT/FUSE mounts), so the caller/journal can record that
+     * durability is not guaranteed. The operation itself must NOT fail
+     * because of it.
      */
-    internal fun fsyncFile(file: Path) {
-        try {
-            FileChannel.open(file, StandardOpenOption.WRITE).use { it.force(true) }
-        } catch (_: IOException) {
-        } catch (_: UnsupportedOperationException) {
-        } catch (_: SecurityException) {
+    fun interface FsyncWarning {
+        fun onFsyncNotGuaranteed(what: String, error: Exception)
+    }
+
+    /** @return true when the directory sync ran, false when it could not. */
+    internal fun fsyncDirectory(dir: Path?, onWarning: FsyncWarning? = null): Boolean {
+        if (dir == null) return false
+        return try {
+            FileChannel.open(dir, StandardOpenOption.READ).use { it.force(true) }
+            true
+        } catch (e: IOException) {
+            onWarning?.onFsyncNotGuaranteed("directory $dir", e)
+            false
+        } catch (e: UnsupportedOperationException) {
+            onWarning?.onFsyncNotGuaranteed("directory $dir", e)
+            false
+        } catch (e: SecurityException) {
+            onWarning?.onFsyncNotGuaranteed("directory $dir", e)
+            false
         }
     }
 
-    /** يزامن كل ملف ثم كل مجلد تحت [root] (الأعمق أولاً)، ثم [root] نفسه، قبل نشر الشجرة. */
-    internal fun fsyncTree(root: Path) {
+    /** @return true when the file sync ran, false when it could not. */
+    internal fun fsyncFile(file: Path, onWarning: FsyncWarning? = null): Boolean {
+        return try {
+            FileChannel.open(file, StandardOpenOption.WRITE).use { it.force(true) }
+            true
+        } catch (e: IOException) {
+            onWarning?.onFsyncNotGuaranteed("file $file", e)
+            false
+        } catch (e: UnsupportedOperationException) {
+            onWarning?.onFsyncNotGuaranteed("file $file", e)
+            false
+        } catch (e: SecurityException) {
+            onWarning?.onFsyncNotGuaranteed("file $file", e)
+            false
+        }
+    }
+
+    /** Syncs every file, then every directory bottom-up. @return true when every sync ran. */
+    internal fun fsyncTree(root: Path, onWarning: FsyncWarning? = null): Boolean {
+        var allSynced = true
         val dirs = ArrayList<Path>()
         Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                if (attrs.isRegularFile) fsyncFile(file)
+                if (attrs.isRegularFile && !fsyncFile(file, onWarning)) allSynced = false
                 return FileVisitResult.CONTINUE
             }
 
@@ -74,15 +90,13 @@ object AtomicIO {
                 return FileVisitResult.CONTINUE
             }
         })
-        dirs.forEach { fsyncDirectory(it) }
+        dirs.forEach { if (!fsyncDirectory(it, onWarning)) allSynced = false }
+        return allSynced
     }
 
-    /** حجم المخزن بحجم الملف: ملف صغير لا يحجز ميغابايتاً كاملة (3.5)، بحد
-     *  أدنى 8 كيلوبايت وبحد أقصى سقف المخزن — السلوك نفسه للملفات الكبيرة. */
     private fun bufferFor(fileSize: Long): Int =
         fileSize.coerceAtMost(BUFFER_SIZE.toLong()).toInt().coerceAtLeast(MIN_BUFFER_SIZE)
 
-    /** كتابة آمنة بمرحلتين، تستبدل الهدف الموجود ذرياً. الاسم المؤقت ثابت الطول فلا يتجاوز حد 255 بايت. */
     fun atomicWrite(target: Path, write: (OutputStream) -> Unit) {
         val tmp = tempSibling(target)
         try {
@@ -97,7 +111,6 @@ object AtomicIO {
             try {
                 Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
-                // FAT/exFAT وبعض مزودات FUSE: المؤقت كامل ومُزامَن، فالاستبدال العادي آمن كبديل.
                 Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING)
             }
             fsyncDirectory(target.parent)
@@ -107,11 +120,6 @@ object AtomicIO {
         }
     }
 
-    /**
-     * نسخ ملف إلى ملف مؤقت في مجلد الوجهة ثم نقل ذري إلى الاسم النهائي.
-     * [hash] = true يحسب SHA-256 أثناء النسخ (لازم للنقل بين وحدتين) وهذا يمنع استخدام transferTo
-     * لأنه لا يمرّ بالبيانات عبر الذاكرة. بدونه تُستخدم دفعات transferTo بحجم 8 ميغابايت.
-     */
     fun copyAtomic(
         src: Path,
         dst: Path,
@@ -155,22 +163,18 @@ object AtomicIO {
                             copied = pos
                             onProgress(copied)
                         }
+                        if (input.size() != size) throw IOException("source changed during copy")
                     }
                     output.force(true)
                 }
             }
             if (preserveModifiedTime) copyModifiedTime(src, tmp)
-            // لا توجد دورة قراءة إضافية بعد آخر دفعة في مسار transferTo؛ افحص
-            // الإلغاء عند نقطة الالتزام نفسها حتى لا ننشر الوجهة بعد طلب إلغاء
-            // وصل مع onProgress للدفعة الأخيرة (بما في ذلك الملف الفارغ).
             checkCancelled()
             if (replace) {
-                // fallback متدرج بدل فشل كامل على أنظمة لا تدعم ATOMIC_MOVE.
                 moveAtomicOrFallback(tmp, dst, replace = true)
             } else {
                 moveNoReplace(tmp, dst)
             }
-            // دوام إعادة التسمية قبل إعلان العنصر منتهياً (انظر fsyncDirectory).
             fsyncDirectory(dst.parent)
             return CopyResult(copied, digest?.digest() ?: ByteArray(0))
         } catch (t: Throwable) {
@@ -179,23 +183,15 @@ object AtomicIO {
         }
     }
 
-    /**
-     * نسخ وقت التعديل من المصدر إلى الملف المؤقت (قبل النقل الذري النهائي).
-     * محاولة بأفضل جهد: بعض أنظمة الملفات (FAT/exFAT على بطاقات SD) قد ترفض
-     * التعديل أو تقرّب الدقة؛ فشلها لا يُفشل النقل لأن البيانات صحيحة.
-     */
     private fun copyModifiedTime(src: Path, target: Path) {
         try {
             val modified = Files.getLastModifiedTime(src, LinkOption.NOFOLLOW_LINKS)
             Files.setLastModifiedTime(target, modified)
         } catch (_: IOException) {
-            // أفضل جهد فقط، انظر التوثيق أعلاه.
         } catch (_: UnsupportedOperationException) {
-            // نظام الملفات لا يدعم تعديل الأوقات.
         }
     }
 
-    /** نقل ذري عندما تدعمه وحدة التخزين، ونقل عادي عند رفض المزود (AtomicMoveNotSupportedException: FAT/exFAT وبعض مزودات FUSE/MediaProvider). */
     internal fun moveAtomicOrFallback(src: Path, dst: Path, replace: Boolean) {
         try {
             val options = if (replace) {
@@ -213,11 +209,6 @@ object AtomicIO {
         }
     }
 
-    /**
-     * نقل إلى اسم غير موجود دون استبدال. لا نمرر ATOMIC_MOVE هنا لأن مزود
-     * نظام الملفات قد يستبدل هدفاً ظهر في نافذة السباق عند استخدام هذا الخيار؛
-     * النقل الافتراضي يحافظ على عقد FileAlreadyExistsException للملفات والمجلدات.
-     */
     fun moveNoReplace(src: Path, dst: Path) {
         if (Files.exists(dst, LinkOption.NOFOLLOW_LINKS)) throw FileAlreadyExistsException(dst.toString())
         Files.move(src, dst)
@@ -238,7 +229,6 @@ object AtomicIO {
         return digest.digest()
     }
 
-    /** نقل ملف واحد. داخل الوحدة نفسها: إعادة تسمية ذرية فورية. */
     fun moveVerified(
         src: Path,
         dst: Path,
@@ -251,16 +241,15 @@ object AtomicIO {
         checkCancelled()
         if (!replace && Files.exists(dst, LinkOption.NOFOLLOW_LINKS)) throw FileAlreadyExistsException(dst.toString())
         if (sameVolume) {
-            // Cancellation must be checked immediately before the rename commit point.
             checkCancelled()
             if (replace) {
-                // fallback متدرج على وسائط لا تدعم ATOMIC_MOVE (FAT/exFAT).
                 moveAtomicOrFallback(src, dst, replace = true)
             } else {
                 moveNoReplace(src, dst)
             }
             return
         }
+        val before = sourceStamp(src)
         val staged = tempSibling(dst)
         try {
             val result = copyAtomic(
@@ -271,36 +260,42 @@ object AtomicIO {
             if (!sha256(staged).contentEquals(result.sha256)) {
                 throw VerificationFailedException("destination hash differs from source: $dst")
             }
-            // A cancellation that arrived after the last copy chunk must not commit the
-            // staged file. Keep the source and discard the staging file instead.
+            if (result.bytes != before.size || sourceStamp(src) != before) {
+                throw IOException("source changed during copy: $src")
+            }
             checkCancelled()
             if (replace) {
-                // fallback متدرج بدل فشل النشر على وسائط بلا نقل ذري.
                 moveAtomicOrFallback(staged, dst, replace = true)
             } else {
                 moveNoReplace(staged, dst)
             }
-            // نافذة فقدان البيانات كانت هنا: حذف المصدر قبل دوام إعادة التسمية
-            // على الوسيط (انقطاع بعد الحذف وقبل دوام rename كان يفقد الملف كلياً).
-            // الآن: fsync مجلد الوجهة أولاً، ولا يمس المصدر إلا بعدها.
             fsyncDirectory(dst.parent)
         } catch (t: Throwable) {
             runCatching { Files.deleteIfExists(staged) }
             throw t
         }
-        // If cancellation arrives after publishing the destination, leave both copies
-        // rather than risk losing the only copy. A later retry can reconcile them.
         checkCancelled()
-        Files.delete(src)
-        // وحذف المصدر نفسه يُزامَن حتى لا يُعاد الاسم بعد انقطاع عملية سُجّلت منتهية.
-        fsyncDirectory(src.parent)
+        if (sourceStamp(src) != before) {
+            // Keep the newer source; deleting it would lose data appended during the copy.
+            throw SourceNotDeletedException(
+                "source changed after verified copy, kept: $src", IOException("source changed")
+            )
+        }
+        try {
+            Files.delete(src)
+        } catch (e: IOException) {
+            throw SourceNotDeletedException("source not deleted after verified copy: $src (${e.message})", e)
+        }
+        tryOrNull { fsyncDirectory(src.parent) }
     }
 
-    /**
-     * حذف شجرة دون اتباع الروابط الرمزية (يُحذف الرابط نفسه لا هدفه). يتسامح مع غياب الجذر.
-     * يُفحص الإلغاء عند كل مجلد وملف؛ ما حُذف قبل الإلغاء لا يعود، ويمكن إكمال
-     * الحذف بأمان بإعادة العملية على الشجرة المتبقية.
-     */
+    private data class SourceStamp(val size: Long, val modified: Long)
+
+    private fun sourceStamp(path: Path): SourceStamp = SourceStamp(
+        Files.size(path),
+        Files.getLastModifiedTime(path, LinkOption.NOFOLLOW_LINKS).toMillis()
+    )
+
     fun deleteTree(root: Path, checkCancelled: () -> Unit = {}) {
         if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) return
         Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {

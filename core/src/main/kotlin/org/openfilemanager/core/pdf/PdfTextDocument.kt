@@ -5,28 +5,12 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
-import java.nio.charset.Charset
 
-/** One table-of-contents row. [pageIndex] is 0-based, or -1 when the destination could not be resolved. */
 data class PdfOutlineEntry(val title: String, val level: Int, val pageIndex: Int)
 
-/** Where a run of text starts, in PDF user space (origin bottom-left, y up) of the unrotated page. */
 data class PdfTextRun(val start: Int, val x: Double, val y: Double, val size: Double)
 
-/**
- * Extracted text of one page. [box] = visible page box [x0, y0, x1, y1] in user space; [rotate] = /Rotate.
- * [usableFonts] is false when the page shows text through fonts we cannot map to Unicode.
- */
 class PdfPageText(val text: String, val runs: List<PdfTextRun>, val box: DoubleArray, val rotate: Int, val skippedUnmapped: Boolean) {
-    /**
-     * Approximate horizontal band of the text line containing character [offset], as fractions of the page
-     * height measured from the top: [top, height]. Null when the page is rotated or the offset has no run.
-     * (Glyph-level boxes are not available: widths of individual matches are unknown.)
-     */
-    /**
-     * نطاق السطر [start, end) في [text] الأقرب إلى ارتفاع [yFrac] (نسبة من أعلى الصفحة)،
-     * أو null للصفحات المدوّرة/بلا نص. للتمييز المرئي في نافذة تحديد النص.
-     */
     fun lineRange(yFrac: Double): IntArray? {
         if (rotate != 0 || runs.isEmpty()) return null
         val h = box[3] - box[1]
@@ -69,11 +53,6 @@ class PdfPageText(val text: String, val runs: List<PdfTextRun>, val box: DoubleA
     }
 }
 
-/**
- * Read-only access to a PDF's outline and page text, without any external library.
- * Rendering stays with android.graphics.pdf.PdfRenderer; this class only supplies what that API lacks
- * on the app's minSdk (outline + text for search). Not thread-safe by itself: every public method is synchronized.
- */
 class PdfTextDocument private constructor(
     private val file: PdfFile,
     private val raf: RandomAccessFile?
@@ -90,7 +69,17 @@ class PdfTextDocument private constructor(
 
     private val pages: List<PageNode> by lazy { collectPages() }
     private val pageIndexByRef: Map<Int, Int> by lazy { pages.withIndex().associate { it.value.ref to it.index } }
-    private val fontCache = HashMap<Int, PdfFont>()
+    private val fontCache = object : LinkedHashMap<Int, PdfFont>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, PdfFont>?): Boolean = size > 64
+    }
+
+    private val contentCache = object : LinkedHashMap<Int, ByteArray>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>?): Boolean {
+            var total = 0L
+            for (v in values) total += v.size
+            return total > MAX_CACHED_CONTENT_BYTES || size > 64
+        }
+    }
     private val inlineFontCache = HashMap<Map<String, Any?>, PdfFont>()
 
     @get:Synchronized
@@ -109,7 +98,7 @@ class PdfTextDocument private constructor(
     fun pageText(index: Int): PdfPageText {
         val node = pages.getOrNull(index) ?: throw IndexOutOfBoundsException("page $index")
         val interp = PdfContentInterpreter(this)
-        val contents = contentBytes(node)
+        val contents = contentCache.getOrPut(index) { contentBytes(node) }
         interp.run(contents, node.resources, 0, doubleArrayOf(1.0, 0.0, 0.0, 1.0, 0.0, 0.0))
         val box = pageBox(node)
         return PdfPageText(interp.text(), interp.runs, box, ((file.int(node.rotate) ?: 0) % 360 + 360) % 360, interp.skippedUnmapped)
@@ -118,8 +107,6 @@ class PdfTextDocument private constructor(
     override fun close() {
         runCatching { raf?.close() }
     }
-
-    // ---- pages --------------------------------------------------------------------------------------------
 
     private fun collectPages(): List<PageNode> {
         val result = ArrayList<PageNode>()
@@ -156,7 +143,7 @@ class PdfTextDocument private constructor(
     private fun contentBytes(n: PageNode): ByteArray {
         val c = file.resolve(n.dict["Contents"])
         val out = java.io.ByteArrayOutputStream()
-        // (ميزانية) مجموع محتوى صفحة واحدة محدود: مصفوفة /Contents بعدائية كانت تُجمّع مداخل كل منها 64 م.ب بلا سقف كلي فيسقط الاستخراج بلا ذاكرة — استثناء…
+        val folded = ArrayList<PdfStream>()
         fun add(v: Any?) {
             val s = file.resolve(v) as? PdfStream ?: return
             try {
@@ -165,17 +152,16 @@ class PdfTextDocument private constructor(
                     throw PdfBudgetException("page content too large (${out.size() + decoded.size} bytes)")
                 }
                 out.write(decoded); out.write('\n'.code)
+                folded.add(s)
             } catch (e: PdfBudgetException) {
                 throw e
             } catch (_: Exception) {
-                // تيار تالف واحد: يُتجاوز ويُكمل البقية — نص جزئي أفضل من لا شيء.
             }
         }
         if (c is List<*>) c.forEach { add(it) } else add(c)
+        folded.forEach { file.evictDecoded(it) }
         return out.toByteArray()
     }
-
-    // ---- outline ------------------------------------------------------------------------------------------
 
     private fun walkOutline(first: Any?, level: Int, out: MutableList<PdfOutlineEntry>, seen: MutableSet<Int>) {
         if (level > 24) return
@@ -242,8 +228,6 @@ class PdfTextDocument private constructor(
         map
     }
 
-    // ---- fonts (used by the interpreter) -------------------------------------------------------------------
-
     internal fun fontsOf(resources: Any?): Map<String, Any?> =
         file.dict(file.dict(resources)?.get("Font")) ?: emptyMap()
 
@@ -266,12 +250,11 @@ class PdfTextDocument private constructor(
     companion object {
         private const val MAX_PAGES = 100_000
         private const val MAX_OUTLINE = 5_000
+        private const val MAX_CACHED_CONTENT_BYTES = 64L shl 20
         private const val MAX_NAMED = 100_000
 
-        /** @throws PdfEncryptedException, PdfFormatException (or IO errors) when the file cannot be read. */
         fun open(file: File): PdfTextDocument = open(file, PdfResourceBudget())
 
-        /** مُخصّص للاختبارات العدائية: ميزانية مصغّرة لإثبات الرفض قبل استهلاك الموارد. */
         internal fun open(file: File, budget: PdfResourceBudget): PdfTextDocument {
             val raf = RandomAccessFile(file, "r")
             try {
@@ -286,7 +269,6 @@ class PdfTextDocument private constructor(
 
         fun open(bytes: ByteArray): PdfTextDocument = open(bytes, PdfResourceBudget())
 
-        /** مُخصّص للاختبارات العدائية (نفس عقد الدالة العامة). */
         internal fun open(bytes: ByteArray, budget: PdfResourceBudget): PdfTextDocument = build(ByteBuffer.wrap(bytes), null, budget)
 
         private fun build(buf: ByteBuffer, raf: RandomAccessFile?, budget: PdfResourceBudget = PdfResourceBudget()): PdfTextDocument {
@@ -295,12 +277,32 @@ class PdfTextDocument private constructor(
             return PdfTextDocument(f, raf)
         }
 
-        /** PDF "text string": UTF-16 with BOM, UTF-8 with BOM, otherwise PDFDocEncoding (≈ Latin-1). */
+        private val PDF_DOC_HIGH = IntArray(0x80) { idx -> if (idx + 0x80 >= 0xA1) idx + 0x80 else 0xFFFD }
+            .also { t ->
+                val m = mapOf(
+                    0x80 to 0x2022, 0x81 to 0x2020, 0x82 to 0x2021, 0x83 to 0x2026,
+                    0x84 to 0x2014, 0x85 to 0x2013, 0x86 to 0x0192, 0x87 to 0x2044,
+                    0x88 to 0x2039, 0x89 to 0x203A, 0x8A to 0x2212, 0x8B to 0x2030,
+                    0x8C to 0x201E, 0x8D to 0x201C, 0x8E to 0x201D, 0x8F to 0x2018,
+                    0x90 to 0x2019, 0x91 to 0x201A, 0x92 to 0x2122, 0x93 to 0xFB01,
+                    0x94 to 0xFB02, 0x95 to 0x0141, 0x96 to 0x0152, 0x97 to 0x0160,
+                    0x98 to 0x0178, 0x99 to 0x017D, 0x9A to 0x0131, 0x9B to 0x0142,
+                    0x9C to 0x0153, 0x9D to 0x0161, 0x9E to 0x017E, 0x9F to 0xFFFD,
+                    0xA0 to 0x20AC, 0xAD to 0xFFFD
+                )
+                for ((k, v) in m) t[k - 0x80] = v
+            }
+
         internal fun decodeTextString(b: ByteArray): String {
             if (b.size >= 2 && b[0] == 0xFE.toByte() && b[1] == 0xFF.toByte()) return String(b, 2, b.size - 2, Charsets.UTF_16BE)
             if (b.size >= 2 && b[0] == 0xFF.toByte() && b[1] == 0xFE.toByte()) return String(b, 2, b.size - 2, Charsets.UTF_16LE)
             if (b.size >= 3 && b[0] == 0xEF.toByte() && b[1] == 0xBB.toByte() && b[2] == 0xBF.toByte()) return String(b, 3, b.size - 3, Charsets.UTF_8)
-            return String(b, Charset.forName("ISO-8859-1"))
+            val sb = StringBuilder(b.size)
+            for (x in b) {
+                val c = x.toInt() and 0xff
+                sb.append(if (c < 0x80) c.toChar() else PDF_DOC_HIGH[c - 0x80].toChar())
+            }
+            return sb.toString()
         }
     }
 

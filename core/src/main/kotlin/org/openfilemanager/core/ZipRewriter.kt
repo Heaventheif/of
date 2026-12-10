@@ -13,37 +13,34 @@ import java.nio.file.StandardOpenOption
 import java.util.zip.ZipEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 
-/**
- * Disk side of ZIP editing. [write] never touches the original until a complete, verified copy exists (and an in-place fallback keeps a backup):
- * build in a temp file next to it, re-open and check, then replace atomically. On any failure the
- * original is untouched and the temp file is removed.
- */
 object ZipRewriter {
     private const val SPACE_MARGIN = 32L * 1024 * 1024
 
-    /** (حدود extractOne) سقف مطلق لناتج مدخل واحد يُفتح للعرض (512 م.ب). */
     private const val EXTRACT_ONE_MAX_BYTES = 512L shl 20
 
-    /** هوامش مُعامل الفحش: سماحية ثابتة + نسبة 200:1 كحد أعلى للمدخل المضغوط. */
     private const val EXTRACT_ONE_SLACK_BYTES = 1L shl 20
     private const val EXTRACT_ONE_RATIO = 200L
 
-    /** Saves [model] over its archive. Throws IOException (original untouched) on any problem. */
     fun write(model: ZipModel, isCancelled: () -> Boolean = { false }) {
         val archive = model.archive
         val entries = model.entries()
+        if (!model.verifyNamesEncodable()) {
+            throw IOException("entry names cannot be represented in ${model.charset.name()}; save refused to avoid corrupting filenames")
+        }
         val extra = entries.sumOf { (it.source as? ZipSource.External)?.let { s -> runCatching { Files.size(s.path) }.getOrDefault(0L) } ?: 0L }
-        // File.usableSpace (statvfs) is reliable on Android; Files.getFileStore() can throw or report 0 on shared storage.
-        // 0 means "unknown", so only a real, positive figure that is too small blocks the save.
         val usable = runCatching { archive.toFile().usableSpace }.getOrDefault(0L)
         if (usable > 0 && usable < Files.size(archive) + extra + SPACE_MARGIN) throw IOException("not enough free space to save")
 
-        val temp = archive.resolveSibling(".${archive.fileName}.edit-${System.nanoTime()}.tmp")
+        val temp = archive.resolveSibling(".fm-tmp-zip-${System.nanoTime()}")
         try {
-            org.apache.commons.compress.archivers.zip.ZipFile.builder().setPath(archive).get().use { source ->
+            org.apache.commons.compress.archivers.zip.ZipFile.builder()
+                .setPath(archive)
+                .setCharset(model.charset)
+                .setUseUnicodeExtraFields(true)
+                .get().use { source ->
                 ZipArchiveOutputStream(BufferedOutputStream(Files.newOutputStream(temp))).use { rawOut ->
-                    // أسماء UTF-8 مع علم EFS (نفس سلوك ZipCreator للأسماء العربية).
                     rawOut.setEncoding(Charsets.UTF_8.name())
+                    rawOut.setUseLanguageEncodingFlag(true)
                     val out = ZipOut(rawOut)
                     for (info in entries) {
                         if (isCancelled()) throw IOException("cancelled")
@@ -64,7 +61,7 @@ object ZipRewriter {
                                     e.size = old.size; e.compressedSize = old.size; e.crc = old.crc
                                 }
                                 out.put(e, src.unixMode, isDirectory = false)
-                                source.getInputStream(old).use { it.copyTo(out.stream()) } // throws for encrypted entries -> abort, original safe
+                                source.getInputStream(old).use { it.copyTo(out.stream()) }
                                 out.close()
                             }
                             is ZipSource.External -> {
@@ -97,7 +94,7 @@ object ZipRewriter {
             }
             if (unixMode > 0) {
                 val type = if (isDirectory) 0x4000 else 0x8000
-                out.externalAttributes = (((type or (unixMode and 0xFFF)) shl 16) or (3 shl 0)).toLong()
+                out.setUnixMode(type or (unixMode and 0xFFF))
             }
             raw.putArchiveEntry(out)
         }
@@ -106,7 +103,6 @@ object ZipRewriter {
         fun close() = raw.closeArchiveEntry()
     }
 
-    /** Atomic rename first. Android shared storage. */
     private fun replaceOriginal(temp: Path, archive: Path, entries: List<ZipEntryInfo>) {
         AtomicIO.fsyncFile(temp)
         try {
@@ -125,11 +121,6 @@ object ZipRewriter {
         overwriteWithBackup(temp, archive, entries)
     }
 
-    /**
-     * Last resort: the original is never truncated before a complete backup copy exists. If writing or
-     * verifying the new content fails, the backup is copied back. If even that fails the backup is kept
-     * under a visible name (".bak") that the startup cleaner does not touch, and its path is reported.
-     */
     internal fun overwriteWithBackup(temp: Path, archive: Path, entries: List<ZipEntryInfo>) {
         val backup = uniqueBackup(archive)
         try {
@@ -180,7 +171,6 @@ object ZipRewriter {
                 val entry = e.nextElement()
                 names += entry.name
                 if (entry.isDirectory) continue
-                // Fully consume each entry: validates payload readability, size and CRC.
                 val crc = java.util.zip.CRC32()
                 var total = 0L
                 zf.getInputStream(entry).use { input ->
@@ -199,7 +189,6 @@ object ZipRewriter {
         }
     }
 
-    /** Copies one stored entry (by its ORIGINAL name) to [dest]; used to open an entry without extracting the rest. */
     fun extractOne(archive: Path, originalName: String, dest: Path) {
         java.util.zip.ZipFile(archive.toFile()).use { zf ->
             val entry = zf.getEntry(originalName)?.takeIf { !it.isDirectory } ?: throw IOException("entry not found")
@@ -220,7 +209,6 @@ object ZipRewriter {
                             if (written > EXTRACT_ONE_MAX_BYTES) {
                                 throw IOException("entry expands beyond ${EXTRACT_ONE_MAX_BYTES} bytes (zip bomb?)")
                             }
-                            // مُعامل الفحش: مدخل مضغوط معلن مع ناتج أضخم بكثير منه.
                             val compressed = entry.compressedSize
                             if (compressed in 1 until Long.MAX_VALUE) {
                                 val allowed = compressed + EXTRACT_ONE_SLACK_BYTES + EXTRACT_ONE_RATIO * (compressed + 64 * 1024)
@@ -230,7 +218,6 @@ object ZipRewriter {
                         }
                     }
                 }
-                // الحجم المعلن (إن وُجد) عقد لا تهاون: مدخل كاذب يُرفض كاملاً.
                 if (entry.size in 1 until Long.MAX_VALUE && written != entry.size) {
                     throw IOException("entry size mismatch (declared ${entry.size}, got $written)")
                 }
@@ -245,72 +232,4 @@ object ZipRewriter {
             }
         }
     }
-
-    /**
-     * Extracts the selected entries (folders with everything under them) straight into [destDir],
-     * keeping their own names and never overwriting: clashes get " (n)". Returns the files written.
-     */
-    fun extract(archive: Path, names: Collection<String>, destDir: Path, isCancelled: () -> Boolean = { false }): List<Path> {
-        Files.createDirectories(destDir)
-        val root = destDir.toAbsolutePath().normalize()
-        val top = names.filter { n -> names.none { o -> o != n && o.endsWith("/") && n.startsWith(o) } }
-        val written = ArrayList<Path>()
-        java.util.zip.ZipFile(archive.toFile()).use { zf ->
-            val all = ArrayList<ZipEntry>()
-            val en = zf.entries()
-            while (en.hasMoreElements()) all += en.nextElement()
-            for (sel in top) {
-                val isDir = sel.endsWith("/")
-                val parent = sel.trimEnd('/').let { if (it.contains('/')) it.substringBeforeLast('/') + "/" else "" }
-                val matching = all.filter { if (isDir) it.name.startsWith(sel) else it.name == sel }
-                if (matching.isEmpty()) continue
-                val topBase = uniqueOnDisk(root, sel.removePrefix(parent).trimEnd('/'))
-                val topPath = root.resolve(topBase).normalize()
-                if (!topPath.startsWith(root)) throw IOException("unsafe path")
-                for (e in matching) {
-                    if (isCancelled()) throw IOException("cancelled")
-                    val rel = e.name.removePrefix(sel)
-                    val target = (if (rel.isEmpty()) topPath else topPath.resolve(rel)).normalize()
-                    if (!target.startsWith(root)) throw IOException("unsafe path")
-                    if (e.isDirectory) Files.createDirectories(target)
-                    else {
-                        Files.createDirectories(target.parent)
-                        // (حدود) نسخ مقيد كسائر الاستخراج الآخر: مدخل مضغوط بمُعامل
-                        // تضخم هائل (قنبلة مضغوطة) لا يملأ القرص — سقف مطلق للناتج،
-                        // سقف مُعامل مقابل الحجم المضغوط المعلن، وتحقق من الحجم المعلن.
-                        var entryBytes = 0L
-                        zf.getInputStream(e).use { ins ->
-                            Files.newOutputStream(target, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { os ->
-                                val buf = ByteArray(64 * 1024)
-                                while (true) {
-                                    val n = ins.read(buf)
-                                    if (n < 0) break
-                                    entryBytes += n
-                                    if (entryBytes > EXTRACT_ONE_MAX_BYTES) {
-                                        throw IOException("entry expands beyond $EXTRACT_ONE_MAX_BYTES bytes (zip bomb?)")
-                                    }
-                                    val compressed = e.compressedSize
-                                    if (compressed in 1 until Long.MAX_VALUE) {
-                                        val allowed = compressed + EXTRACT_ONE_SLACK_BYTES + EXTRACT_ONE_RATIO * (compressed + 64 * 1024)
-                                        if (entryBytes > allowed) throw IOException("entry expansion ratio beyond limit")
-                                    }
-                                    os.write(buf, 0, n)
-                                }
-                            }
-                        }
-                        if (e.size in 1 until Long.MAX_VALUE && entryBytes != e.size) {
-                            throw IOException("entry size mismatch (declared ${e.size}, got $entryBytes)")
-                        }
-                        written.add(target)
-                    }
-                }
-                if (isDir) Files.createDirectories(topPath)
-            }
-        }
-        return written
-    }
-
-    private fun uniqueOnDisk(root: Path, base: String): String =
-        // توحيد منطق الاسم الفريد عبر NameRules.uniqueName.
-        NameRules.uniqueName(base) { c -> Files.exists(root.resolve(c)) }
 }

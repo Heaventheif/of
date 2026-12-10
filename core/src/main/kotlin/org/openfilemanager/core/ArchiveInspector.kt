@@ -13,33 +13,24 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.attribute.BasicFileAttributes
 
-/** عنصر واحد في معاينة محتويات الأرشيف (العرض قبل الاستخراج). */
 data class ArchiveEntryInfo(
     val name: String,
     val isDirectory: Boolean,
-    /** الحجم غير المضغوط بالبايت؛ ‎-1 غير معلوم (GZ/XZ قبل فك الضغط). */
     val size: Long,
-    /** الحجم المضغوط داخل الأرشيف؛ ‎-1 غير معلوم. */
     val compressedSize: Long,
-    /** آخر تعديل بالميلي ثانية؛ ‎-1 غير معلوم. */
     val modifiedAt: Long,
-    /** رابط رمزي/صلب أو ملف جهاز: يُتجاهل عند الاستخراج دائماً. */
     val isLink: Boolean,
-    /** مسار غير آمن (Zip Slip أو اسم ممنوع): استخراجه يوقف العملية كلها. */
     val unsafe: Boolean
 )
 
-/** نتيجة المعاينة: العناصر (بسقف)، وإن قُطعت القائمة لكبرها، وعدد المقروء فعلاً. */
 data class ArchiveListing(
     val entries: List<ArchiveEntryInfo>,
     val truncated: Boolean,
     val scanned: Int
 )
 
-/** معاينة محتويات الأرشيف قبل الاستخراج: قراءة العناوين فقط بلا فك ضغط ولا كتابة على القرص. */
 object ArchiveInspector {
 
-    /** جذر شكلي لفحص أمان الأسماء: [SafeResolve.resolve] عمليات مسار صرفة لا تلمس القرص. */
     private val probeRoot: Path = Paths.get("/")
 
     fun list(
@@ -59,8 +50,6 @@ object ArchiveInspector {
         }
     }
 
-    // ---------- ZIP: فهرس مركزي بلا فك ضغط ----------
-
     private fun listZip(archive: Path, charset: Charset, maxEntries: Int): ArchiveListing {
         when (val verdict = ZipCentralDirectoryCheck.check(archive, maxEntries)) {
             is ZipCentralDirectoryCheck.Verdict.OverLimit ->
@@ -71,12 +60,9 @@ object ArchiveInspector {
                 )
             is ZipCentralDirectoryCheck.Verdict.Inconsistent ->
                 throw ArchiveLimitException("zip ${verdict.problem}")
-            // (E6) فرعا المتابعة: Pass يفتح كما كان؛ Unreadable يترك الحكم
-            // لـ ZipFile نفسه (مسار اليوم). التعليق هنا قبل else كي لا يُقرأ
-            // كأنه فرعٌ ميت.
             else -> {}
         }
-        ZipFile(archive, charset.name()).use { zip ->
+        ZipFile.builder().setPath(archive).setCharset(charset).get().use { zip ->
             val all = zip.entries
             val entries = ArrayList<ArchiveEntryInfo>(minOf(maxEntries, 256))
             var scanned = 0
@@ -90,8 +76,6 @@ object ArchiveInspector {
             return ArchiveListing(entries, truncated, scanned)
         }
     }
-
-    // ---------- TAR: بث العناوين ----------
 
     private fun listTar(
         open: InputStream,
@@ -119,8 +103,6 @@ object ArchiveInspector {
         }
     }
 
-    // ---------- GZ/XZ المنفرد ----------
-
     private fun listSingle(archive: Path): ArchiveListing {
         val attrs = Files.readAttributes(archive, BasicFileAttributes::class.java)
         val entry = ArchiveEntryInfo(
@@ -135,8 +117,6 @@ object ArchiveInspector {
         return ArchiveListing(listOf(entry), truncated = false, scanned = 1)
     }
 
-    // ---------- مساعدات ----------
-
     private fun info(
         name: String,
         isDirectory: Boolean,
@@ -145,8 +125,6 @@ object ArchiveInspector {
         modifiedAt: Long,
         isLink: Boolean
     ): ArchiveEntryInfo {
-        // علامة الجذر (`""`/`.`/`./` — أرشيفات `tar -czf x.tgz .`) ليست عنصراً
-        // ولا مساراً غير آمن: تُعرض علامة جذر فقط بلا إنذار (5.1).
         if (SafeResolve.isRootMarker(name)) {
             return ArchiveEntryInfo(
                 name = name,
@@ -178,42 +156,53 @@ object ArchiveInspector {
     private fun plain(archive: Path): InputStream = Files.newInputStream(archive)
 
     private fun gz(archive: Path): InputStream =
-        GzipCompressorInputStream(BufferedInputStream(Files.newInputStream(archive), 64 * 1024))
+        GzipCompressorInputStream.builder()
+            .setInputStream(BufferedInputStream(Files.newInputStream(archive), 64 * 1024))
+            .setDecompressConcatenated(true)
+            .get()
 
     private fun xz(archive: Path): InputStream =
-        XZCompressorInputStream(
-            BufferedInputStream(Files.newInputStream(archive), 64 * 1024),
-            false,
-            PREVIEW_XZ_MEMORY_LIMIT_KB
-        )
+        XZCompressorInputStream.builder()
+            .setInputStream(BufferedInputStream(Files.newInputStream(archive), 64 * 1024))
+            .setDecompressConcatenated(true)
+            .setMemoryLimitKiB(PREVIEW_XZ_MEMORY_LIMIT_KB)
+            .get()
 
-    /** Counts bytes after decompression and stops TAR previews before scanning an unbounded payload. */
-    private class PreviewLimitInputStream(
+    internal class PreviewLimitInputStream(
         source: InputStream,
         private val maxBytes: Long
     ) : FilterInputStream(source) {
         private var consumed = 0L
         private val skipBuffer = ByteArray(8 * 1024)
 
-        private fun account(count: Int) {
-            if (count <= 0) return
-            if (count.toLong() > maxBytes - consumed) {
-                throw ArchiveLimitException("archive preview scan exceeds $maxBytes bytes")
-            }
-            consumed += count
-        }
+        private fun remaining(): Long = maxBytes - consumed
 
         override fun read(): Int {
+            if (remaining() <= 0L) {
+                val probe = `in`.read()
+                if (probe >= 0) throw ArchiveLimitException("archive preview scan exceeds $maxBytes bytes")
+                return -1
+            }
             val value = `in`.read()
-            if (value >= 0) account(1)
+            if (value >= 0) consumed++
             return value
         }
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
             if (length == 0) return 0
-            val allowed = (maxBytes - consumed + 1L).coerceAtLeast(1L).coerceAtMost(length.toLong()).toInt()
+            if (offset < 0 || length < 0 || offset + length > buffer.size) {
+                throw IndexOutOfBoundsException("offset=$offset length=$length size=${buffer.size}")
+            }
+            val remaining = remaining()
+            if (remaining <= 0L) {
+                val probe = ByteArray(1)
+                val n = `in`.read(probe, 0, 1)
+                if (n > 0) throw ArchiveLimitException("archive preview scan exceeds $maxBytes bytes")
+                return -1
+            }
+            val allowed = minOf(remaining, length.toLong()).toInt()
             val count = `in`.read(buffer, offset, allowed)
-            account(count)
+            if (count > 0) consumed += count
             return count
         }
 
@@ -227,10 +216,8 @@ object ArchiveInspector {
             }
             return skipped
         }
-
     }
 
-    // XZ dictionary use is constrained independently from the output-byte scan cap.
     private const val PREVIEW_XZ_MEMORY_LIMIT_KB = 256 * 1024
     private const val DEFAULT_MAX_STREAM_BYTES = 512L * 1024L * 1024L
 }

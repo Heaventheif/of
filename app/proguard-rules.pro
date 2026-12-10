@@ -1,4 +1,3 @@
-# commons-compress يحمّل بعض الضاغطات بالانعكاس؛ نُبقي ما نستخدمه فقط.
 -keep class org.apache.commons.compress.compressors.gzip.** { *; }
 -keep class org.apache.commons.compress.compressors.xz.** { *; }
 -dontwarn org.apache.commons.compress.**
@@ -8,7 +7,13 @@
 -dontwarn org.objectweb.asm.**
 -dontwarn javax.crypto.**
 
-# قارئ DOCX: واجهة JavaScript يجب أن تبقى أسماء دوالها (يستدعيها نص الصفحة المضمّن بالاسم).
--keepclassmembers class org.openfilemanager.app.reader.DocxReaderState$Bridge {
-    @android.webkit.JavascriptInterface <methods>;
-}
+-keepclassmembers enum org.openfilemanager.core.OpKind { *; }
+-keepclassmembers enum org.openfilemanager.core.OpState { *; }
+-keepclassmembers enum org.openfilemanager.core.ItemState { *; }
+-keepclassmembers enum org.openfilemanager.core.OpItemKind { *; }
+-keepclassmembers enum org.openfilemanager.core.ConflictPolicy { *; }
+-keepclassmembers enum org.openfilemanager.app.media.RepeatMode { *; }
+
+# ViewModels are instantiated reflectively by the default factory (Application ctor); R8 must not strip/rename it.
+-keep class * extends androidx.lifecycle.ViewModel { <init>(...); }
+-keep class * extends androidx.lifecycle.AndroidViewModel { <init>(android.app.Application); }

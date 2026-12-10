@@ -6,17 +6,10 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * خوارزميات القص الخالصة (بلا أندرويد) كي تُختبر على JVM ويستعملها محرّك القص
- * على الصورة المعاينة وعلى القرار الكامل عند التصدير بالنتيجة نفسها.
- *
- * كل الأقنعة هنا BooleanArray بطول w*h حيث true = بكسل يُزال.
- */
 object CutAlgorithms {
 
     const val MIN_ALPHA = 16
 
-    /** مربّع المسافة اللونية بين لونين ARGB غير مُضروبين بالألفا. */
     fun colorDistance2(a: Int, b: Int): Int {
         val dr = ((a shr 16) and 0xFF) - ((b shr 16) and 0xFF)
         val dg = ((a shr 8) and 0xFF) - ((b shr 8) and 0xFF)
@@ -24,10 +17,8 @@ object CutAlgorithms {
         return dr * dr + dg * dg + db * db
     }
 
-    /** أقصى مسافة لونية ≈ 441.7؛ التحويل من نسبة مئوية إلى مسافة إقليدية RGB. */
     fun toleranceDistance(tolerance: Int): Int = (tolerance.coerceIn(0, 100) * 442) / 100
 
-    /** تعبئة منبسطة (flood fill) من بذور معينة. */
     fun flood(
         px: IntArray, w: Int, h: Int,
         seeds: IntArray, seedColor: Int,
@@ -61,7 +52,7 @@ object CutAlgorithms {
         return removed
     }
 
-    private inline fun visit(
+    private fun visit(
         px: IntArray, removed: BooleanArray, queue: IntArray,
         n: Int, from: Int, seedColor: Int, thr2: Int, edge2: Int, tail: Int
     ): Int {
@@ -75,7 +66,6 @@ object CutAlgorithms {
         return tail + 1
     }
 
-    /** البكسلات الصالحة على إطار الصورة (صف/عمود واحد سماكاً). */
     fun borderIndices(w: Int, h: Int): IntArray {
         if (w <= 0 || h <= 0) return IntArray(0)
         val out = IntArray(2 * w + 2 * max(0, h - 2))
@@ -85,10 +75,6 @@ object CutAlgorithms {
         return out.copyOf(k)
     }
 
-    /**
-     * لون الخلفية المقدَّر: الوسيط لكل قناة من بكسلات الإطار. الوسيط لا تنحرف به
-     * بقايا صغيرة عالقة على الحافة (ظل، شعار) كما يحدث مع المتوسط.
-     */
     fun estimateBackgroundColor(px: IntArray, w: Int, h: Int): Int? {
         val border = borderIndices(w, h).filter { (px[it] ushr 24) >= MIN_ALPHA }
         if (border.isEmpty()) return null
@@ -100,10 +86,6 @@ object CutAlgorithms {
         return (0xFF shl 24) or (median(16) shl 16) or (median(8) shl 8) or median(0)
     }
 
-    /**
-     * إزالة الخلفية تلقائياً: يُقدَّر لون الإطار ثم تُملأ كل ما يتصل به من بكسلات
-     * الإطار ويشبهه. يعاد قناع فارغ إن لم يوجد إطار صالح.
-     */
     fun autoBackground(
         px: IntArray, w: Int, h: Int, tolerance: Int, edgeStop: Int
     ): BooleanArray {
@@ -112,14 +94,6 @@ object CutAlgorithms {
         return flood(px, w, h, borderIndices(w, h), bg, tolerance, edgeStop)
     }
 
-    // ------------------------------------------------------------------
-    // تنعيم القناع
-
-    /**
-     * يحوّل قناعاً ثنائياً إلى ألفا إزالة 0..255 بحواف ناعمة: يُقلَّص الجانب
-     * المُزال نصف القطر أولاً (كي لا تُأكل أطراف الموضوع) ثم يُموّه بمربّع مرتين.
-     * [radius] بوحدات بكسل القناع؛ 0 = حافة حادة كما هي.
-     */
     fun soften(mask: BooleanArray, w: Int, h: Int, radius: Int): ByteArray {
         val out = ByteArray(w * h)
         if (radius <= 0) {
@@ -140,11 +114,9 @@ object CutAlgorithms {
         return out
     }
 
-    /** يبقي 1 فقط حيث كل نافذة (2r+1)² مملوءة بالكامل (تآكل بالكامل). */
     private fun erodeFull(src: FloatArray, w: Int, h: Int, r: Int): FloatArray {
         val tmp = FloatArray(w * h)
         val out = FloatArray(w * h)
-        // أفقياً: طول المقاطع الممتلئة
         for (y in 0 until h) {
             var run = 0
             for (x in 0 until w + r) {
@@ -154,7 +126,6 @@ object CutAlgorithms {
                 if (cx >= 0 && cx < w && run >= 2 * r + 1) tmp[y * w + cx] = 1f
             }
         }
-        // رأسياً
         for (x in 0 until w) {
             var run = 0
             for (y in 0 until h + r) {
@@ -167,7 +138,6 @@ object CutAlgorithms {
         return out
     }
 
-    /** تمويه مربّع أحادي البعد بمجموع متحرك؛ ما خارج الحدود يُعامَل كتكرار لآخر بكسل. */
     private fun boxBlur(src: FloatArray, dst: FloatArray, w: Int, h: Int, r: Int, horizontal: Boolean) {
         val lines = if (horizontal) h else w
         val len = if (horizontal) w else h
@@ -175,7 +145,6 @@ object CutAlgorithms {
         for (line in 0 until lines) {
             val base = if (horizontal) line * w else line
             var acc = 0f
-            // النافذة الأولى مبنية بتكرار حافة البداية
             for (k in -r..r) acc += src[base + k.coerceIn(0, len - 1) * stride]
             for (i in 0 until len) {
                 dst[base + i * stride] = acc / (2 * r + 1)
@@ -186,10 +155,6 @@ object CutAlgorithms {
         }
     }
 
-    // ------------------------------------------------------------------
-    // المضلعات
-
-    /** يحذف النقاط الأقرب من [minDist] من آخر نقطة محفوظة (تخفيف نقاط اللمس). */
     fun <T> thinOut(points: List<T>, minDist: Float, x: (T) -> Float, y: (T) -> Float): List<T> {
         val out = ArrayList<T>(points.size / 2 + 2)
         var lx = Float.NaN
@@ -203,7 +168,6 @@ object CutAlgorithms {
         return out
     }
 
-    /** تنعيم مضلّع مغلق بقصّ الزوايا (Chaikin): يستبدل كل زاوية بنقطتين ألطف عليها. */
     fun smoothClosed(points: List<Pair<Float, Float>>, iterations: Int = 2): List<Pair<Float, Float>> {
         var cur = points
         repeat(iterations) {
@@ -220,7 +184,6 @@ object CutAlgorithms {
         return cur
     }
 
-    /** يرسم المضلّع (إحداثيات بكسل القناع، مركز البكسل n+0.5) في قناع ثنائي بمسح الأسطر مع قائمة أضلاع نشطة، فتبقى الكلفة متناسبة مع عدد التقاطعات لا. */
     fun fillPolygon(
         points: List<Pair<Float, Float>>, w: Int, h: Int, invert: Boolean = false
     ): BooleanArray {
@@ -228,7 +191,6 @@ object CutAlgorithms {
         val n = points.size
         if (n < 3 || w <= 0 || h <= 0) return mask
         if (invert) {
-            // القصّ الحر (إبقاء الداخل): يُمسح الخارج، فيُملأ القناع ثم يُفرَّغ الداخل
             java.util.Arrays.fill(mask, true)
         }
         val minY = IntArray(n); val maxY = IntArray(n)
@@ -250,7 +212,6 @@ object CutAlgorithms {
                 if (row >= maxY[e]) { active.removeAt(k) } else k++
             }
             val cy = row + 0.5f
-            // قاعدة نصف مفتوحة (y > cy): الرأس الواقع على خط المسح يُحسب مرة واحدة فلا يتضاعف
             var m = 0
             for (e in active) {
                 val a = points[e]; val b = points[(e + 1) % n]
@@ -269,30 +230,7 @@ object CutAlgorithms {
         return mask
     }
 
-    /** هل النقطة داخل المضلّع (رمي شعاع)؟ */
-    fun pointInPolygon(points: List<Pair<Float, Float>>, x: Float, y: Float): Boolean {
-        var inside = false
-        var j = points.size - 1
-        for (i in points.indices) {
-            val xi = points[i].first; val yi = points[i].second
-            val xj = points[j].first; val yj = points[j].second
-            if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside
-            j = i
-        }
-        return inside
-    }
-
-    /** نصف القطر بالبكسل لمقدار تنعيم 0..100: حتى 2% من ضلع القناع. */
     fun featherRadius(feather: Int, maskMaxSide: Int): Int =
         ((feather.coerceIn(0, 100) / 100f) * 0.02f * maskMaxSide + 0.5f).toInt()
 
-    /** أقصى مسافة بين نقطتين متتاليتين — للتأكد أن التخفيف لم يشوّه المسار. */
-    fun maxStep(points: List<Pair<Float, Float>>): Float {
-        var m = 0f
-        for (i in 1 until points.size) {
-            val a = points[i - 1]; val b = points[i]
-            m = max(m, hypot(b.first - a.first, b.second - a.second))
-        }
-        return m
-    }
 }

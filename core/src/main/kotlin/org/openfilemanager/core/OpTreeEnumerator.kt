@@ -8,34 +8,38 @@ import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 
-/** تعداد أشجار المصادر لتخطيط الدفعة. */
 internal class OpTreeEnumerator(
     private val maxEnumeratedItems: Int,
     private val sameVolume: (Path, Path) -> Boolean,
     private val cancelCheck: () -> Unit
 ) {
     internal fun enumerate(opId: String, kind: OpKind, sources: List<Path>, targetDir: Path, lazySizes: Boolean): List<OpItemRecord> {
-        val items = ArrayList<OpItemRecord>()
+        val items = ArrayList<OpItemRecord>(minOf(sources.size, 1024).coerceAtLeast(1))
         var index = 0
         fun checkItemsCap() {
-            // سقف التعداد: فشل صريح برسالة واضحة بدل OOM صامت على أشجار ضخمة.
             if (items.size > maxEnumeratedItems) {
                 throw IOException("enumeration exceeded $maxEnumeratedItems items; operation refused")
             }
         }
         checkItemsCap()
+        val reservedRootNames = HashSet<String>(sources.size * 2)
         sources.forEachIndexed { group, source ->
             val exists = Files.exists(source, LinkOption.NOFOLLOW_LINKS)
             val isDir = exists && Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)
+            if (kind != OpKind.DELETE && exists) {
+                val rootName = source.fileName.toString().lowercase(java.util.Locale.ROOT)
+                if (!reservedRootNames.add(rootName)) {
+                    throw IOException(OpMessage.DuplicateRootName(source.fileName.toString()).encode())
+                }
+            }
             when {
-                // Root symlinks are unlike nested symlinks: the latter are already skipped by enumerateTree.
                 exists && Files.isSymbolicLink(source) && kind != OpKind.DELETE &&
                     !(kind == OpKind.MOVE && sameVolume(source, targetDir)) -> {
                     items += OpItemRecord(
                         opId = opId, index = index++, group = group,
                         itemKind = OpItemKind.FILE, state = ItemState.SKIPPED,
                         src = source.toString(), dst = targetDir.resolve(source.fileName).toString(),
-                        extra = source.fileName.toString(), error = CoreOpCode.SYMLINK
+                        extra = source.fileName.toString(), error = OpMessage.Symlink.encode()
                     )
                     checkItemsCap()
                 }
@@ -54,9 +58,6 @@ internal class OpTreeEnumerator(
                         opId = opId, index = index++, group = group,
                         itemKind = OpItemKind.TREE_MOVE, state = ItemState.PENDING,
                         src = source.toString(), dst = targetDir.resolve(source.fileName).toString(),
-                        // الحجم كسول: نقل داخل الوحدة إعادة تسمية O(1)؛ إحصاء الشجرة
-                        // كلها لمجرد عدّاد بايتات كان يمشي المجلد كاملاً بلا حاجة.
-                        // البايتات 0 = التقدم بالعدّ لا بالحجم (3.6).
                         size = if (lazySizes) 0 else treeSize(source)
                     )
                     checkItemsCap()
@@ -65,8 +66,6 @@ internal class OpTreeEnumerator(
                 isDir -> {
                     var rootDst = targetDir.resolve(source.fileName)
                     if (rootDst == source) {
-                        // نسخ مجلد داخل أبيه نفسه: مجلد نسخة باسم بديل «اسم (1)» —
-                        // بدونه تصير الوجهة هي المصدر فتُضاعَف ملفاته داخله.
                         val base = source.fileName.toString()
                         var n = 1
                         var candidate = targetDir.resolve("$base ($n)")
@@ -95,6 +94,7 @@ internal class OpTreeEnumerator(
                     ).also { checkItemsCap() }
             }
         }
+        items.trimToSize()
         return items
     }
 
@@ -132,7 +132,7 @@ internal class OpTreeEnumerator(
                         opId = opId, index = index++, group = group,
                         itemKind = OpItemKind.FILE, state = ItemState.SKIPPED,
                         src = file.toString(), dst = dstRoot.resolve(rel).toString(),
-                        extra = rel, error = CoreOpCode.SYMLINK
+                        extra = rel, error = OpMessage.Symlink.encode()
                     )
                 } else {
                     items += OpItemRecord(
@@ -146,8 +146,6 @@ internal class OpTreeEnumerator(
             }
 
             override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
-                // One unreadable entry must not abort the whole enumeration: queue it as an
-                // ordinary item so its own copy/move attempt fails (and is counted) alone.
                 cancelCheck()
                 checkItemsCap()
                 val rel = sourceRoot.relativize(file).toString()
@@ -160,6 +158,7 @@ internal class OpTreeEnumerator(
                 return FileVisitResult.CONTINUE
             }
         })
+        items.trimToSize()
         return index
     }
 
@@ -170,7 +169,10 @@ internal class OpTreeEnumerator(
         Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                 cancelCheck()
-                if (!attrs.isSymbolicLink) total += attrs.size()
+                if (!attrs.isSymbolicLink) {
+                    val size = attrs.size()
+                    total = if (size > Long.MAX_VALUE - total) Long.MAX_VALUE else total + size
+                }
                 return FileVisitResult.CONTINUE
             }
         })

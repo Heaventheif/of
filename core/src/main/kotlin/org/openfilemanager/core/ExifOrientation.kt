@@ -3,47 +3,57 @@ package org.openfilemanager.core
 import java.nio.file.Files
 import java.nio.file.Path
 
-/**
- * قراءة اتجاه EXIF من صور JPEG. التدوير حالة عرض فقط ولا يُعدَّل الملف.
- * نقرأ APP1/Exif يدوياً (بلا مكتبة) لأن هذا كله ما نحتاجه، ويعمل على JVM في الاختبارات.
- */
 object ExifOrientation {
 
-    /** 1..8 كما في معيار EXIF؛ 1 = طبيعي. */
     fun read(file: Path): Int {
-        Files.newInputStream(file).use { input ->
-            val head = ByteArray(2)
-            if (input.readUpTo(head, 0, 2) < 2 || head[0] != 0xFF.toByte() || head[1] != 0xD8.toByte()) return 1
-            while (true) {
-                val m0 = input.read()
-                if (m0 != 0xFF) return 1
-                var marker = input.read()
-                if (marker == -1) return 1
-                while (marker == 0xFF) marker = input.read()
-                if (marker == -1) return 1 // ملف مقطوع بعد 0xFF
-                when {
-                    marker == 0xD8 || (marker in 0xD0..0xD7) || marker == 0x01 -> continue
-                    marker == 0xDA -> return 1
-                }
-                // ملف مقطوع: قراءة -1 عند النهاية تُفسَّر 0xFF وتنتج طولاً
-                // خاطئاً 65535 ثم EOFException من skipNBytes — نعيد الاتجاه الافتراضي.
-                val lenHi = input.read()
-                val lenLo = input.read()
-                if (lenHi == -1 || lenLo == -1) return 1
-                val len = ((lenHi and 0xFF) shl 8) or (lenLo and 0xFF)
-                if (len < 2) return 1
-                if (marker != 0xE1) {
-                    runCatching { input.skipFully((len - 2).toLong()) }
-                        .onFailure { return 1 } // مقطوع داخل المقطع: لا اتجاه معلوماً
-                    continue
-                }
-                val payload = input.readUpTo(len - 2)
-                return orientationFromExif(payload)
+        Files.newInputStream(file).use { input -> return read(input) }
+    }
+
+    fun read(input: java.io.InputStream): Int {
+        val head = ByteArray(2)
+        if (input.readUpTo(head, 0, 2) < 2 || head[0] != 0xFF.toByte() || head[1] != 0xD8.toByte()) return 1
+        var scanned = 0L
+        while (true) {
+            if (scanned > MAX_SCAN_BYTES) return 1
+            val m0 = input.read()
+            if (m0 != 0xFF) return 1
+            var marker = input.read()
+            if (marker == -1) return 1
+            while (marker == 0xFF) marker = input.read()
+            if (marker == -1) return 1
+            when {
+                marker == 0xD8 || (marker in 0xD0..0xD7) || marker == 0x01 -> continue
+                marker == 0xDA -> return 1
+            }
+            val lenHi = input.read()
+            val lenLo = input.read()
+            if (lenHi == -1 || lenLo == -1) return 1
+            val len = ((lenHi and 0xFF) shl 8) or (lenLo and 0xFF)
+            if (len < 2) return 1
+            scanned += len
+            if (marker != 0xE1) {
+                runCatching { input.skipFully((len - 2).toLong()) }
+                    .onFailure { return 1 }
+                continue
+            }
+            val payload = input.readUpTo(len - 2)
+            if (payload.size < len - 2) return 1
+            if (hasExifHeader(payload)) {
+                val orientation = orientationFromExif(payload)
+                if (orientation > 1) return orientation
             }
         }
     }
 
-    /** يحلل حمولة APP1 ويستخرج قيمة Orientation. */
+    private const val MAX_SCAN_BYTES = 8L * 1024 * 1024
+
+    internal fun hasExifHeader(payload: ByteArray): Boolean {
+        if (payload.size < 6) return false
+        return payload[0] == 0x45.toByte() && payload[1] == 0x78.toByte() &&
+            payload[2] == 0x69.toByte() && payload[3] == 0x66.toByte() &&
+            payload[4] == 0x00.toByte() && payload[5] == 0x00.toByte()
+    }
+
     internal fun orientationFromExif(payload: ByteArray): Int {
         val exifHeader = byteArrayOf(0x45, 0x78, 0x69, 0x66, 0x00, 0x00)
         if (payload.size < exifHeader.size + 8) return 1
@@ -81,7 +91,6 @@ object ExifOrientation {
         return 1
     }
 
-    /** درجات التدوير اللازمة لعرض الصورة معتدلة (القيم الفردية 90 والزوجية 180... حسب المعيار). */
     fun rotationDegrees(orientation: Int): Int = when (orientation) {
         3, 4 -> 180
         5, 6 -> 90
@@ -89,4 +98,3 @@ object ExifOrientation {
         else -> 0
     }
 }
-

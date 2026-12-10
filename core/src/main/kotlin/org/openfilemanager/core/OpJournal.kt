@@ -16,7 +16,6 @@ enum class OpState { RUNNING, FINISHED, FAILED, CANCELLED, INTERRUPTED }
 
 enum class ItemState { PENDING, RUNNING, DONE, FAILED, SKIPPED }
 
-/** نوع العنصر داخل العملية (يحدد كيف يُنفَّذ عند الاستئناف). */
 enum class OpItemKind { FILE, DIR_CREATE, TREE_MOVE, TREE_DELETE }
 
 data class OpRecord(
@@ -31,11 +30,11 @@ data class OpRecord(
     val failed: Int = 0,
     val skipped: Int = 0,
     val totalBytes: Long = 0,
-    val message: String = ""
+    val message: String = "",
+    val conflictPolicy: String = ""
 ) {
 }
 
-/** عنصر عمل قابل للاستئناف. */
 data class OpItemRecord(
     val opId: String,
     val index: Int,
@@ -50,14 +49,8 @@ data class OpItemRecord(
     val group: Int = 0
 )
 
-/** سجل العمليات الطويلة. */
 interface OpJournal {
     fun startOp(record: OpRecord, items: List<OpItemRecord>)
-    /**
-     * تسجيل عناصر جديدة تُنشأ وقت التنفيذ (نقاط تفتيش الدمج في نقل مجلد فوق
-     * مجلد): تُلحق بالعملية قبل تنفيذها فلا يعتمد الاستئناف على تعداد غير
-     * موثق. الفهارس يجب ألا تصطدم بعناصر [startOp] الموجودة.
-     */
     fun addItems(opId: String, items: List<OpItemRecord>)
     fun updateItem(
         opId: String,
@@ -71,18 +64,46 @@ interface OpJournal {
     fun ops(): List<OpRecord>
     fun op(id: String): OpRecord?
     fun items(opId: String): List<OpItemRecord>
+
+    /**
+     * True when any item of the operation references [path] (or a directory
+     * containing it). Default loads items; [FileOpJournal] overrides it with
+     * a streaming scan so callers can cheaply refuse writes to in-flight files.
+     */
+    fun touches(opId: String, path: String): Boolean =
+        items(opId).any {
+            it.src == path || it.dst == path || path.startsWith(it.src + "/") || path.startsWith(it.dst + "/")
+        }
+
+    /**
+     * Like [touches] but also true when an item's src/dst lies INSIDE [path]
+     * (i.e. [path] is an ancestor directory of in-flight work). Used to refuse
+     * deleting or renaming a parent folder of a file an operation is using.
+     */
+    fun overlaps(opId: String, path: String): Boolean =
+        items(opId).any {
+            it.src == path || it.dst == path ||
+                path.startsWith(it.src + "/") || path.startsWith(it.dst + "/") ||
+                it.src.startsWith(path.trimEnd('/') + "/") || it.dst.startsWith(path.trimEnd('/') + "/")
+        }
     fun remove(opId: String)
-    /** يبقي آخر [keep] عملية منتهية فقط ويحذف الباقي (منع نمو السجل إلى ما لا نهاية). */
-    fun prune(keep: Int = 20)
+    fun prune(keep: Int = 20, protectIds: Set<String> = emptySet())
 }
 
-/** ترميز الحقول حتى لا تكسر السطر (المسار قد يحوي أي محارف نظرياً). */
 internal object Tsv {
-    fun encode(value: String): String = value
-        .replace("\\", "\\\\")
-        .replace("\t", "\\t")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
+    fun encode(value: String): String {
+        val sb = StringBuilder(value.length)
+        for (c in value) when {
+            c == '\\' -> sb.append("\\\\")
+            c == '\t' -> sb.append("\\t")
+            c == '\n' -> sb.append("\\n")
+            c == '\r' -> sb.append("\\r")
+            c.code < 0x20 || c.code == 0x7F ->
+                sb.append("\\u").append(String.format("%04x", c.code))
+            else -> sb.append(c)
+        }
+        return sb.toString()
+    }
 
     fun decode(value: String): String {
         val out = StringBuilder(value.length)
@@ -95,7 +116,20 @@ internal object Tsv {
                     't' -> out.append('\t')
                     'n' -> out.append('\n')
                     'r' -> out.append('\r')
-                    else -> out.append(c)
+                    'u' -> if (i + 5 < value.length) {
+                        val hex = value.substring(i + 2, i + 6)
+                        val code = hex.toIntOrNull(16)
+                        if (code != null) {
+                            out.append(code.toChar())
+                            i += 6
+                            continue
+                        } else {
+                            out.append(c).append(value[i + 1])
+                        }
+                    } else {
+                        out.append(c).append(value[i + 1])
+                    }
+                    else -> out.append(c).append(value[i + 1])
                 }
                 i += 2
             } else {
@@ -106,12 +140,24 @@ internal object Tsv {
     }
 }
 
-/** سجل ملفات: مجلد يحوي ملف `op-<id>.log` لكل عملية. */
-class FileOpJournal(private val dir: Path) : OpJournal {
+class FileOpJournal(
+    private val dir: Path,
+    /** Receives "durability not guaranteed" reports when an fsync fails. */
+    private val onDurabilityWarning: ((String) -> Unit)? = null
+) : OpJournal {
     private val lock = Any()
 
-    /** فهرس عناصر كل عملية مفتوحة: معرّف العملية → (فهرس العنصر → آخر حالة له). */
+    private val fsyncWarning = AtomicIO.FsyncWarning { what, error ->
+        onDurabilityWarning?.invoke(
+            "journal $what: fsync failed (${error.javaClass.simpleName}) — durability not guaranteed"
+        )
+    }
+
     private val itemIndex = HashMap<String, HashMap<Int, OpItemRecord>>()
+    private val opStateCache = HashMap<String, OpState>()
+
+    private val appendBuf = StringBuilder()
+    private var dirtyBytes = 0
 
     init {
         Files.createDirectories(dir)
@@ -129,9 +175,6 @@ class FileOpJournal(private val dir: Path) : OpJournal {
         require(items.map { it.index }.toSet().size == items.size) { "duplicate operation item index" }
         if (Files.exists(f)) throw java.nio.file.FileAlreadyExistsException(f.toString())
 
-        // Build a complete journal beside the final file, force its contents, then
-        // publish it without replacing an existing operation. A process death while
-        // writing therefore cannot destroy a previous record with the same opId.
         val tmp = dir.resolve(".fm-journal-${UUID.randomUUID()}.tmp")
         try {
             java.nio.channels.FileChannel.open(
@@ -141,16 +184,15 @@ class FileOpJournal(private val dir: Path) : OpJournal {
                 val head = listOf(
                     "V1", Tsv.encode(record.id), record.kind.name, OpState.RUNNING.name,
                     record.createdAt.toString(), Tsv.encode(record.targetDir), Tsv.encode(record.sources.joinToString("\u0001")),
-                    record.totalBytes.toString()
+                    record.totalBytes.toString(), record.conflictPolicy
                 ).joinToString("\t")
                 out.write(head); out.write('\n'.code)
                 items.forEach { out.write(itemLine(it)); out.write('\n'.code) }
                 out.flush()
                 channel.force(true)
             }
-            // No REPLACE_EXISTING: a repeated UUID must never erase an older journal.
             Files.move(tmp, f)
-            AtomicIO.fsyncDirectory(dir)
+            AtomicIO.fsyncDirectory(dir, fsyncWarning)
         } catch (t: Throwable) {
             runCatching { Files.deleteIfExists(tmp) }
             throw t
@@ -158,6 +200,7 @@ class FileOpJournal(private val dir: Path) : OpJournal {
         itemIndex[record.id] = HashMap<Int, OpItemRecord>(items.size * 2).apply {
             items.forEach { put(it.index, it) }
         }
+        opStateCache[record.id] = OpState.RUNNING
     }
 
     override fun addItems(opId: String, items: List<OpItemRecord>): Unit = synchronized(lock) {
@@ -166,35 +209,72 @@ class FileOpJournal(private val dir: Path) : OpJournal {
         if (!Files.exists(f)) throw IOException("operation journal does not exist: $opId")
         require(items.all { it.opId == opId }) { "operation item id does not match journal id" }
         require(items.map { it.index }.toSet().size == items.size) { "duplicate item index in append" }
-        val parsed = parse(f)
-        require(parsed.first?.state == OpState.RUNNING) { "cannot append items to a finished operation" }
-        val idx = itemIndex.getOrPut(opId) { parsed.second.associateByTo(HashMap()) { it.index } }
+        val state = opStateOf(opId, f)
+        require(state == OpState.RUNNING || state == OpState.INTERRUPTED) { "cannot append items to a finished operation" }
+        val idx = itemIndex.getOrPut(opId) { loadItems(opId, f) }
         require(items.none { it.index in idx }) { "operation item index already exists" }
 
-        // Validate the entire batch before touching disk so an invalid dynamic
-        // checkpoint cannot leave a partially appended journal.
         appendDurably(f, items.joinToString("") { itemLine(it) + "\n" })
         items.forEach { idx[it.index] = it }
     }
 
-    /** إلحاق سطر/أسطر بالسجل؛ [force] يستدعي fdatasync حتى لا تضيع ذيول السجل بعد انقطاع الطاقة. */
+    private fun opStateOf(opId: String, f: Path): OpState {
+        opStateCache[opId]?.let { return it }
+        val state = parse(f).first?.state ?: OpState.RUNNING
+        opStateCache[opId] = state
+        return state
+    }
+
+    private fun loadItems(opId: String, f: Path): HashMap<Int, OpItemRecord> {
+        val parsed = parse(f).second.associateByTo(HashMap()) { it.index }
+        return if (parsed.isEmpty()) HashMap() else parsed
+    }
+
     private fun appendDurably(f: Path, text: String, force: Boolean = true) {
-        FileChannel.open(f, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND).use { ch ->
-            // ذيل مبتور بلا \n (انقطاع وسط الكتابة): نفصله بسطر جديد حتى لا يلتصق به السطر التالي فيضيعا معاً.
-            var payload = text
-            val size = ch.size()
-            if (size > 0) {
-                val last = java.nio.ByteBuffer.allocate(1)
-                FileChannel.open(f, StandardOpenOption.READ).use { it.read(last, size - 1) }
-                if (last.get(0) != '\n'.code.toByte()) payload = "\n" + payload
-            }
-            val buf = java.nio.ByteBuffer.wrap(payload.toByteArray(StandardCharsets.UTF_8))
-            while (buf.hasRemaining()) ch.write(buf)
-            if (force) ch.force(false)
+        if (f != appendTarget) flushPending()
+        appendTarget = f
+        appendBuf.append(text)
+        dirtyBytes += text.length
+        if (force || dirtyBytes >= BATCH_BYTES || System.currentTimeMillis() - lastSync >= BATCH_MS) {
+            flushPending(fsync = force)
         }
     }
 
-    /** عدد الأسطر التالفة التي تجاوزتها القراءة منذ إنشاء الكائن (للتشخيص). */
+    private fun flushPending(fsync: Boolean = false) {
+        val f = appendTarget ?: return
+        if (appendBuf.isEmpty()) return
+        FileChannel.open(f, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND).use { ch ->
+            var payload = appendBuf.toString()
+            if (ch.size() > 0 && verifiedEolTarget != f && lastByteOf(f) != '\n'.code.toByte()) {
+                payload = "\n" + payload
+            }
+            verifiedEolTarget = f
+            val buf = java.nio.ByteBuffer.wrap(payload.toByteArray(StandardCharsets.UTF_8))
+            while (buf.hasRemaining()) ch.write(buf)
+            if (fsync) ch.force(false)
+        }
+        appendBuf.setLength(0)
+        dirtyBytes = 0
+        lastSync = System.currentTimeMillis()
+    }
+
+    private fun lastByteOf(f: Path): Byte {
+        FileChannel.open(f, StandardOpenOption.READ).use { ch ->
+            val last = java.nio.ByteBuffer.allocate(1)
+            ch.read(last, ch.size() - 1)
+            return last.get(0)
+        }
+    }
+
+    private var appendTarget: Path? = null
+    private var verifiedEolTarget: Path? = null
+    private var lastSync = System.currentTimeMillis()
+
+    private companion object {
+        const val BATCH_BYTES = 64 * 1024
+        const val BATCH_MS = 200L
+    }
+
     @Volatile
     var corruptLineCount: Int = 0
         private set
@@ -209,12 +289,14 @@ class FileOpJournal(private val dir: Path) : OpJournal {
         val f = file(opId)
         if (!Files.exists(f)) {
             itemIndex.remove(opId)
+            opStateCache.remove(opId)
             return
         }
-        val idx = itemIndex.getOrPut(opId) {
-            val parsed = parse(f).second.associateByTo(HashMap()) { it.index }
-            if (parsed.isEmpty()) HashMap() else parsed
+        val opState = opStateOf(opId, f)
+        if (opState != OpState.RUNNING && opState != OpState.INTERRUPTED) {
+            return
         }
+        val idx = itemIndex.getOrPut(opId) { loadItems(opId, f) }
         val current = idx[index] ?: return
         val updated = current.copy(
             state = state,
@@ -222,7 +304,6 @@ class FileOpJournal(private val dir: Path) : OpJournal {
             extra = extra.ifEmpty { current.extra },
             error = error.ifEmpty { current.error }
         )
-        // الحالات النهائية (DONE/FAILED/SKIPPED) تُدوَّم: ضياعها يجعل الاسترداد يعيد تنفيذ عنصر أُنجز.
         val terminal = state == ItemState.DONE || state == ItemState.FAILED || state == ItemState.SKIPPED
         appendDurably(f, itemLine(updated) + "\n", force = terminal)
         idx[index] = updated
@@ -233,95 +314,193 @@ class FileOpJournal(private val dir: Path) : OpJournal {
         if (!Files.exists(f)) return
         val line = listOf("F", state.name, System.currentTimeMillis().toString(), ok.toString(), failed.toString(), skipped.toString(), Tsv.encode(message)).joinToString("\t")
         appendDurably(f, line + "\n")
-        // تحرير فهرس العملية المنتهية: لا يبقى في الذاكرة إلا ما يجري تنفيذه.
         itemIndex.remove(opId)
+        opStateCache[opId] = state
     }
 
     override fun ops(): List<OpRecord> = synchronized(lock) {
         if (!Files.isDirectory(dir)) return emptyList()
         Files.newDirectoryStream(dir, "op-*.log").use { stream ->
-            stream.mapNotNull { f -> parse(f).first }
+            stream.mapNotNull { f -> scanRecord(f) }
                 .sortedByDescending { it.createdAt }
         }
     }
 
     override fun op(id: String): OpRecord? = synchronized(lock) {
         val f = file(id)
-        if (Files.exists(f)) parse(f).first else null
+        if (Files.exists(f)) scanRecord(f) else null
     }
+
+    /**
+     * Header-only record read for listing and single-op lookups: reads the
+     * file line by line but parses only `V1`/`F` lines and never decodes
+     * item lines, so a 100k-item journal costs a linear scan instead of a
+     * full parse under the lock. Item data stays available via [items] and
+     * [parse] (which the itemIndex cache reuses). On-disk format unchanged:
+     * old journals load exactly as before.
+     */
+    private fun scanRecord(f: Path): OpRecord? {
+        flushPending()
+        if (!Files.exists(f)) return null
+        var record: OpRecord? = null
+        Files.newBufferedReader(f, StandardCharsets.UTF_8).use { reader ->
+            while (true) {
+                val raw = reader.readLine() ?: break
+                val parsed = when {
+                    raw.startsWith("V1\t") -> scanHeader(raw)
+                    raw.startsWith("F\t") -> scanTerminal(record, raw)
+                    else -> record
+                }
+                if (parsed != null) record = parsed
+            }
+        }
+        return record
+    }
+
+    private fun scanHeader(raw: String): OpRecord? = runCatching {
+        val cols = raw.split('\t')
+        OpRecord(
+            id = Tsv.decode(cols[1]),
+            kind = OpKind.valueOf(cols[2]),
+            state = OpState.valueOf(cols[3]),
+            sources = Tsv.decode(cols.getOrElse(6) { "" }).split('\u0001').filter { it.isNotEmpty() },
+            targetDir = Tsv.decode(cols.getOrElse(5) { "" }),
+            createdAt = cols.getOrElse(4) { "0" }.toLong(),
+            totalBytes = cols.getOrElse(7) { "0" }.toLongOrNull() ?: 0,
+            conflictPolicy = cols.getOrElse(8) { "" }
+        )
+    }.getOrNull()
+
+    private fun scanTerminal(record: OpRecord?, raw: String): OpRecord? = runCatching {
+        val cols = raw.split('\t')
+        record?.copy(
+            state = OpState.valueOf(cols[1]),
+            finishedAt = cols.getOrElse(2) { "0" }.toLongOrNull() ?: 0,
+            ok = cols.getOrElse(3) { "0" }.toIntOrNull() ?: 0,
+            failed = cols.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
+            skipped = cols.getOrElse(5) { "0" }.toIntOrNull() ?: 0,
+            message = Tsv.decode(cols.getOrElse(6) { "" })
+        )
+    }.getOrNull()
 
     override fun items(opId: String): List<OpItemRecord> = synchronized(lock) {
         val f = file(opId)
-        if (Files.exists(f)) parse(f).second else emptyList()
+        if (!Files.exists(f)) return emptyList()
+        val idx = itemIndex.getOrPut(opId) { loadItems(opId, f) }
+        idx.keys.sorted().map { idx.getValue(it) }
+    }
+
+    override fun touches(opId: String, path: String): Boolean = synchronized(lock) { scanTouches(opId, path) }
+
+    override fun overlaps(opId: String, path: String): Boolean = synchronized(lock) {
+        val f = file(opId)
+        if (!Files.exists(f)) return@synchronized false
+        val dirPrefix = path.trimEnd('/') + "/"
+        anyItemLine(f) { cols ->
+            itemLineTouches(cols, path) ||
+                Tsv.decode(cols[5]).startsWith(dirPrefix) || Tsv.decode(cols[6]).startsWith(dirPrefix)
+        }
+    }
+
+    private fun scanTouches(opId: String, path: String): Boolean {
+        val f = file(opId)
+        if (!Files.exists(f)) return false
+        return anyItemLineTouches(f, path)
+    }
+
+    private fun anyItemLineTouches(f: Path, path: String): Boolean =
+        anyItemLine(f) { cols -> itemLineTouches(cols, path) }
+
+    private fun anyItemLine(f: Path, match: (List<String>) -> Boolean): Boolean {
+        Files.newBufferedReader(f, StandardCharsets.UTF_8).use { reader ->
+            while (true) {
+                val raw = reader.readLine() ?: return false
+                if (!raw.startsWith("I\t")) continue
+                val cols = raw.split('\t')
+                if (cols.size >= 8 && match(cols)) return true
+            }
+        }
+    }
+
+    private fun itemLineTouches(cols: List<String>, path: String): Boolean {
+        if (cols.size < 8) return false
+        val src = Tsv.decode(cols[5])
+        val dst = Tsv.decode(cols[6])
+        return path == src || path == dst || path.startsWith(src + "/") || path.startsWith(dst + "/")
     }
 
     override fun remove(opId: String): Unit = synchronized(lock) {
+        flushPending()
         itemIndex.remove(opId)
+        opStateCache.remove(opId)
         Files.deleteIfExists(file(opId))
     }
 
-    override fun prune(keep: Int): Unit = synchronized(lock) {
+    override fun prune(keep: Int, protectIds: Set<String>): Unit = synchronized(lock) {
         val finished = ops().filter { it.state != OpState.RUNNING && it.state != OpState.INTERRUPTED }
-        finished.drop(keep).forEach { remove(it.id) }
+        finished.drop(keep).filterNot { it.id in protectIds }.forEach { remove(it.id) }
     }
 
-    /** يعيد (سجل العملية، العناصر بآخر حالة). يتجاهل السطور التالفة والسطر الأخير غير المكتمل. */
     private fun parse(f: Path): Pair<OpRecord?, List<OpItemRecord>> {
+        flushPending()
         if (!Files.exists(f)) return null to emptyList()
-        val text = String(Files.readAllBytes(f), StandardCharsets.UTF_8)
         var record: OpRecord? = null
         val items = HashMap<Int, OpItemRecord>()
         var opId = ""
-        val complete = text.endsWith("\n")
-        val lines = text.split('\n')
-        for ((lineNo, raw) in lines.withIndex()) {
-            if (raw.isEmpty()) continue
-            if (lineNo == lines.lastIndex && !complete) continue
-            val cols = raw.split('\t')
-            try {
-                when (cols.getOrNull(0)) {
-                    "V1" -> {
-                        opId = Tsv.decode(cols[1])
-                        record = OpRecord(
-                            id = opId,
-                            kind = OpKind.valueOf(cols[2]),
-                            state = OpState.valueOf(cols[3]),
-                            sources = Tsv.decode(cols.getOrElse(6) { "" }).split('\u0001').filter { it.isNotEmpty() },
-                            targetDir = Tsv.decode(cols.getOrElse(5) { "" }),
-                            createdAt = cols.getOrElse(4) { "0" }.toLong(),
-                            totalBytes = cols.getOrElse(7) { "0" }.toLongOrNull() ?: 0
-                        )
+        Files.newBufferedReader(f, StandardCharsets.UTF_8).useLines { lines ->
+            for (raw in lines) {
+                if (raw.isEmpty()) continue
+                val cols = raw.split('\t')
+                try {
+                    when (cols.getOrNull(0)) {
+                        "V1" -> {
+                            opId = Tsv.decode(cols[1])
+                            record = OpRecord(
+                                id = opId,
+                                kind = OpKind.valueOf(cols[2]),
+                                state = OpState.valueOf(cols[3]),
+                                sources = Tsv.decode(cols.getOrElse(6) { "" }).split('\u0001').filter { it.isNotEmpty() },
+                                targetDir = Tsv.decode(cols.getOrElse(5) { "" }),
+                                createdAt = cols.getOrElse(4) { "0" }.toLong(),
+                                totalBytes = cols.getOrElse(7) { "0" }.toLongOrNull() ?: 0,
+                                conflictPolicy = cols.getOrElse(8) { "" }
+                            )
+                        }
+                        "I" -> {
+                            val idx = cols[1].toInt()
+                            val state = try {
+                                ItemState.valueOf(cols[4])
+                            } catch (e: IllegalArgumentException) {
+                                throw IOException("corrupt item state: ${cols[4]}")
+                            }
+                            items[idx] = OpItemRecord(
+                                opId = opId,
+                                index = idx,
+                                group = cols.getOrElse(2) { "0" }.toIntOrNull() ?: 0,
+                                itemKind = OpKind_safe(cols[3]),
+                                state = state,
+                                src = Tsv.decode(cols.getOrElse(5) { "" }),
+                                dst = Tsv.decode(cols.getOrElse(6) { "" }),
+                                extra = Tsv.decode(cols.getOrElse(7) { "" }),
+                                extra2 = Tsv.decode(cols.getOrElse(8) { "" }),
+                                size = cols.getOrElse(9) { "0" }.toLongOrNull() ?: 0,
+                                error = Tsv.decode(cols.getOrElse(10) { "" })
+                            )
+                        }
+                        "F" -> {
+                            record = record?.copy(
+                                state = OpState.valueOf(cols[1]),
+                                finishedAt = cols.getOrElse(2) { "0" }.toLongOrNull() ?: 0,
+                                ok = cols.getOrElse(3) { "0" }.toIntOrNull() ?: 0,
+                                failed = cols.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
+                                skipped = cols.getOrElse(5) { "0" }.toIntOrNull() ?: 0,
+                                message = Tsv.decode(cols.getOrElse(6) { "" })
+                            )
+                        }
                     }
-                    "I" -> {
-                        val idx = cols[1].toInt()
-                        items[idx] = OpItemRecord(
-                            opId = opId,
-                            index = idx,
-                            group = cols.getOrElse(2) { "0" }.toIntOrNull() ?: 0,
-                            itemKind = OpKind_safe(cols[3]),
-                            state = runCatching { ItemState.valueOf(cols[4]) }.getOrDefault(ItemState.PENDING),
-                            src = Tsv.decode(cols.getOrElse(5) { "" }),
-                            dst = Tsv.decode(cols.getOrElse(6) { "" }),
-                            extra = Tsv.decode(cols.getOrElse(7) { "" }),
-                            extra2 = Tsv.decode(cols.getOrElse(8) { "" }),
-                            size = cols.getOrElse(9) { "0" }.toLongOrNull() ?: 0,
-                            error = Tsv.decode(cols.getOrElse(10) { "" })
-                        )
-                    }
-                    "F" -> {
-                        record = record?.copy(
-                            state = OpState.valueOf(cols[1]),
-                            finishedAt = cols.getOrElse(2) { "0" }.toLongOrNull() ?: 0,
-                            ok = cols.getOrElse(3) { "0" }.toIntOrNull() ?: 0,
-                            failed = cols.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
-                            skipped = cols.getOrElse(5) { "0" }.toIntOrNull() ?: 0,
-                            message = Tsv.decode(cols.getOrElse(6) { "" })
-                        )
-                    }
+                } catch (e: Exception) {
+                    corruptLineCount++
                 }
-            } catch (e: Exception) {
-                // سطر تالف: يُتجاوز ويُعدّ، ولا يُسقط قراءة بقية السجل.
-                corruptLineCount++
             }
         }
         return record to items.keys.sorted().map { items.getValue(it) }
@@ -331,65 +510,6 @@ class FileOpJournal(private val dir: Path) : OpJournal {
         runCatching { OpItemKind.valueOf(name) }.getOrDefault(OpItemKind.FILE)
 }
 
-/** سجل في الذاكرة للاختبارات وللمحاكاة. */
-class MemoryOpJournal : OpJournal {
-    private val lock = Any()
-    private val opMap = LinkedHashMap<String, OpRecord>()
-    private val itemsMap = HashMap<String, MutableList<OpItemRecord>>()
-
-    override fun startOp(record: OpRecord, items: List<OpItemRecord>): Unit = synchronized(lock) {
-        require(record.state == OpState.RUNNING) { "new operation must start in RUNNING state" }
-        require(items.all { it.opId == record.id }) { "operation item id does not match record id" }
-        require(items.map { it.index }.toSet().size == items.size) { "duplicate operation item index" }
-        if (record.id in opMap) throw java.nio.file.FileAlreadyExistsException(record.id)
-        opMap[record.id] = record
-        itemsMap[record.id] = items.toMutableList()
-    }
-
-    override fun addItems(opId: String, items: List<OpItemRecord>): Unit = synchronized(lock) {
-        if (items.isEmpty()) return
-        val existing = itemsMap[opId] ?: throw IOException("operation journal does not exist: $opId")
-        require(opMap[opId]?.state == OpState.RUNNING) { "cannot append items to a finished operation" }
-        require(items.all { it.opId == opId }) { "operation item id does not match journal id" }
-        require(items.map { it.index }.toSet().size == items.size) { "duplicate item index in append" }
-        val used = existing.mapTo(HashSet()) { it.index }
-        require(items.none { it.index in used }) { "operation item index already exists" }
-        existing.addAll(items)
-    }
-
-    override fun updateItem(opId: String, index: Int, state: ItemState, extra: String, error: String, dst: String): Unit = synchronized(lock) {
-        val list = itemsMap[opId] ?: return
-        // المطابقة بحقل الفهرس لا بموضع القائمة: عناصر الدمج المسجلة (addItems)
-        // بفهارس أعلى من نطاق التعداد فموضعها في القائمة لا يساوي فهرسها.
-        val pos = list.indexOfFirst { it.index == index }
-        if (pos < 0) return
-        val cur = list[pos]
-        list[pos] = cur.copy(
-            state = state,
-            dst = dst.ifEmpty { cur.dst },
-            extra = extra.ifEmpty { cur.extra },
-            error = error.ifEmpty { cur.error }
-        )
-    }
-
-    override fun finishOp(opId: String, state: OpState, ok: Int, failed: Int, skipped: Int, message: String): Unit = synchronized(lock) {
-        opMap[opId] = opMap[opId]?.copy(state = state, finishedAt = System.currentTimeMillis(), ok = ok, failed = failed, skipped = skipped, message = message) ?: return
-    }
-
-    override fun ops(): List<OpRecord> = synchronized(lock) { opMap.values.sortedByDescending { it.createdAt } }
-    override fun op(id: String): OpRecord? = synchronized(lock) { opMap[id] }
-    override fun items(opId: String): List<OpItemRecord> = synchronized(lock) { itemsMap[opId]?.toList() ?: emptyList() }
-    override fun remove(opId: String): Unit = synchronized(lock) { opMap.remove(opId); itemsMap.remove(opId) }
-    override fun prune(keep: Int): Unit = synchronized(lock) {
-        ops().filter { it.state != OpState.RUNNING && it.state != OpState.INTERRUPTED }
-            .drop(keep).forEach { remove(it.id) }
-    }
-}
-
-/**
- * جسر [RenameJournal] (موجودة أصلاً للتسمية على مرحلتين) إلى سجل العمليات:
- * تُسجَّل المرحلتان كعنصر واحد لكل ملف فتُستردّ التسمية المقطوعة أو يُتراجع عنها.
- */
 class JournalRenameAdapter(
     private val journal: OpJournal,
     private val opId: String,

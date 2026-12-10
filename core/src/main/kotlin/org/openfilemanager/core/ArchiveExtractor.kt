@@ -5,7 +5,6 @@ import org.apache.commons.compress.archivers.ArchiveInputStream
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
-import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 import java.io.BufferedInputStream
@@ -20,16 +19,12 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.util.UUID
 
-/** تحديد ما يُستخرج: [EntryFilter.ALL] = كل العناصر؛ وإلا فالعناصر
- * المحددة فقط، وتحديد مجلد يُدخل كل ما تحته. الأسماء كما تظهر في المعاينة ([ArchiveInspector]). */
 fun interface EntryFilter {
     fun matches(entryName: String): Boolean
 
     companion object {
-        /** كل العناصر (السلوك التاريخي لل.extract). */
         val ALL: EntryFilter = EntryFilter { true }
 
-        /** العناصر المحددة فقط: تطابق الاسم نفسه أو كل ما دخل مجلد محدد. */
         fun only(selected: Set<String>): EntryFilter = EntryFilter { name ->
             val clean = normalizeSelectedName(name)
             selected.any { sel ->
@@ -43,32 +38,20 @@ fun interface EntryFilter {
     }
 }
 
-/** مدخل أرشيف خبيث أو غير صالح (مسار خارج الجذر، اسم سيئ، تكرار...). يوقف الاستخراج كله. */
 class UnsafeEntryException(message: String) : IOException(message)
 
-/** تجاوز حد من حدود الحماية (عدد العناصر، نسبة الضغط، الحجم الكلي). */
 class ArchiveLimitException(message: String) : IOException(message)
 
 data class ExtractLimits(
     val maxEntries: Int = 100_000,
-    /** أقصى نسبة بين البايتات المكتوبة والبايتات المقروءة من الأرشيف للعنصر الواحد. */
     val maxRatio: Long = 200,
-    /** يُحسب من StatFs في طبقة أندرويد. */
     val maxTotalBytes: Long = Long.MAX_VALUE,
     val maxDepth: Int = 64,
     val xzMemoryLimitKb: Int = 256 * 1024,
-    /** هامش يمنع رفض العناصر الصغيرة المشروعة بسبب قراءة المخزن المؤقت المسبقة. */
     val ratioSlackBytes: Long = 1L shl 20,
-    /**
-     * أقصى نسبة تراكمية: إجمالي البايتات المكتوبة ÷ إجمالي البايتات المقروءة من الأرشيف كله.
-     * يسدّ ثغرة الحد لكل ملف وحده (هامش [ratioSlackBytes] يتكرر لكل ملف صغير).
-     */
     val maxTotalRatio: Long = maxRatio
 ) {
     companion object {
-        /** (مراجعة 0.8.6-#3) حدود مخفَّفة بقرار صريح من المستخدم (الإعدادات) لملفات
-         *  مشروعة شديدة الانضغاط (صور أقراص مفرّغة، سجلات ضخمة) كانت تُرفض عند 200:1.
-         *  ما زالت تسدّ القنابل الشائعة (نسب ملايين إلى واحد). */
         fun relaxed(maxTotalBytes: Long): ExtractLimits = ExtractLimits(
             maxTotalBytes = maxTotalBytes,
             maxRatio = 2000,
@@ -78,18 +61,36 @@ data class ExtractLimits(
     }
 }
 
+internal object RatioGuard {
+
+    fun saturatedAdd(a: Long, b: Long): Long {
+        if (a <= 0L) return b.coerceAtLeast(0L)
+        if (b <= 0L) return a
+        return if (b > Long.MAX_VALUE - a) Long.MAX_VALUE else a + b
+    }
+
+    fun saturatedMul(a: Long, b: Long): Long {
+        val x = a.coerceAtLeast(0L)
+        val y = b.coerceAtLeast(0L)
+        if (x == 0L || y == 0L) return 0L
+        return if (x > Long.MAX_VALUE / y) Long.MAX_VALUE else x * y
+    }
+
+    fun allowedBytes(compressed: Long, maxRatio: Long, slack: Long): Long =
+        saturatedAdd(slack.coerceAtLeast(0L), saturatedMul(compressed, maxRatio))
+
+    fun exceeds(written: Long, compressed: Long, maxRatio: Long, slack: Long): Boolean =
+        written > allowedBytes(compressed, maxRatio, slack)
+}
+
 data class ExtractReport(
     val finalPath: Path,
-    /** عدد العناصر المقروءة من الأرشيف (بما فيها المجاهدات والروابط). */
     val entries: Int,
     val bytes: Long,
-    /** عناصر تُجوهلت: روابط رمزية/صلبة وملفات أجهزة. لا تُنشأ أبداً. */
     val skipped: List<String>,
-    /** عدد الملفات المكتوبة فعلاً على القرص. */
     val written: Int = 0
 )
 
-/** حلّ آمن لاسم مدخل الأرشيف داخل جذر الاستخراج. */
 object SafeResolve {
     private val WIN_DRIVE = Regex("^[A-Za-z]:")
 
@@ -112,7 +113,6 @@ object SafeResolve {
         return normalized
     }
 
-    /** علامة جذر الأرشيف (5.1): أسماء مثل `""` و`"."` و`"./"` و`"././"` تعني الجذر نفسه لا عنصراً — `tar -czf x.tgz .` يكتبها قبل كل شيء وكانت تُمرَّر إلى. */
     fun isRootMarker(entryName: String): Boolean {
         if ('\u0000' in entryName) return false
         val clean = entryName.replace('\\', '/')
@@ -121,12 +121,13 @@ object SafeResolve {
     }
 }
 
-/** استخراج ZIP وTAR وTAR.GZ وTAR.XZ وGZ وXZ بحدود حماية. */
 class ArchiveExtractor(
     private val limits: ExtractLimits = ExtractLimits(),
     private val charset: Charset = Charsets.UTF_8
 ) {
-    /** (مراجعة 0.8.6-#2) هل نظام الملفات تحت [dir] حساس لحالة الأحرف؟ */
+    companion object {
+        private const val READ_AHEAD_ALLOWANCE_BYTES = 64L * 1024
+    }
     private fun probeCaseSensitive(dir: Path): Boolean {
         val base = ".fm-case-probe-" + UUID.randomUUID().toString().take(8)
         val a = dir.resolve(base)
@@ -153,13 +154,8 @@ class ArchiveExtractor(
         onProgress: (entries: Int, bytes: Long) -> Unit = { _, _ -> },
         checkCancelled: () -> Unit = {},
         filter: EntryFilter = EntryFilter.ALL,
-        /** اسم بديل للنتيجة النهائية («الاسم (1)») عند وجود الاسم الأصلي في الوجهة. */
         finalNameOverride: String? = null,
-        /** يُستدعى بعد اكتمال كتابة كل ملف باسم مدخله — يعلّم عناصر سجل
-         *  الاسترداد DONE واحدًا واحداً (ArchiveOpEngine) فيعرف الاستئناف ما نُفذ. */
         onEntryWritten: (String) -> Unit = {},
-        /** نقل/نسخ عناصر محددة من الأرشيف إلى مجلد: كل عنصر محدد يوضع مباشرة في [destinationDir]
-         *  باسمه الأخير (بلا مجلد باسم الأرشيف ولا مسار داخلي)؛ التعارض يأخذ «الاسم (1)» ولا يُستبدل شيء. */
         placeSelectedDirectly: Collection<String>? = null
     ): ExtractReport {
         val kind = ArchiveFormat.detect(archive)
@@ -177,32 +173,28 @@ class ArchiveExtractor(
         Files.createDirectory(tmp)
         try {
             val root = tmp.toRealPath()
-            val session = Session(root, probeCaseSensitive(tmp), onProgress, checkCancelled, filter, onEntryWritten)
+            val archiveBytes = runCatching { Files.size(archive) }.getOrDefault(0L)
+            val session = Session(root, probeCaseSensitive(tmp), onProgress, checkCancelled, filter, onEntryWritten, archiveBytes)
             Files.newInputStream(archive).use { fileStream ->
                 val counting = CountingInputStream(fileStream)
                 session.counting = counting
                 val raw = BufferedInputStream(counting, 64 * 1024)
                 when (kind) {
-                    // (مراجعة 0.8.6-#4) القراءة عبر الترويسات المحلية (مجرى): تتسامح مع أرشيفات تالف دليلها المركزي، لكن أسماءها قد تختلف عمّا يعرضه المفتش (دليل مركزي) في…
-                    ArchiveFormat.Kind.ZIP -> ZipArchiveInputStream(raw, charset.name(), true, true).use { zip ->
-                        session.copyEntries(zip) { zip.nextEntry }
-                    }
+                    ArchiveFormat.Kind.ZIP -> extractZipCentral(archive, session, raw)
                     ArchiveFormat.Kind.TAR -> TarArchiveInputStream(raw, charset.name()).use { tar ->
                         session.copyEntries(tar) { tar.nextEntry }
                     }
-                    ArchiveFormat.Kind.TAR_GZ -> TarArchiveInputStream(GzipCompressorInputStream(raw), charset.name()).use { tar ->
+                    ArchiveFormat.Kind.TAR_GZ -> TarArchiveInputStream(gzStream(raw), charset.name()).use { tar ->
                         session.copyEntries(tar) { tar.nextEntry }
                     }
                     ArchiveFormat.Kind.TAR_XZ -> TarArchiveInputStream(
-                        XZCompressorInputStream(raw, false, limits.xzMemoryLimitKb),
+                        xzStream(raw, limits.xzMemoryLimitKb),
                         charset.name()
                     ).use { tar -> session.copyEntries(tar) { tar.nextEntry } }
-                    ArchiveFormat.Kind.GZ -> GzipCompressorInputStream(raw).use { session.copySingle(it, finalName) }
-                    ArchiveFormat.Kind.XZ -> XZCompressorInputStream(raw, false, limits.xzMemoryLimitKb).use { session.copySingle(it, finalName) }
+                    ArchiveFormat.Kind.GZ -> gzStream(raw).use { session.copySingle(it, finalName) }
+                    ArchiveFormat.Kind.XZ -> xzStream(raw, limits.xzMemoryLimitKb).use { session.copySingle(it, finalName) }
                 }
             }
-            // بيانات كل ملف ومجلد تُدوَّم قبل النشر: إعادة التسمية الذرية وحدها
-            // تحمي الاسم لا المحتوى بعد انقطاع الطاقة.
             AtomicIO.fsyncTree(tmp)
             if (direct) {
                 placeDirectly(root, destinationDir, placeSelectedDirectly!!)
@@ -219,47 +211,186 @@ class ArchiveExtractor(
         }
     }
 
-    /** يضع كل عنصر محدد مباشرة في [dest] باسمه الأخير؛ الأب يُنقل قبل أبنائه فلا يُنقل الابن مرتين. */
+    private fun extractZipCentral(archive: Path, session: Session, raw: InputStream) {
+        when (val verdict = ZipCentralDirectoryCheck.check(archive, limits.maxEntries)) {
+            is ZipCentralDirectoryCheck.Verdict.OverLimit ->
+                throw ArchiveLimitException("too many entries (> ${limits.maxEntries})")
+            is ZipCentralDirectoryCheck.Verdict.CentralDirectoryTooLarge ->
+                throw ArchiveLimitException("central directory exceeds ${verdict.cap} bytes")
+            is ZipCentralDirectoryCheck.Verdict.Inconsistent ->
+                throw IOException("zip ${verdict.problem}")
+            is ZipCentralDirectoryCheck.Verdict.Unreadable ->
+                throw IOException("unreadable zip: ${verdict.reason}")
+            else -> {}
+        }
+        org.apache.commons.compress.archivers.zip.ZipFile.builder()
+            .setPath(archive)
+            .setCharset(charset)
+            .setUseUnicodeExtraFields(true)
+            .get().use { zip ->
+                val entriesList = zip.entries.asSequence().toList()
+                val needsStreaming = entriesList.any { entry ->
+                    !entry.isDirectory &&
+                        !SafeResolve.isRootMarker(entry.name) &&
+                        !session.isLinkOrSpecial(entry) &&
+                        session.filter.matches(entry.name) &&
+                        zip.canReadEntryData(entry) &&
+                        entry.compressedSize <= 0L &&
+                        // A stored empty file (size 0, compressed 0) has fully known sizes in the
+                        // central directory; it must not downgrade the whole archive to streaming.
+                        entry.size != 0L
+                }
+                if (needsStreaming) {
+                    extractZipStreaming(raw, session)
+                    return
+                }
+                for (entry in entriesList) {
+                    session.checkCancelled()
+                    if (++session.entries > limits.maxEntries) throw ArchiveLimitException("too many entries (> ${limits.maxEntries})")
+                    if (SafeResolve.isRootMarker(entry.name)) continue
+                    val selected = session.filter.matches(entry.name)
+                    if (session.isLinkOrSpecial(entry)) {
+                        if (selected) session.skipped += entry.name
+                        continue
+                    }
+                    if (!selected) continue
+                    val target = SafeResolve.resolve(session.root, entry.name, limits.maxDepth)
+                    if (entry.isDirectory) {
+                        Files.createDirectories(target)
+                        continue
+                    }
+                    session.checkDuplicate(entry.name, target)
+                    if (!zip.canReadEntryData(entry)) {
+                        session.skipped += entry.name
+                        continue
+                    }
+                    target.parent?.let { Files.createDirectories(it) }
+                    zip.getInputStream(entry).use { input ->
+                        session.writeFile(
+                            input, target,
+                            expectedSize = entry.size, expectedCrc = entry.crc,
+                            knownCompressedSize = entry.compressedSize
+                        )
+                    }
+                    session.written++
+                    session.onProgress(session.written, session.total)
+                    session.onEntryWritten(entry.name)
+                }
+            }
+    }
+
+    private fun extractZipStreaming(raw: InputStream, session: Session) {
+        org.apache.commons.compress.archivers.zip.ZipArchiveInputStream(raw, charset.name(), true).use { zipIn ->
+            while (true) {
+                session.checkCancelled()
+                val entry = zipIn.nextEntry ?: break
+                if (++session.entries > limits.maxEntries) throw ArchiveLimitException("too many entries (> ${limits.maxEntries})")
+                if (SafeResolve.isRootMarker(entry.name)) continue
+                val selected = session.filter.matches(entry.name)
+                if (session.isLinkOrSpecial(entry)) {
+                    if (selected) session.skipped += entry.name
+                    continue
+                }
+                if (!selected) continue
+                val target = SafeResolve.resolve(session.root, entry.name, limits.maxDepth)
+                if (entry.isDirectory) {
+                    Files.createDirectories(target)
+                    continue
+                }
+                session.checkDuplicate(entry.name, target)
+                if (!zipIn.canReadEntryData(entry)) {
+                    session.skipped += entry.name
+                    continue
+                }
+                target.parent?.let { Files.createDirectories(it) }
+                val startCompressed = zipIn.compressedCount
+                session.writeFile(
+                    zipIn, target,
+                    expectedSize = -1L, expectedCrc = -1L,
+                    compressedBasis = { zipIn.compressedCount - startCompressed }
+                )
+                session.written++
+                session.onProgress(session.written, session.total)
+                session.onEntryWritten(entry.name)
+            }
+        }
+    }
+
+    private fun gzStream(raw: InputStream): InputStream =
+        GzipCompressorInputStream.builder()
+            .setInputStream(raw)
+            .setDecompressConcatenated(true)
+            .get()
+
+    private fun xzStream(raw: InputStream, memoryLimitKb: Int): InputStream =
+        XZCompressorInputStream.builder()
+            .setInputStream(raw)
+            .setDecompressConcatenated(true)
+            .setMemoryLimitKiB(memoryLimitKb)
+            .get()
+
     private fun placeDirectly(root: Path, dest: Path, selected: Collection<String>) {
         val names = selected.map { it.replace('\\', '/').trim('/') }
             .filter { it.isNotEmpty() }.distinct().sortedBy { n -> n.count { it == '/' } }
-        for (sel in names) {
-            val src = root.resolve(sel).normalize()
-            if (!src.startsWith(root)) continue
-            if (!Files.exists(src, LinkOption.NOFOLLOW_LINKS)) continue
-            val base = src.fileName.toString()
-            val dot = base.lastIndexOf('.').takeIf { it > 0 && !Files.isDirectory(src, LinkOption.NOFOLLOW_LINKS) }
-            val stem = if (dot != null) base.substring(0, dot) else base
-            val ext = if (dot != null) base.substring(dot) else ""
-            var name = base
-            var i = 1
-            while (i <= 100_000 && Files.exists(dest.resolve(name), LinkOption.NOFOLLOW_LINKS)) { name = "$stem ($i)$ext"; i++ }
-            AtomicIO.moveNoReplace(src, dest.resolve(name))
+        val moved = ArrayList<Pair<Path, Path>>()
+        try {
+            for (sel in names) {
+                val src = root.resolve(sel).normalize()
+                if (!src.startsWith(root)) continue
+                if (!Files.exists(src, LinkOption.NOFOLLOW_LINKS)) continue
+                val base = src.fileName.toString()
+                val dot = base.lastIndexOf('.').takeIf { it > 0 && !Files.isDirectory(src, LinkOption.NOFOLLOW_LINKS) }
+                val stem = if (dot != null) base.substring(0, dot) else base
+                val ext = if (dot != null) base.substring(dot) else ""
+                var name = base
+                var i = 1
+                while (i <= 100_000 && Files.exists(dest.resolve(name), LinkOption.NOFOLLOW_LINKS)) { name = "$stem ($i)$ext"; i++ }
+                val target = dest.resolve(name)
+                AtomicIO.moveNoReplace(src, target)
+                moved.add(src to target)
+            }
+        } catch (t: Throwable) {
+            for ((srcBack, target) in moved.asReversed()) {
+                runCatching { AtomicIO.moveNoReplace(target, srcBack) }
+            }
+            throw t
         }
     }
 
     /**
-     * إن كان المحتوى المستخرج مجلدًا واحدًا جذرُه يحمل اسم الأرشيف نفسه فيُعاد هو
-     * بدل tmp (بلا تدوير مزدوج)؛ وإلا فtmp نفسه هو الجذر.
+     * Streaming single-root detection (P2, round 3): consumes the top-level
+     * listing WITHOUT materializing it (the old Files.list().toList() built
+     * the full array); all that matters is whether there is EXACTLY one
+     * entry and what it is. Short-circuits at the second entry. The stream
+     * is closed by use{} on every path.
      */
     private fun unwrapRoot(tmp: Path, finalName: String): Path {
-        val children = Files.list(tmp).use { s -> s.iterator().asSequence().toList() }
-        if (children.size != 1) return tmp
-        val only = children[0]
-        return if (Files.isDirectory(only) && only.fileName.toString().equals(finalName, ignoreCase = true)) only else tmp
+        var only: Path? = null
+        var count = 0
+        java.nio.file.Files.newDirectoryStream(tmp).use { s ->
+            val iter = s.iterator()
+            while (iter.hasNext()) {
+                val next = iter.next()
+                count++
+                if (count > 1) { only = null; break }
+                only = next
+            }
+        }
+        if (count != 1) return tmp
+        val single = only ?: return tmp
+        return if (Files.isDirectory(single) && single.fileName.toString().equals(finalName, ignoreCase = true)) single else tmp
     }
 
-    /** حالة جلسة استخراج واحدة. */
     private inner class Session(
         val root: Path,
         val caseSensitive: Boolean,
         val onProgress: (Int, Long) -> Unit,
         val checkCancelled: () -> Unit,
         val filter: EntryFilter,
-        /** رد نداء اكتمال كتابة كل ملف (انظر extract). */
-        val onEntryWritten: (String) -> Unit
+        val onEntryWritten: (String) -> Unit,
+        val archiveBytes: Long = 0L
     ) {
-        lateinit var counting: CountingInputStream
+        var counting: CountingInputStream = CountingInputStream(java.io.ByteArrayInputStream(ByteArray(0)))
         var entries = 0
         var written = 0
         var total = 0L
@@ -278,27 +409,29 @@ class ArchiveExtractor(
                     if (selected) skipped += entry.name
                     continue
                 }
-                // In partial extraction, unrelated entries are skipped before path
-                // validation. A selected unsafe path still fails closed, while an
-                // unsafe entry the user did not select cannot block safe selections.
                 if (!selected) continue
                 val target = SafeResolve.resolve(root, entry.name, limits.maxDepth)
                 if (entry.isDirectory) {
                     Files.createDirectories(target)
                     continue
                 }
-                // كشف التعارض بالحالة الصغيرة على الأنظمة غير الحساسة للحالة فقط:
-                // على ext4 فأشباه «README/readme» ملفان مشروعان تُستقبل معاً.
-                val rel = root.relativize(target).toString()
-                if (!seen.add(if (caseSensitive) rel else rel.lowercase())) {
-                    throw UnsafeEntryException("duplicate entry: ${entry.name}")
+                checkDuplicate(entry.name, target)
+                if (!stream.canReadEntryData(entry)) {
+                    skipped += "${entry.name} (unsupported or encrypted entry)"
+                    continue
                 }
-                if (!stream.canReadEntryData(entry)) throw IOException("unsupported entry encoding: ${entry.name}")
                 target.parent?.let { Files.createDirectories(it) }
                 writeFile(stream, target)
                 written++
                 onProgress(written, total)
                 onEntryWritten(entry.name)
+            }
+        }
+
+        fun checkDuplicate(entryName: String, target: Path) {
+            val rel = root.relativize(target).toString()
+            if (!seen.add(if (caseSensitive) rel else rel.lowercase(java.util.Locale.ROOT))) {
+                throw UnsafeEntryException("duplicate entry: $entryName")
             }
         }
 
@@ -310,30 +443,69 @@ class ArchiveExtractor(
             onEntryWritten(name)
         }
 
-        /**
-         * الحدود تُحسب على البايتات **المكتوبة فعلاً** لا على الأحجام المعلنة في الأرشيف (قابلة للكذب).
-         */
         private fun writeFile(input: InputStream, target: Path) {
+            writeFile(input, target, expectedSize = -1L, expectedCrc = -1L)
+        }
+
+        fun writeFile(
+            input: InputStream,
+            target: Path,
+            expectedSize: Long,
+            expectedCrc: Long,
+            knownCompressedSize: Long? = null,
+            compressedBasis: (() -> Long)? = null
+        ) {
+            val known = knownCompressedSize?.takeIf { it > 0L }
+            if (expectedSize > 0L && known != null &&
+                RatioGuard.exceeds(expectedSize, known, limits.maxRatio, limits.ratioSlackBytes)
+            ) {
+                throw ArchiveLimitException(
+                    "declared size $expectedSize exceeds ratio limit (compressed $known) for ${target.fileName}"
+                )
+            }
             val startRaw = counting.count
             var written = 0L
+            val crc = if (expectedCrc >= 0) java.util.zip.CRC32() else null
             Files.newOutputStream(target, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { out ->
                 while (true) {
                     checkCancelled()
                     val n = input.read(buffer)
                     if (n < 0) break
+                    if (n == 0) continue
+                    if (n.toLong() > limits.maxTotalBytes - total) {
+                        throw ArchiveLimitException("total size limit exceeded")
+                    }
                     out.write(buffer, 0, n)
+                    crc?.update(buffer, 0, n)
                     written += n
                     total += n
-                    if (total > limits.maxTotalBytes) throw ArchiveLimitException("total size limit exceeded")
-                    val allowed = limits.ratioSlackBytes + limits.maxRatio * (counting.count - startRaw + 64 * 1024)
-                    if (written > allowed) throw ArchiveLimitException("compression ratio limit exceeded: ${target.fileName}")
-                    val allowedTotal = limits.ratioSlackBytes + limits.maxTotalRatio * (counting.count + 64 * 1024)
-                    if (total > allowedTotal) throw ArchiveLimitException("cumulative compression ratio limit exceeded")
+                    val basis = when {
+                        known != null -> known
+                        compressedBasis != null -> compressedBasis().coerceAtLeast(0L)
+                        else -> RatioGuard.saturatedAdd(
+                            (counting.count - startRaw).coerceAtLeast(0L),
+                            READ_AHEAD_ALLOWANCE_BYTES
+                        )
+                    }
+                    if (RatioGuard.exceeds(written, basis, limits.maxRatio, limits.ratioSlackBytes)) {
+                        throw ArchiveLimitException("compression ratio limit exceeded: ${target.fileName}")
+                    }
+                    if (archiveBytes > 0L &&
+                        RatioGuard.exceeds(total, archiveBytes, limits.maxTotalRatio, limits.ratioSlackBytes)
+                    ) {
+                        throw ArchiveLimitException("cumulative compression ratio limit exceeded")
+                    }
                 }
+            }
+            if (expectedSize >= 0 && written != expectedSize) {
+                throw IOException("size mismatch for ${target.fileName}: expected $expectedSize, got $written")
+            }
+            if (crc != null && expectedCrc >= 0 && crc.value != expectedCrc) {
+                throw IOException("CRC32 mismatch for ${target.fileName}")
             }
         }
 
-        private fun isLinkOrSpecial(entry: ArchiveEntry): Boolean = when (entry) {
+        fun isLinkOrSpecial(entry: ArchiveEntry): Boolean = when (entry) {
             is TarArchiveEntry -> entry.isSymbolicLink || entry.isLink ||
                 entry.isCharacterDevice || entry.isBlockDevice || entry.isFIFO
             is ZipArchiveEntry -> entry.isUnixSymlink
@@ -341,26 +513,25 @@ class ArchiveExtractor(
         }
     }
 
-    /** يعدّ البايتات الخام المقروءة من الملف (قبل فك الضغط) لحساب نسبة الضغط. */
-    private class CountingInputStream(source: InputStream) : FilterInputStream(source) {
+    internal class CountingInputStream(source: InputStream) : FilterInputStream(source) {
         var count = 0L
             private set
 
         override fun read(): Int {
             val b = super.read()
-            if (b >= 0) count++
+            if (b >= 0) count = RatioGuard.saturatedAdd(count, 1L)
             return b
         }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
             val n = super.read(b, off, len)
-            if (n > 0) count += n
+            if (n > 0) count = RatioGuard.saturatedAdd(count, n.toLong())
             return n
         }
 
         override fun skip(n: Long): Long {
             val s = super.skip(n)
-            if (s > 0) count += s
+            if (s > 0) count = RatioGuard.saturatedAdd(count, s)
             return s
         }
     }

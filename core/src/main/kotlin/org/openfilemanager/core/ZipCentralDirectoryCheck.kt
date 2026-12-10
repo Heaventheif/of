@@ -5,23 +5,10 @@ import java.nio.file.Path
 
 object ZipCentralDirectoryCheck {
 
-    /**
-     * سقف بايتات الدليل المركزي نفسه (64 MiB — من variant B): عدد العناصر
-     * المعلن وحده لا يكفي؛ أرشيف بعدد تحت السقف وبأسماء عملاقة قد يكون
-     * فهرسته المكاملة أكبر من الذاكرة المقبولة. يتجاوزه يُرفض قبل الفتح.
-     */
     const val MAX_DIRECTORY_BYTES: Long = 64L * 1024 * 1024
 
-    /** حقول EOCD كما قُرأت. */
-    data class Info(
-        val declaredEntries: Long,
-        val centralDirectorySize: Long,
-        val centralDirectoryOffset: Long,
-        val zip64: Boolean
-    )
-
     sealed interface Verdict {
-        data class Pass(val info: Info) : Verdict
+        object Pass : Verdict
         data class Unreadable(val reason: String) : Verdict
         data class OverLimit(val declaredEntries: Long) : Verdict
         data class CentralDirectoryTooLarge(val size: Long, val cap: Long) : Verdict
@@ -38,11 +25,6 @@ object ZipCentralDirectoryCheck {
     private const val ZIP64_LOCATOR_SIZE = 20
     private const val ZIP64_EOCD_MIN_SIZE = 56
 
-    /**
-     * يفحص ذيل [file] ويحكم قبل أي فتح. [maxEntries] سقف العناصر نفسه لدى
-     * المتصل، و[maxDirectoryBytes] سقف بايتات الدليل المركزي (اختبارية
-     * افتراضياً على [MAX_DIRECTORY_BYTES]).
-     */
     fun check(file: Path, maxEntries: Int, maxDirectoryBytes: Long = MAX_DIRECTORY_BYTES): Verdict {
         return try {
             RandomAccessFile(file.toFile(), "r").use { raf ->
@@ -54,8 +36,6 @@ object ZipCentralDirectoryCheck {
                 raf.seek(windowStart)
                 raf.readFully(window)
 
-                // آخر EOCD توقيعه صحيح وطول تعليقه يصل نهاية الملف بالضبط
-                // (تعليق قد يحمل توقيع EOCD زوراً — المطابقة مع النهاية تحسمه).
                 var eocdRel = -1
                 for (i in window.size - EOCD_MIN downTo 0) {
                     if (le32(window, i) != EOCD_SIG) continue
@@ -70,7 +50,6 @@ object ZipCentralDirectoryCheck {
                 var cdOffset = le32(window, eocdRel + 16)
                 var zip64 = false
 
-                // محدد ZIP64: 20 بايت قبالة EOCD مباشرة.
                 if (eocdAbs >= ZIP64_LOCATOR_SIZE.toLong()) {
                     val loc = ByteArray(ZIP64_LOCATOR_SIZE)
                     raf.seek(eocdAbs - ZIP64_LOCATOR_SIZE.toLong())
@@ -93,18 +72,12 @@ object ZipCentralDirectoryCheck {
                         if (!zip64 &&
                             (declared == 0xFFFFL || cdSize == 0xFFFFFFFFL || cdOffset == 0xFFFFFFFFL)
                         ) {
-                            // محدد ZIP64 موجود لكن سجله غير مقروء، وحقول EOCD
-                            // القديمة قيم «انظر ZIP64» — لا حسم هنا؛ المسار
-                            // القديم يرمي خطأه كما اليوم.
                             return Verdict.Unreadable("zip64 locator present but record unreadable")
                         }
                     }
                 }
 
                 if (declared > maxEntries.toLong()) return Verdict.OverLimit(declared)
-                // الاتساق أولاً: حقول لا تتصف مع طول الملف تلفٌ لا حدُّ مورد،
-                // فتصنيفها Inconsistent يسبق السقف البايتي (حجمٌ فوق السقف
-                // وفوق طول الملف معاً = تلف).
                 if (declared < 0 || cdSize < 0 || cdOffset < 0 ||
                     cdSize > length || cdOffset > length
                 ) {
@@ -112,26 +85,28 @@ object ZipCentralDirectoryCheck {
                         "central directory size/offset (${cdSize}/${cdOffset}) exceed file length $length"
                     )
                 }
-                // ثم السقف البايتي: EOCD متسق لكن فهرسته المكاملة أكبر من
-                // المقبول — قنبلة المورد التي يستهدفها الفحص أصلاً.
+                if (cdSize > length - cdOffset) {
+                    return Verdict.Inconsistent(
+                        "central directory range (${cdOffset}+${cdSize}) overruns file length $length"
+                    )
+                }
                 if (cdSize > maxDirectoryBytes) {
                     return Verdict.CentralDirectoryTooLarge(cdSize, maxDirectoryBytes)
                 }
-                // (E4) العدّ الفعلي لرؤوس الدليل المركزي: العدد المعلن وحده كان يُقيّم، فتعريفٌ أقل من الحقيقة تجاوز سقف العناصر بلا ملاحظة (ZipFile يعدّ الفعلي عند…
-                scanCentralHeaders(raf, cdOffset, cdSize, maxEntries)?.let { return it }
-                Verdict.Pass(Info(declared, cdSize, cdOffset, zip64))
+                scanCentralHeaders(raf, cdOffset, cdSize, maxEntries, declared)?.let { return it }
+                Verdict.Pass
             }
         } catch (e: Exception) {
             Verdict.Unreadable("tail read failed: ${e.message}")
         }
     }
 
-    /** (E4) يمشي الدليل المركزي رأساً رأساً (توقيع 0x02014b50 ثم أطوال الاسم/الإضافات/التعليق) ويعدّ الرؤوس الفعلية مع توقف مبكر عند [maxEntries] + 1. */
     private fun scanCentralHeaders(
         raf: RandomAccessFile,
         cdOffset: Long,
         cdSize: Long,
-        maxEntries: Int
+        maxEntries: Int,
+        declared: Long
     ): Verdict? {
         var pos = cdOffset
         var remaining = cdSize
@@ -140,17 +115,18 @@ object ZipCentralDirectoryCheck {
             val header = ByteArray(CEN_HEADER_MIN)
             raf.seek(pos)
             raf.readFully(header)
-            if (le32(header, 0) != CEN_SIG) return null
+            if (le32(header, 0) != CEN_SIG) return Verdict.Inconsistent("central header signature broken at offset $pos")
             val nameLen = le16(header, 28)
             val extraLen = le16(header, 30)
             val commentLen = le16(header, 32)
             val entrySize = CEN_HEADER_MIN + nameLen + extraLen + commentLen
-            if (entrySize > remaining) return null
+            if (entrySize > remaining) return Verdict.Inconsistent("central header overruns directory")
             actual++
             if (actual > maxEntries) return Verdict.OverLimit(actual)
             pos += entrySize
             remaining -= entrySize
         }
+        if (actual != declared) return Verdict.Inconsistent("declares $declared entries but contains $actual")
         return null
     }
 

@@ -5,7 +5,6 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 
-/** Validates a user-provided single-component name and renames without overwriting. */
 object SafeRename {
     @Throws(IOException::class, IllegalArgumentException::class)
     fun rename(source: Path, newName: String, strictFat: Boolean = true): Path {
@@ -22,10 +21,6 @@ object SafeRename {
         return target
     }
 
-    /**
-     * على نظام ملفات غير حساس للحالة (FAT/exFAT) يبدو الهدف «موجوداً» لأنه المصدر نفسه؛
-     * نتعرف على هذه الحالة فقط: المجلد نفسه، والاسمان يختلفان بالحالة وحدها، والملف واحد.
-     */
     private fun isCaseOnlyChange(source: Path, target: Path): Boolean {
         val from = source.fileName?.toString() ?: return false
         val to = target.fileName?.toString() ?: return false
@@ -38,9 +33,8 @@ object SafeRename {
         }
     }
 
-    /** خطوتان عبر اسم مؤقت؛ عند فشل الثانية يُعاد الاسم الأصلي فلا يضيع الملف. */
     private fun renameCaseOnly(source: Path, target: Path) {
-        val temp = AtomicIO.tempSibling(target)
+        val temp = caseOnlyTempName(target)
         AtomicIO.moveNoReplace(source, temp)
         try {
             AtomicIO.moveNoReplace(temp, target)
@@ -49,4 +43,7 @@ object SafeRename {
             throw t
         }
     }
+
+    internal fun caseOnlyTempName(target: Path): Path =
+        target.resolveSibling(".fm-ren-case-" + java.util.UUID.randomUUID())
 }

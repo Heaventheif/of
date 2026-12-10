@@ -5,12 +5,9 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 
-/** Where the bytes of an entry come from when the archive is written back. */
 sealed interface ZipSource {
-    /** Still inside the archive on disk, under its original entry name. */
     data class Original(val name: String, val unixMode: Int = -1) : ZipSource
 
-    /** A file outside the archive (added, or the edited replacement of an entry). */
     data class External(val path: Path) : ZipSource
 
     data object Directory : ZipSource
@@ -26,7 +23,6 @@ data class ZipEntryInfo(
     val isDirectory: Boolean get() = name.endsWith("/")
     val baseName: String get() = name.trimEnd('/').substringAfterLast('/')
 
-    /** Containing folder: "" for the root, otherwise "a/b/". */
     val parent: String
         get() = name.trimEnd('/').let { if (it.contains('/')) it.substringBeforeLast('/') + "/" else "" }
 }
@@ -35,14 +31,19 @@ class ZipEditException(val reason: Reason, message: String) : IOException(messag
     enum class Reason { INVALID_NAME, EXISTS, MISSING, INTO_ITSELF, UNSUPPORTED }
 }
 
-/** Result of opening a zip for editing. [model] is null when editing is not safe; [reason] says why. */
 class ZipLoad(val model: ZipModel?, val reason: String?) {
-    val editable: Boolean get() = model != null
 }
 
-/** An in-memory, editable picture of a ZIP. */
-class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<String, ZipEntryInfo>, private val maxEntries: Int = DEFAULT_MAX_ENTRIES) {
+class ZipModel internal constructor(
+    val archive: Path,
+    entries: LinkedHashMap<String, ZipEntryInfo>,
+    private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
+    internal val charset: java.nio.charset.Charset = Charsets.UTF_8
+) {
+    fun charsetUsed(): java.nio.charset.Charset = charset
+
     private var map: LinkedHashMap<String, ZipEntryInfo> = entries
+    private var byParent: HashMap<String, MutableList<ZipEntryInfo>>? = null
 
     @Volatile
     var dirty: Boolean = false
@@ -51,23 +52,25 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
     companion object {
         const val DEFAULT_MAX_ENTRIES = 100_000
 
-        /** أقصى عمق شجرة يُقبل عند إضافة مجلد من خارج الأرشيف إلى النموذج. */
         private const val MAX_TREE_DEPTH = 100
 
-        /**
-         * Reads the central directory only. Refuses (editable = false) when anything could be lost or
-         * be unsafe on rewrite: path tricks, duplicate or clashing names, or too many entries.
-         */
-        fun load(archive: Path, maxEntries: Int = DEFAULT_MAX_ENTRIES): ZipLoad {
-            when (ZipCentralDirectoryCheck.check(archive, maxEntries)) {
-                is ZipCentralDirectoryCheck.Verdict.OverLimit,
-                is ZipCentralDirectoryCheck.Verdict.CentralDirectoryTooLarge,
-                is ZipCentralDirectoryCheck.Verdict.Inconsistent ->
+        fun load(archive: Path, maxEntries: Int = DEFAULT_MAX_ENTRIES, charset: java.nio.charset.Charset = Charsets.UTF_8): ZipLoad {
+            when (val verdict = ZipCentralDirectoryCheck.check(archive, maxEntries)) {
+                is ZipCentralDirectoryCheck.Verdict.OverLimit ->
                     return ZipLoad(null, "too-many-entries")
+                is ZipCentralDirectoryCheck.Verdict.CentralDirectoryTooLarge ->
+                    return ZipLoad(null, "central-directory-too-large")
+                is ZipCentralDirectoryCheck.Verdict.Inconsistent ->
+                    return ZipLoad(null, "inconsistent: ${verdict.problem}")
+                is ZipCentralDirectoryCheck.Verdict.Unreadable ->
+                    return ZipLoad(null, "unreadable: ${verdict.reason}")
                 else -> {}
             }
-            // builder بدل المُنشئ المهجور ZipFile(File)؛ الافتراضي UTF-8 كما كان.
-            org.apache.commons.compress.archivers.zip.ZipFile.builder().setPath(archive).get().use { zf ->
+            org.apache.commons.compress.archivers.zip.ZipFile.builder()
+                .setPath(archive)
+                .setCharset(charset)
+                .setUseUnicodeExtraFields(true)
+                .get().use { zf ->
                 val map = LinkedHashMap<String, ZipEntryInfo>()
                 var count = 0
                 val e = zf.entries
@@ -76,6 +79,7 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
                     if (++count > maxEntries) return ZipLoad(null, "too-many-entries")
                     val name = entry.name
                     if (!isSafeName(name)) return ZipLoad(null, "unsafe-name")
+                    if (entry.isUnixSymlink) return ZipLoad(null, "symlink-entry")
                     if (map.containsKey(name)) return ZipLoad(null, "duplicate-name")
                     val dir = name.endsWith("/")
                     map[name] = ZipEntryInfo(
@@ -84,26 +88,29 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
                         unixMode = if (dir) unixModeOf(entry) else -1
                     )
                 }
-                // "x" and "x/" together would collapse on extraction.
                 if (map.keys.any { !it.endsWith("/") && map.containsKey("$it/") }) return ZipLoad(null, "file-folder-clash")
+                for (name in map.keys) {
+                    var depth = 0
+                    for (c in name) if (c == '/') depth++
+                    if (depth > MAX_TREE_DEPTH) return ZipLoad(null, "tree-too-deep")
+                }
                 val missing = LinkedHashMap<String, ZipEntryInfo>()
                 for (info in map.values) {
                     var parent = info.parent
                     while (parent.isNotEmpty() && !map.containsKey(parent) && !missing.containsKey(parent)) {
                         missing[parent] = ZipEntryInfo(parent, -1L, info.modifiedAt, ZipSource.Directory)
+                        if (map.size + missing.size > maxEntries) return ZipLoad(null, "too-many-entries")
                         parent = ZipEntryInfo(parent, -1L, 0L, ZipSource.Directory).parent
                     }
                 }
                 map.putAll(missing)
-                // التصادم يُفحص ثانيةً على الخريطة النهائية بعد بناء المجلدات الضمنية: ملف "a" مع مدخل "a/b.txt" بلا مجلد صريح "a/" كان ينشئ "a/" ضمنياً بعد الفحص…
                 if (map.keys.any { !it.endsWith("/") && map.containsKey("$it/") }) {
                     return ZipLoad(null, "file-folder-clash")
                 }
-                return ZipLoad(ZipModel(archive, map), null)
+                return ZipLoad(ZipModel(archive, map, charset = charset), null)
             }
         }
 
-        /** Single ZIP-entry name rule used by load, add, rename and save (backslash is rejected everywhere). */
         internal fun entryNameProblem(name: String): NameProblem? =
             if (name.contains('\\')) NameProblem.FORBIDDEN_CHAR else NameRules.problem(name, strictFat = false)
 
@@ -119,7 +126,18 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
         }
     }
 
-    // ---------- reading ----------
+    @Synchronized
+    fun verifyNamesEncodable(): Boolean {
+        for (name in map.keys) {
+            if (!name.isEncodableIn(charset)) return false
+        }
+        return true
+    }
+
+    private fun String.isEncodableIn(cs: java.nio.charset.Charset): Boolean {
+        val bytes = toByteArray(cs)
+        return String(bytes, cs) == this
+    }
 
     @Synchronized
     fun entries(): List<ZipEntryInfo> = map.values.toList()
@@ -127,13 +145,19 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
     @Synchronized
     fun get(name: String): ZipEntryInfo? = map[name]
 
-    /** Direct children of [prefix] ("" = root, "a/b/" = that folder). */
     @Synchronized
-    fun children(prefix: String): List<ZipEntryInfo> = map.values.filter { e ->
-        e.name != prefix && e.name.startsWith(prefix) && !e.name.substring(prefix.length).trimEnd('/').contains('/')
+    fun children(prefix: String): List<ZipEntryInfo> {
+        val index = byParent ?: buildParentIndex().also { byParent = it }
+        return index[prefix]?.toList() ?: emptyList()
     }
 
-    // ---------- edits ----------
+    private fun buildParentIndex(): HashMap<String, MutableList<ZipEntryInfo>> {
+        val index = HashMap<String, MutableList<ZipEntryInfo>>(map.size * 2)
+        for (e in map.values) {
+            index.getOrPut(e.parent) { ArrayList(4) }.add(e)
+        }
+        return index
+    }
 
     @Synchronized
     fun delete(names: Collection<String>) {
@@ -141,9 +165,9 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
             if (n.endsWith("/")) map.keys.removeAll { it.startsWith(n) } else map.remove(n)
         }
         dirty = true
+        byParent = null
     }
 
-    /** Renames inside the same folder. Returns the new full name. */
     @Synchronized
     fun rename(name: String, newBase: String): String {
         val info = map[name] ?: throw ZipEditException(ZipEditException.Reason.MISSING, name)
@@ -158,17 +182,11 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
         return newName
     }
 
-    /**
-     * Renames several entries at once, each inside its own folder. [renames] = (full entry name, new base name).
-     * All-or-nothing: the whole batch is validated and the new map is built aside, so a swap such as
-     * 1→2 and 2→1 works and any failure leaves the model untouched. Returns how many entries changed.
-     */
     @Synchronized
     fun renameBatch(renames: List<Pair<String, String>>): Int {
-        val moves = LinkedHashMap<String, String>() // old full name -> new full name
+        val moves = LinkedHashMap<String, String>()
         for ((name, newBase) in renames) {
             val info = map[name] ?: throw ZipEditException(ZipEditException.Reason.MISSING, name)
-            // الاسم يُستعمل كما هو (بلا trim): المسافات التي كتبها المستخدم محفوظة.
             if (entryNameProblem(newBase) != null) {
                 throw ZipEditException(ZipEditException.Reason.INVALID_NAME, newBase)
             }
@@ -179,29 +197,30 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
         if (moves.values.toSet().size != moves.size) {
             throw ZipEditException(ZipEditException.Reason.EXISTS, "duplicate target in batch")
         }
-        fun movedFrom(key: String): String? =
-            moves.keys.firstOrNull { from -> key == from || (from.endsWith("/") && key.startsWith(from)) }
+        fun remapKey(key: String): String {
+            val exact = moves[key]
+            val base = exact ?: key
+            val anc = moves.keys
+                .filter { from -> from.endsWith("/") && from != key && base.startsWith(from) }
+                .maxByOrNull { it.length }
+            return if (anc == null) base else moves.getValue(anc) + base.removePrefix(anc)
+        }
 
         val out = LinkedHashMap<String, ZipEntryInfo>(map.size)
         for ((key, value) in map) {
-            val from = movedFrom(key)
-            val newKey = if (from == null) key else moves.getValue(from) + key.removePrefix(from)
+            val newKey = remapKey(key)
             if (out.containsKey(newKey)) throw ZipEditException(ZipEditException.Reason.EXISTS, newKey)
-            out[newKey] = if (from == null) value else value.copy(name = newKey)
+            out[newKey] = if (moves.containsKey(key) || newKey != key) value.copy(name = newKey) else value
         }
-        // "x" و"x/" معاً ينهاران عند الاستخراج.
         if (out.keys.any { !it.endsWith("/") && out.containsKey("$it/") }) {
             throw ZipEditException(ZipEditException.Reason.EXISTS, "file/folder clash")
         }
         map = out
         dirty = true
+        byParent = null
         return moves.size
     }
 
-    /**
-     * Moves or copies entries (and everything under folders) into [destFolder]. Name clashes get a
-     * " (n)" suffix instead of overwriting. Returns the resulting names.
-     */
     @Synchronized
     fun transfer(names: Collection<String>, destFolder: String, copy: Boolean): List<String> {
         if (destFolder.isNotEmpty() && map[destFolder]?.isDirectory != true) {
@@ -220,6 +239,7 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
             result += target
         }
         dirty = true
+        byParent = null
         return result
     }
 
@@ -234,12 +254,12 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
         }
         val created = "$parent$clean/"
         if (clashes(created)) throw ZipEditException(ZipEditException.Reason.EXISTS, created)
-        map[created] = ZipEntryInfo(created, -1L, System.currentTimeMillis(), ZipSource.Directory)
+        map[created] = ZipEntryInfo(created, -1L, System.currentTimeMillis(), ZipSource.Directory, unixMode = 0x1ED)
         dirty = true
+        byParent = null
         return created
     }
 
-    /** Replaces the content of an existing file entry with an edited file from outside. */
     @Synchronized
     fun replaceFile(entry: String, file: Path) {
         val info = map[entry]?.takeIf { !it.isDirectory } ?: throw ZipEditException(ZipEditException.Reason.MISSING, entry)
@@ -247,11 +267,9 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
             size = Files.size(file), modifiedAt = Files.getLastModifiedTime(file).toMillis(), source = ZipSource.External(file)
         )
         dirty = true
+        byParent = null
     }
 
-    /** Adds a file, or a whole folder tree, from outside into [folder]. Returns the top-level name added.
-     *  الشجرة تُجمع كلها قبل أي تعديل على النموذج، بعدّة متكررة بمكدس صريح
-     *  وبسقوف عمق وعدد — تجاوزه يرمي قبل أن يتغير النموذج بشيء. */
     @Synchronized
     fun add(folder: String, path: Path): String {
         if (folder.isNotEmpty() && map[folder]?.isDirectory != true) throw ZipEditException(ZipEditException.Reason.MISSING, folder)
@@ -261,6 +279,10 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
         val isDir = Files.isDirectory(path)
         val top = uniqueName(folder, base, isDir)
         if (isDir) {
+            map[top] = ZipEntryInfo(
+                top, -1L, lastModifiedOf(path), ZipSource.Directory,
+                unixMode = posixModeOf(path).let { if (it > 0) it else 0x1ED }
+            )
             val collected = collectTree(top, path, maxEntries - map.size)
             if (map.size + collected.size > maxEntries) {
                 throw ZipEditException(ZipEditException.Reason.UNSUPPORTED, "too many entries")
@@ -276,12 +298,10 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
             map[top] = fileInfo(top, path)
         }
         dirty = true
+        byParent = null
         return top
     }
 
-    // ---------- helpers ----------
-
-    /** عنصر شجرة مجمّع قبل إضافته إلى النموذج : جمع كامل ثم إلزام، فلا نموذج ناقص عند الفشل. */
     private class CollectedEntry(
         val name: String,
         val isDirectory: Boolean,
@@ -291,10 +311,9 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
         val path: Path?
     )
 
-    /** يجمع شجرة المجلد المراد إضافتها. */
     private fun collectTree(top: String, root: Path, limit: Int): List<CollectedEntry> {
         val out = ArrayList<CollectedEntry>()
-        val stack = ArrayDeque<Pair<Path, Pair<String, Int>>>() // (المسار الفعلي، بادئة الاسم داخل الأرشيف + العمق)
+        val stack = ArrayDeque<Pair<Path, Pair<String, Int>>>()
         stack.addLast(root to (top to 0))
         while (stack.isNotEmpty()) {
             val (dir, prefixAndDepth) = stack.removeLast()
@@ -305,14 +324,12 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
             val children = ArrayList<Path>(64)
             Files.newDirectoryStream(dir).use { stream ->
                 for (child in stream) {
-                    if (Files.isSymbolicLink(child)) continue // never follow links into an archive
+                    if (Files.isSymbolicLink(child)) continue
                     if (entryNameProblem(child.fileName.toString()) != null) continue
-                    // add() صريحة لا «+=»: K2 لا يحلّها على plusAssign مع عنصر بنمط منصة (Path!).
                     children.add(child)
                 }
             }
             for (child in children) {
-                // Enforce the entry cap while collecting, before the whole tree is materialized
                 if (out.size >= limit) throw ZipEditException(ZipEditException.Reason.UNSUPPORTED, "too many entries")
                 val base = child.fileName.toString()
                 if (Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)) {
@@ -336,27 +353,23 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
     }.getOrDefault(-1)
 
     private fun fileInfo(name: String, file: Path): ZipEntryInfo {
-        val mode = runCatching {
-            val attrs = Files.readAttributes(file, java.nio.file.attribute.PosixFileAttributes::class.java)
-            attrs.permissions().fold(0) { acc, p -> acc or p.toMask() }
-        }.getOrDefault(-1)
+        val mode = posixModeOf(file)
         return ZipEntryInfo(
             name, Files.size(file), Files.getLastModifiedTime(file).toMillis(),
             ZipSource.External(file), unixMode = mode
         )
     }
 
-    /** بت صلاحية POSIX واحدة إلى قناعه الرقمي (rwx)؛ قيم عشرية لأن 0oXXX غير مدعومة في هذه النسخة. */
     private fun java.nio.file.attribute.PosixFilePermission.toMask(): Int = when (this) {
-        java.nio.file.attribute.PosixFilePermission.OWNER_READ -> 256    // 0o400
-        java.nio.file.attribute.PosixFilePermission.OWNER_WRITE -> 128   // 0o200
-        java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE -> 64  // 0o100
-        java.nio.file.attribute.PosixFilePermission.GROUP_READ -> 32     // 0o040
-        java.nio.file.attribute.PosixFilePermission.GROUP_WRITE -> 16     // 0o020
-        java.nio.file.attribute.PosixFilePermission.GROUP_EXECUTE -> 8    // 0o010
-        java.nio.file.attribute.PosixFilePermission.OTHERS_READ -> 4      // 0o004
-        java.nio.file.attribute.PosixFilePermission.OTHERS_WRITE -> 2     // 0o002
-        java.nio.file.attribute.PosixFilePermission.OTHERS_EXECUTE -> 1   // 0o001
+        java.nio.file.attribute.PosixFilePermission.OWNER_READ -> 256
+        java.nio.file.attribute.PosixFilePermission.OWNER_WRITE -> 128
+        java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE -> 64
+        java.nio.file.attribute.PosixFilePermission.GROUP_READ -> 32
+        java.nio.file.attribute.PosixFilePermission.GROUP_WRITE -> 16
+        java.nio.file.attribute.PosixFilePermission.GROUP_EXECUTE -> 8
+        java.nio.file.attribute.PosixFilePermission.OTHERS_READ -> 4
+        java.nio.file.attribute.PosixFilePermission.OTHERS_WRITE -> 2
+        java.nio.file.attribute.PosixFilePermission.OTHERS_EXECUTE -> 1
     }
 
     private fun clashes(name: String): Boolean {
@@ -366,7 +379,6 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
 
     private fun uniqueName(folder: String, base: String, isDir: Boolean): String {
         val suffix = if (isDir) "/" else ""
-        // توحيد منطق الاسم الفريد عبر NameRules.uniqueName — كان مكرراً.
         val unique = NameRules.uniqueName(base, clashes = { c -> clashes("$folder$c$suffix") }, stripExtension = !isDir)
         return "$folder$unique$suffix"
     }
@@ -383,6 +395,7 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
         }
         map = out
         dirty = true
+        byParent = null
     }
 
     private fun duplicate(from: String, to: String) {
@@ -390,5 +403,6 @@ class ZipModel internal constructor(val archive: Path, entries: LinkedHashMap<St
             .map { it.copy(name = to + it.name.removePrefix(from)) }
         copies.forEach { map[it.name] = it }
         dirty = true
+        byParent = null
     }
 }

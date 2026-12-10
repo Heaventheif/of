@@ -2,15 +2,13 @@
 <resources>
     <string name="ui_apps">Apps</string>
     <string name="ui_archive_truncated">Large archive: only the first entries are shown.</string>
-    <string name="ui_ascending">Ascending</string>
+    <string name="ui_dir_truncated">Large folder: only the first 5000 entries are shown.</string>
     <string name="ui_back">Back</string>
-    <string name="ui_cancel">Cancel</string>
     <string name="ui_copy">Copy</string>
     <string name="ui_copying_n">Copying %1$d items</string>
     <string name="ui_delete">Delete</string>
     <string name="ui_delete_body">This cannot be undone.</string>
     <string name="ui_delete_title">Delete %1$d items?</string>
-    <string name="ui_descending">Descending</string>
     <string name="ui_documents">Documents</string>
     <string name="ui_downloads">Downloads</string>
     <string name="ui_empty_folder">This folder is empty</string>
@@ -34,9 +32,10 @@
     <string name="ui_music">Music</string>
     <string name="ui_no_media">Nothing here yet</string>
     <string name="ui_no_results">No results</string>
-    <string name="ui_ok">OK</string>
     <string name="ui_op_queue_failed">Could not queue the operation</string>
     <string name="ui_op_queued">Operation queued</string>
+    <string name="ui_delete_partial_skipped">Deletable items queued; %1$d item(s) without a disk path were not sent</string>
+    <string name="ui_delete_none_deletable">None of the selected items (%1$d) can be deleted: they have no disk path. No delete request was sent and nothing was changed.</string>
     <string name="ui_paste_here">Paste here</string>
     <string name="ui_perm_body">This file manager needs this permission to show and manage your files. The app never connects to the internet.</string>
     <string name="ui_perm_grant">Grant access</string>
@@ -50,12 +49,7 @@
     <string name="ui_selected_count">%1$d selected</string>
     <string name="ui_share">Share</string>
     <string name="ui_show_hidden">Show hidden files</string>
-    <string name="ui_sort_by">Sort by</string>
     <string name="ui_scroll_top">Scroll to top</string>
-    <string name="ui_sort_modified">Modified</string>
-    <string name="ui_sort_name">Name</string>
-    <string name="ui_sort_size">Size</string>
-    <string name="ui_sort_type">Type</string>
     <string name="ui_used_free">%1$s used · %2$s free</string>
     <string name="ui_videos">Videos</string>
     <string name="ui_about_body">An offline file manager. It never collects or sends your data.</string>
@@ -85,6 +79,8 @@
     <string name="ui_folders_first">Folders first</string>
     <string name="ui_keep_editing">Keep editing</string>
     <string name="ui_media_error">Could not load the library: %1$s</string>
+    <string name="ui_media_permission_denied">Media permission is not granted for this section. Grant it in system Settings to see items here.</string>
+    <string name="ui_media_limited">Limited access: showing only the media you selected.</string>
     <string name="ui_next">Next</string>
     <string name="ui_nothing_playing">Nothing is playing</string>
     <string name="ui_now_playing">Now playing</string>
@@ -119,7 +115,6 @@
     <string name="ui_new_file">New file</string>
     <string name="ui_err_create">Could not create it</string>
     <string name="ui_created">Created</string>
-    <string name="ui_open">Open</string>
     <string name="ui_save_changes_body">You changed things inside the archive and have not saved yet. Save before leaving?</string>
     <string name="ui_save_changes_title">Save changes?</string>
     <string name="ui_saving">Saving archive…</string>
@@ -157,12 +152,12 @@
     <string name="ui_bulk_zeros">Zeros before number</string>
     <string name="ui_bulk_zeros_hint">Empty or 0 = none</string>
     <string name="ui_bulk_summary">%1$d to rename · %2$d unchanged · %3$d problems</string>
+    <string name="ui_bulk_st_unchanged">Name will not change</string>
     <string name="ui_bulk_st_dup">Duplicate name in this batch</string>
     <string name="ui_bulk_st_conflict">Another item already has this name</string>
     <string name="ui_bulk_st_invalid">Invalid name</string>
-    <string name="ui_bulk_tok_name">Original name</string>
-    <string name="ui_bulk_tok_number">Number</string>
-    <string name="ui_bulk_nothing">No name changes yet — edit the template or extension</string>
+    <string name="ui_bulk_meta_number">Number %1$s</string>
+    <string name="ui_bulk_meta_ext">Extension %1$s</string>
     <string name="ui_bulk_apply">Apply</string>
     <string name="ui_bulk_blocked">Nothing was renamed: conflicts or invalid names</string>
     <string name="ui_bulk_failed">Rename failed and files were restored (%1$d)</string>
@@ -232,4 +227,17 @@
     <string name="ui_detail_unavailable">Details unavailable: the file is missing or its path is unknown</string>
     <string name="ui_copy_path">Copy path</string>
     <string name="ui_path_copied">Path copied</string>
+    <string name="ui_ascending">Ascending</string>
+    <string name="ui_cancel">Cancel</string>
+    <string name="ui_descending">Descending</string>
+    <string name="ui_ok">OK</string>
+    <string name="ui_sort_by">Sort by</string>
+    <string name="ui_sort_modified">Modified</string>
+    <string name="ui_sort_name">Name</string>
+    <string name="ui_sort_size">Size</string>
+    <string name="ui_sort_type">Type</string>
+    <string name="ie_edit_image">Edit Image</string>
+    <string name="incoming_confirm_title">Import large files?</string>
+    <string name="incoming_confirm_message">Another app wants to import %1$d MB in total into this app\'s cache. Continue?</string>
+    <string name="incoming_confirm_accept">Import</string>
 </resources>

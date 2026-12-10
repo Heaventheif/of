@@ -20,7 +20,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-/** Friendly empty/no-result state: a tonal icon disc above a short message. */
 @Composable
 fun EmptyState(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
     Column(

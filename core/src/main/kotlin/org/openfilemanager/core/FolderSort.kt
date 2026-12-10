@@ -1,6 +1,5 @@
 package org.openfilemanager.core
 
-/** حقل الفرز المتاح لكل مجلد. */
 enum class SortFieldCore { NAME, SIZE, MODIFIED, TYPE }
 enum class SortDirectionCore { ASCENDING, DESCENDING }
 

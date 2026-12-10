@@ -6,19 +6,14 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.UUID
 
-/** أُلغيت العملية بطلب المستخدم. النسخ/النقل لا ينشران ملفاً جزئياً؛ أما الحذف فقد يكون جزئياً ويُستأنف من السجل. */
 class OperationCancelledException : RuntimeException("operation cancelled")
 
-/** نقل/نسخ عنصر إلى داخل نفسه (قارن toRealPath ثم st_dev/st_ino). */
 class TargetInsideSourceException(message: String) : IOException(message)
 
-/** سياسة التعارض الافتراضية للعملية (الإعداد 7.5). ASK تعني حواراً للمستخدم. */
 enum class ConflictPolicy { ASK, REPLACE, KEEP_BOTH, SKIP }
 
-/** قرار المستخدم لحالة تعارض واحدة. */
 data class ConflictDecision(val policy: ConflictPolicy, val applyToAll: Boolean)
 
-/** تعارض يُعرض على المستخدم عند السياسة ASK. */
 data class ConflictRequest(
     val source: Path,
     val target: Path,
@@ -37,7 +32,6 @@ data class FileOpStats(val ok: Int, val failed: Int, val skipped: Int) {
     val total: Int get() = ok + failed + skipped
 }
 
-/** محرك الدفعات: نسخ ونقل وحذف فوق [AtomicIO] مع سجل قابل للاسترداد. */
 class FileOpEngine(
     private val journal: OpJournal,
     private val sameVolume: (Path, Path) -> Boolean = { a, b -> a.fileSystem == b.fileSystem },
@@ -46,16 +40,17 @@ class FileOpEngine(
     private val onProgress: (FileOpProgress) -> Unit = {},
     private val isCancelled: () -> Boolean = { false },
     private val dropPageCache: (Path) -> Unit = {},
-    /**
-     * سقف عناصر التعداد القابل للضبط: تجاوزه يعني شجرة كبيرة جداً على
-     * الذاكرة — تُفشل العملية برسالة واضحة قبل استهلاك الذاكرة لا بعده.
-     */
     private val maxEnumeratedItems: Int = DEFAULT_MAX_ENUMERATED_ITEMS,
-    /**
-     * يفك مسارات السجل عند التنفيذ والاستئناف. الإنتاج يبقي الافتراضي (نظام ملفات الجهاز)،
-     * والاختبارات تحقن Jimfs؛ فالمسار النصي وحده لا يكفي لتحديد نظام الملفات.
-     */
-    private val parsePath: (String) -> Path = { Paths.get(it) }
+    private val parsePath: (String) -> Path = { Paths.get(it) },
+    private val replaceBackups: ReplaceBackupStore? = null,
+    private val usableSpaceOf: (Path) -> Long? = { dir ->
+        try {
+            val v = java.io.File(dir.toString()).usableSpace
+            if (v > 0L) v else null
+        } catch (_: Exception) {
+            null
+        }
+    }
 ) {
     private fun checkCancelled() {
         if (isCancelled()) throw OperationCancelledException()
@@ -66,8 +61,19 @@ class FileOpEngine(
 
     private val transferExecutor = OpTransferExecutor(
         journal, treeEnumerator, maxEnumeratedItems, dropPageCache, resolveConflict, parsePath,
-        cancelCheck = { checkCancelled() }
+        cancelCheck = { checkCancelled() },
+        replaceBackups = replaceBackups
     )
+
+    /**
+     * Test seam: overrides the physical move used by replace flows (backup,
+     * replace, rollback). Production leaves it null so AtomicIO is used.
+     */
+    var moveStep: ((src: Path, dst: Path, replace: Boolean) -> Unit)? = null
+        set(value) {
+            field = value
+            transferExecutor.moveOverride = value
+        }
 
     private val deleteExecutor = OpDeleteExecutor(
         journal, parsePath, cancelCheck = { checkCancelled() }
@@ -87,9 +93,16 @@ class FileOpEngine(
     suspend fun delete(sources: List<Path>, opId: String = newOpId()): FileOpStats =
         batch(OpKind.DELETE, sources, sources.firstOrNull()?.parent ?: parsePath("."), ConflictPolicy.SKIP, opId)
 
-    /** استئناف عملية انقطعت (موت العملية أو مهلة الخدمة): يعيد العناصر غير المنجزة فقط. */
-    suspend fun resume(opId: String, policy: ConflictPolicy): FileOpStats =
-        recoveryCoordinator.resume(opId, policy)
+    suspend fun resume(opId: String, policy: ConflictPolicy): FileOpStats {
+        if (!ACTIVE_OPS.add(opId)) {
+            throw IOException(OpMessage.OpActive(opId).encode())
+        }
+        return try {
+            recoveryCoordinator.resume(opId, policy)
+        } finally {
+            ACTIVE_OPS.remove(opId)
+        }
+    }
 
     private suspend fun batch(
         kind: OpKind,
@@ -99,35 +112,52 @@ class FileOpEngine(
         opId: String
     ): FileOpStats {
         if (sources.isEmpty()) return FileOpStats(0, 0, 0)
+        if (!ACTIVE_OPS.add(opId)) {
+            throw IOException(OpMessage.OpActive(opId).encode())
+        }
         try {
+            val sources = sources.map { it.toAbsolutePath().normalize() }
+            val targetDir = targetDir.toAbsolutePath().normalize()
             if (kind != OpKind.DELETE) {
-                // افحص المسار قبل إنشائه: createDirectories أولاً كان يترك مجلداً فارغاً داخل المصدر حتى عندما نرفض النسخ/النقل إلى داخل الشجرة نفسها.
                 OpPathValidation.ensureTargetOutsideSources(targetDir, sources)
                 Files.createDirectories(targetDir)
-                // تحقق ثانية بعد الإنشاء للتقاط تبدّل المسار أو مكوّن رابط
-                // رمزي خلال نافذة التهيئة.
                 OpPathValidation.ensureTargetOutsideSources(targetDir, sources)
             }
             val items = treeEnumerator.enumerate(opId, kind, sources, targetDir, lazySizes = kind == OpKind.MOVE)
+            val totalBytes = saturatedSumOf(items.asSequence().map { it.size })
+                ?: throw IOException("total size exceeds Long.MAX_VALUE bytes; operation refused")
+            val needsCopyByGroup: (Int) -> Boolean = { group ->
+                kind == OpKind.COPY || (kind == OpKind.MOVE &&
+                    sources.getOrNull(group)?.let { !sameVolume(it, targetDir) } ?: true)
+            }
+            val requiredBytes = requiredBytes(kind, items, needsCopyByGroup)
+                ?: throw IOException("required space exceeds Long.MAX_VALUE bytes; operation refused")
             val record = OpRecord(
                 id = opId, kind = kind, state = OpState.RUNNING,
                 sources = sources.map { it.toString() },
                 targetDir = if (kind == OpKind.DELETE) "" else targetDir.toString(),
                 createdAt = System.currentTimeMillis(),
-                totalBytes = items.sumOf { it.size }
+                totalBytes = totalBytes,
+                conflictPolicy = if (kind == OpKind.DELETE) ConflictPolicy.SKIP.name else policy.name
             )
+            if (requiredBytes > 0L) {
+                val avail = usableSpaceOf(targetDir)
+                if (avail != null && insufficient(avail, requiredBytes)) {
+                    throw IOException("insufficient space: need $requiredBytes bytes (+1 MiB headroom), have $avail")
+                }
+            }
             journal.startOp(record, items)
             return run(record, items, policy)
         } catch (e: OperationCancelledException) {
-            journal.finishOp(opId, OpState.CANCELLED, 0, 0, 0, CoreOpCode.CANCELLED)
+            journal.finishOp(opId, OpState.CANCELLED, 0, 0, 0, OpMessage.Cancelled.encode())
             throw e
         } catch (e: Exception) {
-            journal.finishOp(opId, OpState.FAILED, 0, 0, 0, e.message ?: CoreOpCode.FAILED)
+            runCatching { journal.finishOp(opId, OpState.INTERRUPTED, 0, 0, 0, e.message ?: OpMessage.Failed.encode()) }
             throw e
+        } finally {
+            ACTIVE_OPS.remove(opId)
         }
     }
-
-    // ---------- التنفيذ ----------
 
     private suspend fun run(record: OpRecord, items: List<OpItemRecord>, defaultPolicy: ConflictPolicy): FileOpStats =
         recoveryCoordinator.run(record, items, defaultPolicy)
@@ -138,18 +168,59 @@ class FileOpEngine(
         replaceExisting: Boolean,
         checkCancelled: () -> Unit = {},
         move: (src: Path, dst: Path, replace: Boolean) -> Unit =
-            { s, d, replace -> AtomicIO.moveAtomicOrFallback(s, d, replace) }
-    ) = transferExecutor.moveReplacing(src, dst, replaceExisting, checkCancelled, move)
+            moveStep ?: { s, d, replace -> AtomicIO.moveAtomicOrFallback(s, d, replace) }
+    ) = transferExecutor.moveReplacing(src = src, dst = dst, replaceExisting = replaceExisting, checkCancelled = checkCancelled, move = move)
 
     companion object {
-        /**
-         * سقف التعداد الافتراضي: عناصر الدفعات (ملفات/مجلدات) فوقه تُرفض
-         * العملية برسالة واضحة بدل استهلاك ذاكرة غير محدود. قابل للضبط عبر
-         * [FileOpEngine.maxEnumeratedItems] لمن يحتاج عمليات أكبر.
-         */
+        private val ACTIVE_OPS: MutableSet<String> =
+            java.util.concurrent.ConcurrentHashMap.newKeySet()
+
         const val DEFAULT_MAX_ENUMERATED_ITEMS = 500_000
 
         fun newOpId(): String = UUID.randomUUID().toString().take(8)
+
+        internal fun insufficient(avail: Long, needed: Long): Boolean {
+            val headroom = 1L shl 20
+            return if (needed > Long.MAX_VALUE - headroom) {
+                true
+            } else {
+                avail < needed + headroom
+            }
+        }
+
+        internal fun saturatedSumOf(values: Sequence<Long>): Long? {
+            var total = 0L
+            for (v in values) {
+                if (v < 0L || v > Long.MAX_VALUE - total) return null
+                total += v
+            }
+            return total
+        }
+
+        internal fun saturatedSumCapped(values: Sequence<Long>): Long {
+            var total = 0L
+            for (v in values) {
+                if (v <= 0L) continue
+                total = if (v > Long.MAX_VALUE - total) Long.MAX_VALUE else total + v
+            }
+            return total
+        }
+
+        internal fun requiredBytes(
+            kind: OpKind,
+            items: List<OpItemRecord>,
+            needsCopyByGroup: (Int) -> Boolean
+        ): Long? {
+            if (kind == OpKind.DELETE) return 0L
+            var total = 0L
+            for (item in items) {
+                if (kind != OpKind.COPY && !needsCopyByGroup(item.group)) continue
+                val size = item.size
+                if (size < 0L || size > Long.MAX_VALUE - total) return null
+                total += size
+            }
+            return total
+        }
     }
 }
 

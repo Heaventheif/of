@@ -15,6 +15,7 @@
     <string name="archive_create_failed">Could not create the archive</string>
     <string name="archive_extracted_links"> (%1$d symbolic links ignored)</string>
     <string name="archive_missing_parts">Missing parts: %1$s</string>
+    <string name="archive_split_invalid">Invalid split archive: %1$s</string>
     <string name="archive_unsafe_path">Archive contains an unsafe path and was rejected entirely</string>
     <string name="archive_limits_exceeded">Archive exceeded protection limits (size, compression ratio, or entry count)</string>
     <string name="archive_err_too_many_entries">The archive exceeded the allowed number of entries and was rejected</string>
@@ -34,10 +35,6 @@
     <string name="archive_extract_failed">Could not extract the archive</string>
     <string name="replace_backup_restored">The app stopped during a folder replacement; your previous copy was fully restored</string>
     <string name="replace_backup_kept">A previous replacement could not be resolved safely; the old data copy (name starting with .fm-replace-backup-) was kept and not deleted</string>
-    <string name="archive_preview_unsafe">Archive contains an unsafe path</string>
-    <string name="archive_preview_limits">Archive exceeded protection limits</string>
-    <string name="archive_preview_failed">Could not read archive contents</string>
-    <string name="archive_preview_split_too_large">Split archive exceeds the preview limit; full extraction is available</string>
     <string name="file_ops_channel">File operations</string>
     <string name="file_ops_channel_desc">Progress of copy, move, delete and extract</string>
     <string name="file_ops_progress_line">%1$s: %2$d/%3$d — %4$s</string>
@@ -52,13 +49,25 @@
     <string name="op_target_inside_source">Rejected: %1$s</string>
     <string name="op_target_inside_source_default">the destination is inside the source</string>
     <string name="op_stopped">Operation stopped: %1$s</string>
-    <string name="op_fatal_stopped">Fatal error (%1$s): the service stopped entirely; restart the app and the operation will be offered for resume at startup</string>
-    <string name="op_not_started_after_fatal">Operation not started; the service stopped after an earlier fatal error - retry after restarting the app</string>
+    <string name="op_fatal_stopped">Fatal error (%1$s): queued operations were stopped and will be offered for resume at startup; new operations can start right away</string>
+    <string name="op_not_started_after_fatal">Operation not started; it was dropped after an earlier fatal error - you can retry now</string>
     <string name="op_decode_failed">Could not start the operation - invalid request</string>
+    <string name="op_duplicate_rejected">This operation is already queued or running right now</string>
+    <string name="op_queue_full">The operation queue is full (%1$d pending); this operation was not added - try again later</string>
+    <string name="recovery_failed">Recovery of pending operations failed (%1$s); data was preserved - restart the app to retry</string>
     <string name="op_fatal_journal">Interrupted by fatal error: %1$s</string>
     <string name="music_channel">Music player</string>
     <string name="music_channel_desc">Playback controls and progress</string>
-    <string name="music_error_all_failed">No track in the playlist can be played</string>
+    <string name="music_error_invalid_uri">Invalid audio path - playback could not start</string>
+    <string name="music_error_unsupported">Unsupported media format</string>
+    <string name="music_error_access_denied">The file cannot be read (permissions)</string>
+    <string name="music_error_file_missing">The file is missing</string>
+    <string name="music_error_init">The player could not be initialized</string>
+    <string name="music_error_decode">The audio could not be decoded</string>
+    <string name="music_error_queue_rejected">The big playlist queue is full - playback was not started</string>
+    <string name="music_error_background">Background playback could not start (%1$s)</string>
+    <string name="music_error_unexpected">Unexpected playback error</string>
+    <string name="music_error_dismiss">Dismiss</string>
     <string name="music_error_skipping">Could not play %1$s, moving to the next</string>
     <string name="archive_space_unreadable">Could not determine the free space required for extraction</string>
     <string name="list_separator">, </string>
@@ -67,13 +76,15 @@
         <item quantity="other">Extracted %1$d items to %2$s</item>
     </plurals>
     <string name="ui_search_errors">Search finished, but %1$d folders/items were inaccessible; results may be incomplete</string>
+    <string name="ui_err_permission_denied">This folder cannot be read (permission denied)</string>
+    <string name="ui_err_storage_unavailable">The storage is unavailable or disconnected</string>
+    <string name="ui_err_invalid_location">Invalid path</string>
     <string name="ui_err_no_app">No app can open this file</string>
     <string name="ui_err_open_failed">Could not open the file in another app</string>
     <string name="ui_err_install_failed">Could not start the APK installer</string>
     <string name="ui_perm_limited">Continue with limited access</string>
     <string name="ui_perm_limited_hint">You can use the app now on its own storage only, and grant full access later from Settings</string>
 
-    <!-- CoreOpCode mappings (English) -->
     <string name="core_op_cancelled">Cancelled</string>
     <string name="core_op_failed">Operation failed</string>
     <string name="core_archive_created">Archive created</string>
@@ -94,6 +105,7 @@
     <string name="core_not_rename_op">Not a rename operation</string>
     <string name="core_op_interrupted">Interrupted by process death</string>
     <string name="core_op_already_finished">Operation already finished, cannot resume</string>
+    <string name="core_op_active">Operation is currently running</string>
     <string name="core_op_empty">Operation is empty: %1$s</string>
     <string name="core_rename_recovered_by_engine">Rename is recovered by its own engine</string>
     <string name="core_no_items">No items to compress</string>
@@ -112,9 +124,15 @@
     <string name="core_undo_summary">Rename undo: restored %1$d to original name</string>
     <string name="core_symlink">Symbolic link</string>
     <string name="core_dest_inside_source">Destination is inside the source: %1$s</string>
+    <string name="core_source_not_deleted">Source could not be deleted after copying</string>
+    <string name="core_duplicate_root_name">Duplicate selected name: %1$s</string>
     <string name="core_kind_copy">Copy</string>
     <string name="core_kind_move">Move</string>
     <string name="core_kind_delete">Delete</string>
     <string name="core_kind_operation">Operation</string>
     <string name="core_op_summary">%1$s: %2$d succeeded, %3$d failed, %4$d skipped</string>
+    <string name="ui_pick_done">Done</string>
+    <string name="ui_event_ack_failed">An important action could not be saved as completed. It will be retried after restarting the app.</string>
+    <string name="ui_event_queue_failed">Could not save an important action. It may need to be repeated.</string>
+    <string name="rd_err_too_large">The file is too large to open here.</string>
 </resources>

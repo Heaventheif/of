@@ -7,22 +7,19 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.util.ArrayList
 
-/** نتيجة فحص أجزاء ZIP المقسم. */
 sealed interface SplitZipCheck {
-    /** ليس أرشيفاً مقسماً: ملف zip عادي بلا أجزاء .zNN. */
     data object NotSplit : SplitZipCheck
 
-    /** مقسم وسليم: [parts] بترتيبها الصحيح (z01 … zNN ثم zip). */
     data class Split(val parts: List<Path>) : SplitZipCheck
 
-    /** مقسم وناقص: [missing] الأجزاء الغائبة (تُعرض للمستخدم كما هي). */
     data class Incomplete(val missing: List<String>) : SplitZipCheck
+
+    data class Invalid(val reason: String) : SplitZipCheck
 }
 
-/** ZIP المقسم: التفكيك فقط لا الإنشاء. */
 object SplitZip {
-    /** بصمة جزء الخاتمة في ZIP المقسم (PK\u0007\u0008)؛ تُتخطى إن وُجدت عند الدمج. */
     private val SPANNING_MARKER = byteArrayOf(0x50, 0x4B, 0x07, 0x08)
+    private val LOCAL_SIG = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
 
     fun check(zip: Path): SplitZipCheck {
         val name = zip.fileName.toString()
@@ -53,7 +50,35 @@ object SplitZip {
             else missing.add(part.fileName.toString())
         }
         if (missing.isNotEmpty()) return SplitZipCheck.Incomplete(missing)
-        return SplitZipCheck.Split(parts.sortedBy { partIndex(it) } + listOf(zip))
+        val ordered = parts.sortedBy { partIndex(it) }
+        if (ordered.isEmpty()) return SplitZipCheck.NotSplit
+        for (part in ordered + listOf(zip)) {
+            if (!Files.isRegularFile(part, LinkOption.NOFOLLOW_LINKS)) {
+                return SplitZipCheck.Invalid("part is not a regular file: ${part.fileName}")
+            }
+        }
+        if (!startsWithZipStructure(ordered.first())) {
+            return SplitZipCheck.Invalid("first part does not start a ZIP archive: ${ordered.first().fileName}")
+        }
+        return SplitZipCheck.Split(ordered + listOf(zip))
+    }
+
+    private fun startsWithZipStructure(firstPart: Path): Boolean = try {
+        java.io.FileInputStream(firstPart.toFile()).use { input ->
+            val head = ByteArray(4)
+            var read = 0
+            while (read < 4) {
+                val n = input.read(head, read, 4 - read)
+                if (n < 0) break
+                read += n
+            }
+            when (read) {
+                4 -> head.contentEquals(SPANNING_MARKER) || head.contentEquals(LOCAL_SIG)
+                else -> false
+            }
+        }
+    } catch (e: IOException) {
+        false
     }
 
     private fun zName(stem: String, index: Int) = "$stem.z" + index.toString().padStart(2, '0')
@@ -69,7 +94,6 @@ object SplitZip {
         return Int.MAX_VALUE
     }
 
-    /** يستخرج أرشيفاً مقسماً إلى [destinationDir] عبر دمجه مؤقتاً داخل مجلد مؤقت يحمل اسم الأرشيف الأصلي. */
     fun extract(
         zip: Path,
         destinationDir: Path,
@@ -81,15 +105,23 @@ object SplitZip {
         finalNameOverride: String? = null
     ): ExtractReport {
         val split = check(zip)
-        require(split is SplitZipCheck.Split) { CoreOpCode.message(CoreOpCode.SPLIT_CORRUPT, split) }
+        when (split) {
+            is SplitZipCheck.Split -> {}
+            is SplitZipCheck.Invalid -> throw IOException(OpMessage.SplitCorrupt(split.reason).encode())
+            else -> throw IOException(OpMessage.SplitCorrupt(split.toString()).encode())
+        }
         val parts = split.parts
         val combinedSize = parts.sumOf { sizeOf(it) }
-        if (combinedSize > limits.maxTotalBytes) throw ArchiveLimitException(CoreOpCode.SPLIT_TOO_LARGE)
+        if (combinedSize > limits.maxTotalBytes) throw ArchiveLimitException(OpMessage.SplitTooLarge.encode())
 
         val staging = destinationDir.resolve(".fm-merge-" + System.nanoTime())
         val merged = staging.resolve(zip.fileName.toString())
         try {
             Files.createDirectories(staging)
+            val usable = runCatching { destinationDir.toFile().usableSpace }.getOrDefault(0L)
+            if (usable > 0L && combinedSize > usable) {
+                throw ArchiveLimitException(OpMessage.SplitTooLarge.encode())
+            }
             Files.newOutputStream(merged).use { out -> mergeParts(parts, out, checkCancelled) }
             return ArchiveExtractor(limits, charset).extract(
                 merged, destinationDir, onProgress, checkCancelled, filter,
@@ -100,23 +132,12 @@ object SplitZip {
         }
     }
 
-    /**
-     * يدمج الأجزاء في تدفق خارجي: لمعاينة محتويات الأرشيف المقسم قبل الاستخراج
-     * دون كتابة في مجلد الوجهة.
-     */
-    fun mergeTo(parts: List<Path>, out: OutputStream, checkCancelled: () -> Unit = {}) =
-        mergeParts(parts, out, checkCancelled)
-
-    /**
-     * يدمج الأجزاء بترتيبها. لا نستخدم mark/reset (بصمة جزء الخاتمة): ليست كل تدفق
-     * يدعمها (تدفقات Jimfs لا تدعمها)، فنقرأ أول 4 بايتات من الجزء الأخير يدوياً.
-     */
     private fun mergeParts(parts: List<Path>, out: OutputStream, checkCancelled: () -> Unit) {
         val buffer = ByteArray(64 * 1024)
         for ((index, part) in parts.withIndex()) {
             checkCancelled()
             Files.newInputStream(part).use { input ->
-                if (index == parts.lastIndex) {
+                if (index == 0) {
                     val head = ByteArray(4)
                     var read = 0
                     while (read < 4) {
@@ -140,5 +161,5 @@ object SplitZip {
 
     private fun sizeOf(part: Path): Long =
         tryOrNull { Files.readAttributes(part, java.nio.file.attribute.BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS).size() }
-            ?: throw IOException(CoreOpCode.message(CoreOpCode.PART_READ_FAILED, part.fileName))
+            ?: throw IOException(OpMessage.PartReadFailed(part.fileName.toString()).encode())
 }

@@ -15,49 +15,56 @@ import java.util.UUID
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 
-/** بيانات العناصر التي ستُضغط (تُحصى قبل البدء لشريط تقدم حقيقي). */
 data class ZipPlanEntry(val file: Path, val entryName: String, val size: Long, val isDirectory: Boolean)
 
 data class ZipCreateProgress(val entriesDone: Int, val entriesTotal: Int, val bytesDone: Long, val bytesTotal: Long)
 
 class ZipCreateException(message: String) : IOException(message)
 
-/** إنشاء ZIP: - أسماء UTF-8 مع علم اللغة EFS للأسماء العربية. */
 class ZipCreator(maxPlanEntries: Int = DEFAULT_MAX_PLAN_ENTRIES) {
 
     private val maxPlanEntries = maxPlanEntries.coerceAtLeast(1)
 
-    /** يحصي العناصر (بلا متابعة الروابط) ويحدد أسماءها داخل الأرشيف. */
     fun plan(sources: List<Path>, isCancelled: () -> Boolean = { false }): List<ZipPlanEntry> {
         val entries = ArrayList<ZipPlanEntry>()
-        val usedNames = HashSet<String>() // أسماء مداخل ZIP حساسة لحالة الأحرف حسب المواصفة
-        fun add(entry: ZipPlanEntry) {
+        val usedNames = HashSet<String>()
+        fun uniqueName(base: String, isDirectory: Boolean): String {
+            val suffix = if (isDirectory) "/" else ""
+            var candidate = "$base$suffix"
+            if (usedNames.add(candidate)) return candidate
+            var n = 2
+            while (true) {
+                candidate = "$base ($n)$suffix"
+                if (usedNames.add(candidate)) return candidate
+                n++
+            }
+        }
+        fun add(file: Path, requestedName: String, size: Long, isDirectory: Boolean): ZipPlanEntry {
             if (entries.size >= maxPlanEntries) {
                 throw ZipCreateException("zip plan exceeded the entry limit: $maxPlanEntries")
             }
-            val name = entry.entryName
-            if (!usedNames.add(name)) {
-                throw ZipCreateException("duplicate zip entry name: $name (${entry.file})")
-            }
+            val name = uniqueName(requestedName, isDirectory)
             val other = if (name.endsWith("/")) name.dropLast(1) else "$name/"
             if (usedNames.contains(other)) {
                 throw ZipCreateException("zip entry file/folder clash: $name")
             }
+            val entry = ZipPlanEntry(file, name, size, isDirectory)
             entries += entry
+            return entry
         }
         for (source in sources) {
             if (isCancelled()) throw OperationCancelledException()
             if (!Files.exists(source, LinkOption.NOFOLLOW_LINKS)) continue
             if (Files.isSymbolicLink(source)) continue
             if (Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
-                val rootName = source.fileName.toString()
-                add(ZipPlanEntry(source, "$rootName/", 0, true))
+                val rootEntry = add(source, source.fileName.toString() + "/", 0, true)
+                val rootName = rootEntry.entryName.trimEnd('/')
                 Files.walkFileTree(source, object : SimpleFileVisitor<Path>() {
                     override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
                         if (isCancelled()) throw OperationCancelledException()
                         if (dir != source) {
                             val rel = source.relativize(dir).toString()
-                            add(ZipPlanEntry(dir, "$rootName/$rel/", 0, true))
+                            add(dir, "$rootName/$rel/", 0, true)
                         }
                         return FileVisitResult.CONTINUE
                     }
@@ -66,35 +73,29 @@ class ZipCreator(maxPlanEntries: Int = DEFAULT_MAX_PLAN_ENTRIES) {
                         if (isCancelled()) throw OperationCancelledException()
                         if (!attrs.isSymbolicLink) {
                             val rel = source.relativize(file).toString()
-                            add(ZipPlanEntry(file, "$rootName/$rel", attrs.size(), false))
+                            add(file, "$rootName/$rel", attrs.size(), false)
                         }
                         return FileVisitResult.CONTINUE
                     }
                 })
             } else {
-                add(ZipPlanEntry(source, source.fileName.toString(), fileSize(file = source), false))
+                add(source, source.fileName.toString(), fileSize(file = source), false)
             }
         }
         return entries
     }
 
-    /**
-     * ينشئ الأرشيف ويعيد مساره النهائي. [destination] يجب ألا يوجد مسبقاً
-     * (طبقة الواجهة تختار اسماً فريداً قبل الاستدعاء).
-     */
     fun create(
         sources: List<Path>,
         destination: Path,
         onProgress: (ZipCreateProgress) -> Unit = {},
         isCancelled: () -> Boolean = { false }
     ): Path {
-        if (sources.isEmpty()) throw ZipCreateException(CoreOpCode.NO_ITEMS)
-        if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) throw ZipCreateException(CoreOpCode.message(CoreOpCode.DESTINATION_EXISTS, destination))
+        if (sources.isEmpty()) throw ZipCreateException(OpMessage.NoItems.encode())
+        if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) throw ZipCreateException(OpMessage.DestinationExists(destination.toString()).encode())
 
-        // Plan before creating the destination directory: cancellation during a
-        // potentially long tree walk must not leave an otherwise empty target path.
         val entries = plan(sources, isCancelled)
-        if (entries.isEmpty()) throw ZipCreateException(CoreOpCode.NO_VALID_FILES)
+        if (entries.isEmpty()) throw ZipCreateException(OpMessage.NoValidFiles.encode())
         if (isCancelled()) throw OperationCancelledException()
         destination.parent?.let { Files.createDirectories(it) }
         val bytesTotal = entries.filterNot { it.isDirectory }.sumOf { it.size }
@@ -137,8 +138,6 @@ class ZipCreator(maxPlanEntries: Int = DEFAULT_MAX_PLAN_ENTRIES) {
                     zip.finish()
                 }
             }
-            // A cancellation raised from the final progress callback is still
-            // honoured before the archive's atomic publish point.
             if (isCancelled()) throw OperationCancelledException()
             AtomicIO.fsyncFile(temporary)
             AtomicIO.moveNoReplace(temporary, destination)
@@ -149,11 +148,6 @@ class ZipCreator(maxPlanEntries: Int = DEFAULT_MAX_PLAN_ENTRIES) {
         }
     }
 
-    /**
-     * STORED needs a CRC before the ZIP local header. Read once to calculate it,
-     * then verify the second pass while writing: source mutation between planning,
-     * CRC calculation and output must not silently produce a corrupt archive.
-     */
     private fun writeStored(
         zip: ZipArchiveOutputStream,
         entry: ZipPlanEntry,
@@ -231,7 +225,6 @@ class ZipCreator(maxPlanEntries: Int = DEFAULT_MAX_PLAN_ENTRIES) {
 
         const val DEFAULT_MAX_PLAN_ENTRIES = 100_000
 
-        /** امتدادات تُخزَّن بلا ضغط إضافي: مضغوطة أصلاً فالضغط هدر وقت بلا ربح. */
         private val PRE_COMPRESSED = setOf(
             "jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "avif", "bmp",
             "mp3", "m4a", "aac", "ogg", "opus", "flac", "wav",

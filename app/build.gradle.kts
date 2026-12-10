@@ -1,9 +1,10 @@
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.detekt)
 }
 
 fun releaseSigningCredential(envVar: String, gradleProp: String): String? {
@@ -32,12 +33,9 @@ android {
         targetSdk = 36
         versionCode = 25
         versionName = "0.8.8"
-        // (تحسين) موارد المكتبات بلغات التطبيق فقط: تُحذف ترجمات AndroidX والمواد
-        // في عشرات اللغات غير المستعملة من الحزمة
     }
 
     androidResources {
-        // بديل resourceConfigurations المهجور (AGP 8.9+): تصفية اللغات إلى العربية والإنجليزية.
         localeFilters += listOf("ar", "en")
     }
 
@@ -65,7 +63,6 @@ android {
     }
 
     packaging {
-        // ملفات ميتة لا يحتاجها التطبيق وقت التشغيل
         resources.excludes += setOf(
             "META-INF/{AL2.0,LGPL2.1}",
             "META-INF/LICENSE*",
@@ -79,23 +76,15 @@ android {
         buildConfig = true
         compose = true
     }
+    bundle {
+        language { enableSplit = false }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-
     lint {
-        // (F-18) كل استثناء موثق بسبب محدد؛ راجعه مع كل ترقية AGP، وفضّل
-        // suppression المحلي عند نقطة واحدة على تعطيل الفحص للمشروع كله.
-        // ScopedStorage: التطبيق مدير ملفات يعتمد MANAGE_EXTERNAL_STORAGE
-        //   عمداً (مطلوب من الإعدادات عبر PermissionGate) — التحذير سياسي هنا لا تقني.
-        // UsableSpace: File.usableSpace يُستخدم في spaceBoundLimits عمداً
-        //   كأفضل تقدير قبل الاستخراج؛ الدقة الأعلى عبر StorageManager ليست مطلوبة.
-        // GradleDependency / AndroidGradlePluginVersion: تُلغى حتى لا يفشل lintDebug
-        //   مع كل إصدار جديد قبل مراجعة الترقية عمداً (الترقية قرار منفصل موثق).
-        // PluralsCandidate: عددٌ قليل من الرسائل يستخدم صيغاً كمية مخصصة
-        //   (الصفر/الاثنان بالعربية) داخل strings عمداً؛ المحلل لا يرى النية.
         disable += "ScopedStorage"
         disable += "UsableSpace"
         disable += "GradleDependency"
@@ -149,27 +138,25 @@ tasks.matching { it.name == "assembleRelease" || it.name == "packageRelease" || 
 
 dependencies {
     implementation(project(":core"))
-    // (F-07/F-01) اختبارات وحدة لطبقة التطبيق الصرفة (PendingRequestStore) على JVM.
-    testImplementation("junit:junit:4.13.2")
-    // ---- UI layer: Jetpack Compose + Material 3 (Google official) ----
-    val composeBom = platform("androidx.compose:compose-bom:2025.05.01")
-    implementation(composeBom)
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    debugImplementation("androidx.compose.ui:ui-tooling")
-    implementation("androidx.activity:activity-compose:1.10.1")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
-    implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("io.coil-kt:coil-video:2.7.0")
-    implementation("androidx.core:core-ktx:1.15.0")
-    // Material components for consistent, accessible native dialogs and controls.
-    implementation("com.google.android.material:material:1.13.0")
-    // Efficient image decoding and thumbnail loading for file grids.
-    implementation("io.coil-kt:coil:2.7.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("androidx.media3:media3-exoplayer:1.10.0")
-    implementation("androidx.media3:media3-session:1.10.0")
-    implementation("androidx.datastore:datastore-preferences:1.1.7")
+    implementation(project(":ops"))
+    implementation(project(":ui"))
+    implementation(project(":reader"))
+    implementation(project(":imageedit"))
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons.extended)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.viewmodel.savedstate)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.video)
+    implementation(libs.core.ktx)
+    implementation(libs.material)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
+    implementation(libs.datastore.preferences)
+    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlinx.coroutines.test)
 }

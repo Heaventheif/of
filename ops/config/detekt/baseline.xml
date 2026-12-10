@@ -1,0 +1,102 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:QueueCancelStateTest.kt$QueueCancelStateTest$!state.cancelledSince(gen) &amp;&amp; state.generation != gen &amp;&amp; state.cancelRequested &amp;&amp; t % 2 == 0</ID>
+    <ID>CyclomaticComplexMethod:FileOpOrchestrator.kt$FileOpOrchestrator$private fun validate(request: OpRequest): String?</ID>
+    <ID>CyclomaticComplexMethod:FileOpOrchestrator.kt$FileOpOrchestrator$private suspend fun runOp(request: OpRequest)</ID>
+    <ID>CyclomaticComplexMethod:PendingRequestStore.kt$PendingRequestStore$fun recoverActive( root: File, journal: org.openfilemanager.core.OpJournal, staleMs: Long ): RecoveryScan</ID>
+    <ID>CyclomaticComplexMethod:PendingRequestStore.kt$PendingRequestStore$private fun normalizedOrNull(request: StoredOpRequest): StoredOpRequest?</ID>
+    <ID>CyclomaticComplexMethod:ResultDeliveryBoard.kt$ResultDeliveryBoard$private fun refillFromJournalIfNeeded()</ID>
+    <ID>CyclomaticComplexMethod:ResultDeliveryBoard.kt$ResultDeliveryBoard$private fun runScan(): ScanReport</ID>
+    <ID>EmptyFunctionBlock:RecoveryOutcomeTest.kt$RecoveryOutcomeTest.NoopArchive${}</ID>
+    <ID>EmptyFunctionBlock:RecoveryOutcomeTest.kt$RecoveryOutcomeTest.RecordingHub${}</ID>
+    <ID>EmptyIfBlock:QueueCancelStateTest.kt$QueueCancelStateTest${ }</ID>
+    <ID>LargeClass:ResultDeliveryBoardTest.kt$ResultDeliveryBoardTest</ID>
+    <ID>LongMethod:FileOpOrchestrator.kt$FileOpOrchestrator$private suspend fun runOp(request: OpRequest)</ID>
+    <ID>LongMethod:PendingRequestStore.kt$PendingRequestStore$fun recoverActive( root: File, journal: org.openfilemanager.core.OpJournal, staleMs: Long ): RecoveryScan</ID>
+    <ID>LongParameterList:FileOpOrchestrator.kt$FileOpOrchestrator$( private val scope: CoroutineScope, private val filesRoot: File, private val hub: OrchestratorHub, private val conflictPolicy: suspend () -&gt; ConflictPolicy, private val archive: ArchiveOpRunner, private val messages: OpMessages, private val sameVolume: (Path, Path) -&gt; Boolean, private val hooks: OpExecutionHooks = object : OpExecutionHooks {}, private val config: OpQueueConfig = OpQueueConfig(), private val nowMs: () -&gt; Long = { System.currentTimeMillis() }, private val logError: (tag: String, message: String, error: Throwable?) -&gt; Unit = { _, _, _ -&gt; }, private val recoveryScan: (() -&gt; RecoveryScan)? = null )</ID>
+    <ID>LongParameterList:PendingRequestStore.kt$PendingRequestStore$( root: File, kind: String, paths: List&lt;String&gt;, target: String?, extra: String? = null, selected: List&lt;String&gt;? = null )</ID>
+    <ID>LongParameterList:ResultDeliveryBoard.kt$ResultDeliveryBoard$( private val journal: OpJournal, private val acks: ResultAckStore, private val inbox: OpResultInbox, private val messageOf: (OpRecord) -&gt; String, private val isErrorOf: (OpRecord) -&gt; Boolean, private val legacySeenMarker: File? = null, private val legacyTerminalBefore: (Long) -&gt; List&lt;String&gt; = { emptyList() }, private val maxDurableUnacknowledged: Int = 64, private val pruneKeep: Int = 20, private val onIssue: (String, Throwable?) -&gt; Unit = { _, _ -&gt; }, private val onSurfaced: (OpRecord, String) -&gt; Unit = { _, _ -&gt; } )</ID>
+    <ID>LongParameterList:ResultDeliveryBoardTest.kt$ResultDeliveryBoardTest$( maxEntries: Int = 8, maxDurable: Int = 64, ackFile: File? = null, journalOverride: OpJournal? = null, pruneKeep: Int = 20, onSurfaced: (OpRecord, String) -&gt; Unit = { _, _ -&gt; } )</ID>
+    <ID>LoopWithTooManyJumpStatements:PendingRequestStore.kt$PendingRequestStore$for</ID>
+    <ID>MagicNumber:ConflictWait.kt$1_000_000L</ID>
+    <ID>MagicNumber:ConflictWait.kt$60_000L</ID>
+    <ID>MagicNumber:OpQueueConfig.kt$OpQueueConfig$1000</ID>
+    <ID>MagicNumber:OpQueueConfig.kt$OpQueueConfig$10L</ID>
+    <ID>MagicNumber:OpQueueConfig.kt$OpQueueConfig$5L</ID>
+    <ID>MagicNumber:OpQueueConfig.kt$OpQueueConfig$60</ID>
+    <ID>MagicNumber:OpQueueConfig.kt$OpQueueConfig$60L</ID>
+    <ID>MagicNumber:OperationHistoryStore.kt$OperationHistoryStore.Companion$5</ID>
+    <ID>MagicNumber:PendingRequestStore.kt$PendingRequestStore$0x007F</ID>
+    <ID>MagicNumber:PendingRequestStore.kt$PendingRequestStore$0x07FF</ID>
+    <ID>MagicNumber:PendingRequestStore.kt$PendingRequestStore$3L</ID>
+    <ID>MagicNumber:PendingRequestStore.kt$PendingRequestStore$65_535L</ID>
+    <ID>MaxLineLength:FileOpOrchestrator.kt$FileOpOrchestrator$.</ID>
+    <ID>MaxLineLength:FileOpOrchestrator.kt$FileOpOrchestrator$is OpRequest.Copy -&gt; if (request.sources.isEmpty() || !request.targetDir.isAbsolute) return messages.invalidRequest()</ID>
+    <ID>MaxLineLength:FileOpOrchestrator.kt$FileOpOrchestrator$is OpRequest.Move -&gt; if (request.sources.isEmpty() || !request.targetDir.isAbsolute) return messages.invalidRequest()</ID>
+    <ID>MaxLineLength:OpStateBoard.kt$OpStateBoard$fun</ID>
+    <ID>MaxLineLength:OpsCenter.kt$OpsCenter$?:</ID>
+    <ID>MaxLineLength:OpsCenter.kt$OpsCenter$log("recovery", "partial recovery: ${outcome.recovered} recovered, ${outcome.suspects} unreadable", null)</ID>
+    <ID>MaxLineLength:PendingRequestStore.kt$PendingRequestStore$java.nio.channels.FileChannel.open(parent.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) }</ID>
+    <ID>MaxLineLength:PendingRequestStore.kt$PendingRequestStore$require(items.isNotEmpty() &amp;&amp; items.size &lt;= MAX_STORED_ITEMS &amp;&amp; index in items.indices) { "invalid playlist bounds" }</ID>
+    <ID>MaxLineLength:RecoveryOutcomeTest.kt$RecoveryOutcomeTest$assertTrue(logged.any { it.contains("active marker write failed") }, "the write failure is observable in the log")</ID>
+    <ID>MaxLineLength:RecoveryOutcomeTest.kt$RecoveryOutcomeTest$val orchestrator = FileOpOrchestrator(scope, root, hub, { ConflictPolicy.REPLACE }, NoopArchive, messages, { _, _ -&gt; true })</ID>
+    <ID>MaxLineLength:RecoveryOutcomeTest.kt$RecoveryOutcomeTest$val restarted = FileOpOrchestrator(scope2, root, hub, { ConflictPolicy.REPLACE }, NoopArchive, messages, { _, _ -&gt; true })</ID>
+    <ID>MaxLineLength:RecoveryOutcomeTest.kt$RecoveryOutcomeTest$val retrying = FileOpOrchestrator(scope2, root, hub, { ConflictPolicy.REPLACE }, NoopArchive, messages, { _, _ -&gt; true })</ID>
+    <ID>MaxLineLength:RecoveryOutcomeTest.kt$RecoveryOutcomeTest$val scan = PendingRequestStore.recoverActive(root, FileOpJournal(java.nio.file.Paths.get(root.toString(), "ops")), 60L * 60 * 1000)</ID>
+    <ID>MaxLineLength:RecoveryOutcomeTest.kt$RecoveryOutcomeTest$val scan = PendingRequestStore.recoverActive(root, org.openfilemanager.core.FileOpJournal(java.nio.file.Paths.get(root.toString(), "ops")), 60L * 60 * 1000)</ID>
+    <ID>MaxLineLength:ResultAckStore.kt$ResultAckStore$val failed: AckLoadOutcome = AckLoadOutcome.Failed(IOException("permission denied reading acknowledgement store", e))</ID>
+    <ID>MaxLineLength:ResultAckStoreTest.kt$ResultAckStoreTest$assertEquals(setOf("op-1", "op-2"), ResultAckStore(file).ids(), "a restart after an interrupted write recovers both entries")</ID>
+    <ID>MaxLineLength:ResultDeliveryBoardTest.kt$ResultDeliveryBoardTest$assertEquals(setOf("r1", "r2"), board.entries.value.mapNotNull { it.opId }.toSet(), "the successful retry discovers every eligible result")</ID>
+    <ID>MaxLineLength:ResultDeliveryBoardTest.kt$ResultDeliveryBoardTest$assertTrue(board.publish("live done", "live1", isError = false), "a live result is delivered while the scan is running")</ID>
+    <ID>MaxLineLength:ResultDeliveryBoardTest.kt$ResultDeliveryBoardTest$assertTrue(reports.count { it.skippedInProgress } &gt;= 3, "all but one concurrent scan are skipped while one runs")</ID>
+    <ID>MaxLineLength:ResultDeliveryBoardTest.kt$ResultDeliveryBoardTest$listOf(OpItemRecord(opId = id, index = 0, itemKind = OpItemKind.FILE, state = org.openfilemanager.core.ItemState.PENDING, src = "/a", dst = "/b"))</ID>
+    <ID>MaxLineLength:ResultDeliveryBoardTest.kt$ResultDeliveryBoardTest$repeat(80) { f.journal.addFinished("big${it.toString().padStart(3, '0')}", "done ${it.toString().padStart(3, '0')}") }</ID>
+    <ID>MaxLineLength:ResultDeliveryBoardTest.kt$ResultDeliveryBoardTest.OpJournalAddFinished$listOf(OpItemRecord(opId = id, index = 0, itemKind = OpItemKind.FILE, state = org.openfilemanager.core.ItemState.PENDING, src = "/a", dst = "/b"))</ID>
+    <ID>NestedBlockDepth:OperationHistoryStore.kt$OperationHistoryStore$private fun write(all: List&lt;OperationHistoryEntry&gt;)</ID>
+    <ID>NestedBlockDepth:PendingRequestStore.kt$PendingRequestStore$fun purgeOlderThan(root: File, maxAgeMs: Long): Int</ID>
+    <ID>ReturnCount:FileOpOrchestrator.kt$FileOpOrchestrator$fun submit(request: OpRequest, queueGeneration: Long): Boolean</ID>
+    <ID>ReturnCount:FileOpOrchestrator.kt$FileOpOrchestrator$private fun validate(request: OpRequest): String?</ID>
+    <ID>ReturnCount:OpRecoveryActions.kt$OpRecoveryActions$fun resolveForJournal( journal: OpJournal, op: OpRecord, resume: Boolean, resumeRequest: (OpRequest.Resume) -&gt; Boolean ): String?</ID>
+    <ID>ReturnCount:OpRequestCodec.kt$fun StoredOpRequest.toOpRequest(opId: String): OpRequest?</ID>
+    <ID>ReturnCount:OperationHistoryStore.kt$OperationHistoryStore.Companion$private fun decode(line: String): OperationHistoryEntry?</ID>
+    <ID>ReturnCount:OpsCenter.kt$OpsCenter$suspend fun refreshRecoverable()</ID>
+    <ID>ReturnCount:PendingRequestStore.kt$PendingRequestStore$fun consume(root: File, token: String): StoredOpRequest?</ID>
+    <ID>ReturnCount:PendingRequestStore.kt$PendingRequestStore$fun holdAndRead(root: File, token: String, opId: String): StoredOpRequest?</ID>
+    <ID>ReturnCount:PendingRequestStore.kt$PendingRequestStore$fun peekViewerPlaylist(root: File, token: String): StoredPlaylist?</ID>
+    <ID>ReturnCount:PendingRequestStore.kt$PendingRequestStore$fun purgeOlderThan(root: File, maxAgeMs: Long): Int</ID>
+    <ID>ReturnCount:PendingRequestStore.kt$PendingRequestStore$private fun normalizedOrNull(request: StoredOpRequest): StoredOpRequest?</ID>
+    <ID>ReturnCount:PendingRequestStore.kt$PendingRequestStore$private fun readStored(file: File): StoredOpRequest?</ID>
+    <ID>ReturnCount:ResultAckStore.kt$ResultAckStore$private fun load(): AckLoadOutcome</ID>
+    <ID>ReturnCount:ResultDeliveryBoard.kt$ResultDeliveryBoard$fun acknowledge(seq: Long): Boolean</ID>
+    <ID>ReturnCount:ResultDeliveryBoard.kt$ResultDeliveryBoard$fun scanOnce(): ScanReport</ID>
+    <ID>ReturnCount:ResultDeliveryBoard.kt$ResultDeliveryBoard$private fun pruneVerified()</ID>
+    <ID>ReturnCount:ResultDeliveryBoard.kt$ResultDeliveryBoard$private fun publishLocked(message: String, opId: String?, isError: Boolean): Boolean</ID>
+    <ID>ReturnCount:ResultDeliveryBoard.kt$ResultDeliveryBoard$private fun refillFromJournalIfNeeded()</ID>
+    <ID>ReturnCount:ResultDeliveryBoard.kt$ResultDeliveryBoard$private fun runScan(): ScanReport</ID>
+    <ID>SwallowedException:FileOpOrchestrator.kt$FileOpOrchestrator$e: OperationCancelledException</ID>
+    <ID>SwallowedException:PendingRequestStore.kt$PendingRequestStore$e: java.io.IOException</ID>
+    <ID>SwallowedException:RecoveryOutcomeTest.kt$RecoveryOutcomeTest$e: java.io.IOException</ID>
+    <ID>SwallowedException:ResultAckStore.kt$ResultAckStore$e: IOException</ID>
+    <ID>SwallowedException:ResultAckStore.kt$ResultAckStore$e: SecurityException</ID>
+    <ID>ThrowsCount:PendingRequestStore.kt$PendingRequestStore$private fun atomicPrivateWrite(destination: File, write: (DataOutputStream) -&gt; Unit)</ID>
+    <ID>TooGenericExceptionCaught:FileOpOrchestrator.kt$FileOpOrchestrator$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:FileOpOrchestrator.kt$FileOpOrchestrator$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:OperationHistoryStore.kt$OperationHistoryStore$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:PendingRequestStore.kt$PendingRequestStore$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:ResultDeliveryBoard.kt$ResultDeliveryBoard$t: Throwable</ID>
+    <ID>TooManyFunctions:FileOpOrchestrator.kt$FileOpOrchestrator</ID>
+    <ID>TooManyFunctions:FileOpOrchestrator.kt$OpMessages</ID>
+    <ID>TooManyFunctions:FileOpOrchestrator.kt$OrchestratorHub</ID>
+    <ID>TooManyFunctions:OpStateBoard.kt$OpStateBoard</ID>
+    <ID>TooManyFunctions:OpsCenter.kt$OpsCenter : OrchestratorHub</ID>
+    <ID>TooManyFunctions:PendingRequestStore.kt$PendingRequestStore</ID>
+    <ID>TooManyFunctions:ResultAckStore.kt$ResultAckStore</ID>
+    <ID>TooManyFunctions:ResultDeliveryBoard.kt$ResultDeliveryBoard</ID>
+    <ID>UnusedPrivateMember:FileOpOrchestratorTest.kt$FileOpOrchestratorTest$private fun awaitTerminalRealtime(harness: TestHarness, opId: String, timeoutMs: Long = 30_000): OpExecutionState</ID>
+    <ID>UnusedPrivateMember:RecoveryOutcomeTest.kt$RecoveryOutcomeTest$private fun storePendingRequest(root: File, opId: String): StoredOpRequest</ID>
+    <ID>UseCheckOrError:FileOpOrchestrator.kt$FileOpOrchestrator$throw IllegalStateException("unreachable")</ID>
+    <ID>UseRequire:PendingRequestStore.kt$PendingRequestStore$throw IllegalArgumentException("stored string exceeds writeUTF limit")</ID>
+  </CurrentIssues>
+</SmellBaseline>

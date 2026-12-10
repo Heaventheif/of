@@ -1,0 +1,92 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:OfmSnackbarHost.kt$@Composable private fun SnackbarCard(data: SnackbarData)</ID>
+    <ID>FunctionNaming:FocusOnReady.kt$@Composable fun FocusOnReady(focusRequester: FocusRequester)</ID>
+    <ID>FunctionNaming:IconBorder.kt$@Composable fun BorderedIcon( icon: ImageVector, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface, boxSize: Dp = Dim.IconBox, iconSize: Dp = Dim.BarIcon )</ID>
+    <ID>FunctionNaming:OfmDialog.kt$@Composable fun &lt;T&gt; SingleChoiceDialog( title: String, options: List&lt;Pair&lt;T, String&gt;&gt;, selected: T, onDismiss: () -&gt; Unit, onPick: (T) -&gt; Unit )</ID>
+    <ID>FunctionNaming:OfmDialog.kt$@Composable fun OfmInfoDialog(title: String, message: String, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:OfmDialog.kt$@Composable fun SectionHeader(text: String, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:OfmDialog.kt$@Composable fun SettingDivider()</ID>
+    <ID>FunctionNaming:OfmDialog.kt$@Composable fun SettingNavRow(label: String, supporting: String? = null, onClick: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:OfmDialog.kt$@Composable fun SettingValueRow(label: String, value: String, onClick: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:OfmDialog.kt$@Composable fun SwitchRow(label: String, checked: Boolean, supporting: String? = null, onChange: (Boolean) -&gt; Unit)</ID>
+    <ID>FunctionNaming:OfmDialog.kt$@Composable private fun DialogButton(action: DialogAction)</ID>
+    <ID>FunctionNaming:OfmDialog.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun OfmDialog( title: String, onDismiss: () -&gt; Unit, text: (@Composable () -&gt; Unit)? = null, confirm: DialogAction? = null, dismiss: DialogAction? = null, neutral: DialogAction? = null, dismissOnClickOutside: Boolean = false )</ID>
+    <ID>FunctionNaming:OfmSnackbarHost.kt$@Composable fun OfmSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:OfmSnackbarHost.kt$@Composable private fun SnackbarCard(data: SnackbarData)</ID>
+    <ID>FunctionNaming:OfmTheme.kt$@Composable fun OfmTheme(content: @Composable () -&gt; Unit)</ID>
+    <ID>FunctionNaming:Sheets.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ActionSheet(title: String?, actions: List&lt;SheetAction&gt;, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:Sheets.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SortSheet(current: FolderSort, onPick: (FolderSort) -&gt; Unit, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:SnackbarAvoidance.kt$@Composable fun SnackbarOverlay(state: SnackbarHostState, avoidance: SnackbarAvoidance, modifier: Modifier = Modifier)</ID>
+    <ID>LongMethod:OfmSnackbarHost.kt$@Composable private fun SnackbarCard(data: SnackbarData)</ID>
+    <ID>LongParameterList:OfmDialog.kt$( title: String, onDismiss: () -&gt; Unit, text: (@Composable () -&gt; Unit)? = null, confirm: DialogAction? = null, dismiss: DialogAction? = null, neutral: DialogAction? = null, dismissOnClickOutside: Boolean = false )</ID>
+    <ID>MagicNumber:FocusOnReady.kt$60</ID>
+    <ID>MagicNumber:OfmSnackbarHost.kt$0.85f</ID>
+    <ID>MagicNumber:OfmSnackbarHost.kt$160</ID>
+    <ID>MagicNumber:OfmSnackbarHost.kt$2.5f</ID>
+    <ID>MagicNumber:OfmSnackbarHost.kt$4</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF001F27</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF00210F</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF00391D</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF006D3C</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF00E676</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF053543</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF0A0F0B</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF0A4A2A</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF0B1F13</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF0F1511</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF171D19</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF181D19</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF1B211D</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF203526</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF224C5A</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF262B27</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF2D322D</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF303632</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF374B3C</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF3B6470</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF404942</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF410002</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF4E6354</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF690005</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF717972</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF8A938B</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF93000A</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFF94F7B5</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFA3CDDB</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFB4CCB9</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFBA1A1A</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFBFE9F7</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFC0C9C0</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFD0E8D4</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFDCE5DB</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFDFE4DC</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFE4EAE2</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFEAEFE7</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFEEF2EA</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFF0F5ED</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFF6FBF3</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFFFB4AB</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFFFDAD6</ID>
+    <ID>MagicNumber:OfmTheme.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:SnackbarTiming.kt$1_600L</ID>
+    <ID>MagicNumber:SnackbarTiming.kt$1_800L</ID>
+    <ID>MagicNumber:SnackbarTiming.kt$2_800L</ID>
+    <ID>MagicNumber:SnackbarTiming.kt$4_500L</ID>
+    <ID>MatchingDeclarationName:OfmDialog.kt$DialogAction</ID>
+    <ID>MatchingDeclarationName:Sheets.kt$SheetAction</ID>
+    <ID>MaxLineLength:CompositionLocals.kt$val LocalSnack = staticCompositionLocalOf&lt;org.openfilemanager.ui.components.OfmSnacker&gt; { error("OfmSnacker not provided") }</ID>
+    <ID>MaxLineLength:IconBorder.kt$modifier.size(boxSize).background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.small)</ID>
+    <ID>MaxLineLength:OfmDialog.kt$.</ID>
+    <ID>MaxLineLength:OfmDialog.kt$Text(supporting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:OfmSnackbarHost.kt$OfmSnacker$val rec = recommendedTimeoutFor(accessibilityManager, displayMillis(kind, actionLabel != null), actionLabel != null)</ID>
+    <ID>MaxLineLength:OfmTheme.kt$displayLarge = t.displayLarge.bolder()</ID>
+    <ID>MaxLineLength:OfmTheme.kt$headlineLarge = t.headlineLarge.bolder()</ID>
+    <ID>MaxLineLength:Sheets.kt$ModalBottomSheet</ID>
+    <ID>MaxLineLength:Sheets.kt$Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:Sheets.kt$if (a.dividerBefore) HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)</ID>
+    <ID>TooManyFunctions:OfmDialog.kt$org.openfilemanager.ui.components.OfmDialog.kt</ID>
+  </CurrentIssues>
+</SmellBaseline>

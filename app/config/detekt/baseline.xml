@@ -1,0 +1,572 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BrowserScreen.kt$pickMultiple != null &amp;&amp; p != null &amp;&amp; !item.isDir &amp;&amp; !item.isArchiveEntry</ID>
+    <ID>ComplexCondition:BrowserScreen.kt$single != null &amp;&amp; singlePath != null &amp;&amp; !single.isDir &amp;&amp; !single.isArchiveEntry</ID>
+    <ID>ComplexCondition:MediaScreen.kt$nearEnd &amp;&amp; !s.loading &amp;&amp; !s.exhausted &amp;&amp; s.media.isNotEmpty()</ID>
+    <ID>ComplexCondition:MediaViewModel.kt$MediaViewModel$!s.selecting || a &lt; 0 || b &lt; 0 || a == b</ID>
+    <ID>ComplexCondition:MusicPlaybackService.kt$MusicPlaybackService$!p.isPlaying &amp;&amp; p.playWhenReady &amp;&amp; p.playbackState != Player.STATE_ENDED &amp;&amp; p.playbackState != Player.STATE_IDLE</ID>
+    <ID>ComplexCondition:OfmApp.kt$e.entry != null &amp;&amp; browser.state.value.archiveEditable &amp;&amp; FileKinds.of(File(e.path).name).let { it == FileKind.TEXT || it == FileKind.CODE }</ID>
+    <ID>CyclomaticComplexMethod:AppSettings.kt$AppSettings$private suspend fun migrateLegacyIfNeeded()</ID>
+    <ID>CyclomaticComplexMethod:ArchiveCoordinator.kt$ArchiveCoordinator$suspend fun runExtract(request: OpRequest.Extract, configuredPolicy: ConflictPolicy): String</ID>
+    <ID>CyclomaticComplexMethod:BrowserDialogState.kt$BrowserDialogState$fun restoreDialog(): BrowserDialog?</ID>
+    <ID>CyclomaticComplexMethod:BrowserListing.kt$BrowserListing$suspend fun listLocation(loc: Location, hidden: Boolean, sort: FolderSort): ListOutcome</ID>
+    <ID>CyclomaticComplexMethod:BrowserScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun BrowserScreen( vm: BrowserViewModel, pinned: org.openfilemanager.app.data.PinnedFolders, opsCenter: org.openfilemanager.ops.OpsCenter, playerBus: org.openfilemanager.app.media.PlayerBus, onLeave: () -&gt; Unit, onViewImages: (paths: List&lt;String&gt;, index: Int) -&gt; Unit, onEditText: (path: String) -&gt; Unit, onOpenPlayer: () -&gt; Unit, onOpenReader: (path: String) -&gt; Unit, pickMultiple: Boolean? = null, onPick: (List&lt;String&gt;) -&gt; Unit = {} )</ID>
+    <ID>CyclomaticComplexMethod:BulkRenameController.kt$BulkRenameController$private fun bulkRenameArchive(items: List&lt;FileItem&gt;, spec: BatchRenameSpec, loc: Location.Archive, model: ZipModel?)</ID>
+    <ID>CyclomaticComplexMethod:CoreMessageResolver.kt$CoreMessageResolver$@StringRes private fun stringRes(msg: OpMessage): Int</ID>
+    <ID>CyclomaticComplexMethod:CoreMessageResolver.kt$CoreMessageResolver$fun resolve(context: Context, msg: OpMessage): String</ID>
+    <ID>CyclomaticComplexMethod:EditorFontManager.kt$EditorFontManager$suspend fun importFont( display: String?, openStream: (() -&gt; InputStream?)?, canLoad: (File) -&gt; Boolean ): String?</ID>
+    <ID>CyclomaticComplexMethod:FileDetailsDialog.kt$@Composable fun FileDetailsDialog(paths: List&lt;String&gt;, onDismiss: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:Hosts.kt$@Composable internal fun RecoveryHost()</ID>
+    <ID>CyclomaticComplexMethod:IncomingFiles.kt$IncomingFiles$fun stage(ctx: Context, uris: List&lt;Uri&gt;): List&lt;File&gt;</ID>
+    <ID>CyclomaticComplexMethod:KindStyle.kt$fun kindStyle(name: String, kind: FileKind?, isDir: Boolean, dark: Boolean = true): KindStyle</ID>
+    <ID>CyclomaticComplexMethod:MediaLibrary.kt$MediaLibrary$suspend fun page(tab: LibraryTab, offset: Int, groupImagesByFolder: Boolean = false): List&lt;MediaItem&gt;</ID>
+    <ID>CyclomaticComplexMethod:MediaScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun MediaScreen( initialTab: LibraryTab, mediaLibrary: MediaLibrary, onViewImages: (paths: List&lt;String&gt;, index: Int) -&gt; Unit, onOpenPlayer: () -&gt; Unit, bottomBar: @Composable () -&gt; Unit )</ID>
+    <ID>CyclomaticComplexMethod:MusicPlaybackService.kt$MusicPlaybackService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
+    <ID>CyclomaticComplexMethod:OfmApp.kt$@Composable fun OfmApp()</ID>
+    <ID>CyclomaticComplexMethod:PlayerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PlayerScreen(bus: org.openfilemanager.app.media.PlayerBus, onBack: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:RecoveryCenterScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun RecoveryCenterScreen( opsCenter: org.openfilemanager.ops.OpsCenter, onBack: () -&gt; Unit )</ID>
+    <ID>CyclomaticComplexMethod:RouteCodec.kt$RouteCodec$private fun StringBuilder.write(r: Route)</ID>
+    <ID>CyclomaticComplexMethod:RouteCodec.kt$RouteCodec.FieldReader$fun route(): Route</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SettingsScreen( settings: org.openfilemanager.app.settings.AppSettings, browsing: BrowsingOptions, onBack: () -&gt; Unit, onOpenRecoveryCenter: () -&gt; Unit = {}, onOpenOperationHistory: () -&gt; Unit = {} )</ID>
+    <ID>CyclomaticComplexMethod:TextEditorScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun TextEditorScreen( path: String, readOnly: Boolean, readerStore: org.openfilemanager.reader.ReaderStore, onBack: () -&gt; Unit, onSaved: () -&gt; Unit = {} )</ID>
+    <ID>EmptyElseBlock:ActivityExt.kt$if (c is OfmActivity) return c</ID>
+    <ID>EmptyFunctionBlock:OpLifecycleScenariosTest.kt$OpLifecycleScenariosTest.BoardHub${}</ID>
+    <ID>EmptyFunctionBlock:OpLifecycleScenariosTest.kt$OpLifecycleScenariosTest.NoopArchive${}</ID>
+    <ID>FunctionNaming:ActionBar.kt$@Composable fun ActionBar(items: List&lt;ActionBarItem&gt;)</ID>
+    <ID>FunctionNaming:AppDrawer.kt$@Composable fun AppDrawer( route: Route, pinned: List&lt;String&gt;, onHome: () -&gt; Unit, onFiles: () -&gt; Unit, onLibrary: () -&gt; Unit, onRecent: () -&gt; Unit, onOpenPinned: (File) -&gt; Unit, onUnpin: (String) -&gt; Unit, onSettings: () -&gt; Unit, onAbout: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:AppDrawer.kt$@Composable private fun DrawerItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean, onClick: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:BrowserScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun BrowserScreen( vm: BrowserViewModel, pinned: org.openfilemanager.app.data.PinnedFolders, opsCenter: org.openfilemanager.ops.OpsCenter, playerBus: org.openfilemanager.app.media.PlayerBus, onLeave: () -&gt; Unit, onViewImages: (paths: List&lt;String&gt;, index: Int) -&gt; Unit, onEditText: (path: String) -&gt; Unit, onOpenPlayer: () -&gt; Unit, onOpenReader: (path: String) -&gt; Unit, pickMultiple: Boolean? = null, onPick: (List&lt;String&gt;) -&gt; Unit = {} )</ID>
+    <ID>FunctionNaming:BrowserScreenParts.kt$@Composable internal fun Breadcrumbs(crumbs: List&lt;Crumb&gt;)</ID>
+    <ID>FunctionNaming:BrowserScreenParts.kt$@Composable internal fun BulkRenameDialog(vm: BrowserViewModel, onConfirm: (BatchRenameSpec) -&gt; Unit, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:BrowserScreenParts.kt$@Composable internal fun NameDialog(title: String, initial: String, onConfirm: (String) -&gt; Unit, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:BrowserScreenParts.kt$@Composable internal fun OpsProgressStrip(p: OpProgressInfo, onCancel: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:BrowserScreenParts.kt$@Composable internal fun PasteBar(count: Int, move: Boolean, onPaste: () -&gt; Unit, onCancel: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:BrowserScreenParts.kt$@Composable internal fun SearchField(value: String, onChange: (String) -&gt; Unit)</ID>
+    <ID>FunctionNaming:BrowserScreenParts.kt$@Composable private fun BulkPreviewRow(row: RenameRow, numbered: Boolean)</ID>
+    <ID>FunctionNaming:EmptyState.kt$@Composable fun EmptyState(icon: ImageVector, text: String, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:FileDetailsDialog.kt$@Composable fun FileDetailsDialog(paths: List&lt;String&gt;, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:FileDetailsDialog.kt$@Composable private fun DetailRow(label: String, value: String)</ID>
+    <ID>FunctionNaming:FileViews.kt$@Composable fun FileThumb(item: FileItem, selected: Boolean, modifier: Modifier = Modifier, size: Dp = Dim.Tile)</ID>
+    <ID>FunctionNaming:FileViews.kt$@Composable fun MetaLine(item: FileItem)</ID>
+    <ID>FunctionNaming:FileViews.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun FileGridCell( item: FileItem, selected: Boolean, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:FileViews.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun FileRow( item: FileItem, selected: Boolean, selecting: Boolean, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit, onMore: () -&gt; Unit, modifier: Modifier = Modifier, showMore: Boolean = true )</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun CategoryCard(c: Cat, modifier: Modifier)</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun SectionTitle(text: String)</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( storage: org.openfilemanager.app.platform.StorageRepository, onOpenFolder: (File) -&gt; Unit, onOpenMedia: (LibraryTab) -&gt; Unit, onOpenFile: (File) -&gt; Unit, onOpenSettings: () -&gt; Unit, bottomBar: @Composable () -&gt; Unit )</ID>
+    <ID>FunctionNaming:Hosts.kt$@Composable internal fun ConflictHost()</ID>
+    <ID>FunctionNaming:Hosts.kt$@Composable internal fun RecoveryHost()</ID>
+    <ID>FunctionNaming:ImageViewerScreen.kt$@Composable fun ImageViewerScreen( paths: List&lt;String&gt;, startIndex: Int, onBack: () -&gt; Unit, onEdit: ((path: String, page: Int) -&gt; Unit)? = null )</ID>
+    <ID>FunctionNaming:ImageViewerScreen.kt$@Composable private fun ZoomableImage(path: String, onTap: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:MediaScreen.kt$@Composable private fun MediaGrid( vm: MediaViewModel, s: MediaUiState, onViewImages: (paths: List&lt;String&gt;, index: Int) -&gt; Unit )</ID>
+    <ID>FunctionNaming:MediaScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun MediaScreen( initialTab: LibraryTab, mediaLibrary: MediaLibrary, onViewImages: (paths: List&lt;String&gt;, index: Int) -&gt; Unit, onOpenPlayer: () -&gt; Unit, bottomBar: @Composable () -&gt; Unit )</ID>
+    <ID>FunctionNaming:MiniPlayer.kt$@Composable fun MiniPlayer(bus: org.openfilemanager.app.media.PlayerBus, onOpen: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:OfmApp.kt$@Composable fun OfmApp()</ID>
+    <ID>FunctionNaming:OfmTopBar.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun OfmTopBar( title: String, onBack: (() -&gt; Unit)? = null, actions: List&lt;TopBarAction&gt; = emptyList(), selectingCount: Int? = null, onClearSelection: (() -&gt; Unit)? = null, extraActions: (@Composable () -&gt; Unit)? = null, scrollBehavior: TopAppBarScrollBehavior? = null )</ID>
+    <ID>FunctionNaming:OperationHistoryScreen.kt$@Composable private fun HistoryEntryRow(entry: OperationHistoryEntry)</ID>
+    <ID>FunctionNaming:OperationHistoryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun OperationHistoryScreen( store: org.openfilemanager.ops.history.OperationHistoryStore, onBack: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:PermissionGate.kt$@Composable fun PermissionGate(content: @Composable () -&gt; Unit)</ID>
+    <ID>FunctionNaming:PlayerScreen.kt$@Composable fun MusicErrorRow(error: MusicPlaybackError, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:PlayerScreen.kt$@Composable private fun InfoOrLyrics(s: org.openfilemanager.app.media.PlaybackState, lyrics: List&lt;LyricLine&gt;?, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:PlayerScreen.kt$@Composable private fun SeekBar(progress: Float, onChange: (Float) -&gt; Unit, onFinish: () -&gt; Unit, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:PlayerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PlayerScreen(bus: org.openfilemanager.app.media.PlayerBus, onBack: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:RecentScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun RecentScreen( registry: org.openfilemanager.app.platform.LastOpenedRegistry, onOpenFile: (File) -&gt; Unit, bottomBar: @Composable () -&gt; Unit )</ID>
+    <ID>FunctionNaming:RecoveryCenterScreen.kt$@Composable private fun RecoveryEntryRow( op: OpRecord, route: Pair&lt;String, String&gt;, busy: Boolean, onResume: () -&gt; Unit, onRollBack: () -&gt; Unit, onDismissRequest: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:RecoveryCenterScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun RecoveryCenterScreen( opsCenter: org.openfilemanager.ops.OpsCenter, onBack: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SettingsScreen( settings: org.openfilemanager.app.settings.AppSettings, browsing: BrowsingOptions, onBack: () -&gt; Unit, onOpenRecoveryCenter: () -&gt; Unit = {}, onOpenOperationHistory: () -&gt; Unit = {} )</ID>
+    <ID>FunctionNaming:TextEditorPanels.kt$@Composable internal fun FontPicker(style: EditorStyle, editor: TextEditorState)</ID>
+    <ID>FunctionNaming:TextEditorPanels.kt$@Composable internal fun Swatches(colors: List&lt;Color?&gt;, selected: Int, themeColor: Color, onPick: (Int) -&gt; Unit)</ID>
+    <ID>FunctionNaming:TextEditorPanels.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StyleSheet(style: EditorStyle, editor: TextEditorState, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:TextEditorScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun TextEditorScreen( path: String, readOnly: Boolean, readerStore: org.openfilemanager.reader.ReaderStore, onBack: () -&gt; Unit, onSaved: () -&gt; Unit = {} )</ID>
+    <ID>FunctionOnlyReturningConstant:ImportantEventQueue.kt$ImportantEventQueue$fun dropped(): Int</ID>
+    <ID>LongMethod:ArchiveCoordinator.kt$ArchiveCoordinator$suspend fun runExtract(request: OpRequest.Extract, configuredPolicy: ConflictPolicy): String</ID>
+    <ID>LongMethod:BrowserListing.kt$BrowserListing$suspend fun listLocation(loc: Location, hidden: Boolean, sort: FolderSort): ListOutcome</ID>
+    <ID>LongMethod:BrowserScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun BrowserScreen( vm: BrowserViewModel, pinned: org.openfilemanager.app.data.PinnedFolders, opsCenter: org.openfilemanager.ops.OpsCenter, playerBus: org.openfilemanager.app.media.PlayerBus, onLeave: () -&gt; Unit, onViewImages: (paths: List&lt;String&gt;, index: Int) -&gt; Unit, onEditText: (path: String) -&gt; Unit, onOpenPlayer: () -&gt; Unit, onOpenReader: (path: String) -&gt; Unit, pickMultiple: Boolean? = null, onPick: (List&lt;String&gt;) -&gt; Unit = {} )</ID>
+    <ID>LongMethod:BrowserScreenParts.kt$@Composable internal fun BulkRenameDialog(vm: BrowserViewModel, onConfirm: (BatchRenameSpec) -&gt; Unit, onDismiss: () -&gt; Unit)</ID>
+    <ID>LongMethod:FileDetailsDialog.kt$@Composable fun FileDetailsDialog(paths: List&lt;String&gt;, onDismiss: () -&gt; Unit)</ID>
+    <ID>LongMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( storage: org.openfilemanager.app.platform.StorageRepository, onOpenFolder: (File) -&gt; Unit, onOpenMedia: (LibraryTab) -&gt; Unit, onOpenFile: (File) -&gt; Unit, onOpenSettings: () -&gt; Unit, bottomBar: @Composable () -&gt; Unit )</ID>
+    <ID>LongMethod:ImageViewerScreen.kt$@Composable fun ImageViewerScreen( paths: List&lt;String&gt;, startIndex: Int, onBack: () -&gt; Unit, onEdit: ((path: String, page: Int) -&gt; Unit)? = null )</ID>
+    <ID>LongMethod:MediaScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun MediaScreen( initialTab: LibraryTab, mediaLibrary: MediaLibrary, onViewImages: (paths: List&lt;String&gt;, index: Int) -&gt; Unit, onOpenPlayer: () -&gt; Unit, bottomBar: @Composable () -&gt; Unit )</ID>
+    <ID>LongMethod:OfmApp.kt$@Composable fun OfmApp()</ID>
+    <ID>LongMethod:OperationHistoryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun OperationHistoryScreen( store: org.openfilemanager.ops.history.OperationHistoryStore, onBack: () -&gt; Unit )</ID>
+    <ID>LongMethod:PlayerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PlayerScreen(bus: org.openfilemanager.app.media.PlayerBus, onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:RecentScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun RecentScreen( registry: org.openfilemanager.app.platform.LastOpenedRegistry, onOpenFile: (File) -&gt; Unit, bottomBar: @Composable () -&gt; Unit )</ID>
+    <ID>LongMethod:RecoveryCenterScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun RecoveryCenterScreen( opsCenter: org.openfilemanager.ops.OpsCenter, onBack: () -&gt; Unit )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SettingsScreen( settings: org.openfilemanager.app.settings.AppSettings, browsing: BrowsingOptions, onBack: () -&gt; Unit, onOpenRecoveryCenter: () -&gt; Unit = {}, onOpenOperationHistory: () -&gt; Unit = {} )</ID>
+    <ID>LongMethod:TextEditorScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun TextEditorScreen( path: String, readOnly: Boolean, readerStore: org.openfilemanager.reader.ReaderStore, onBack: () -&gt; Unit, onSaved: () -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:AppDrawer.kt$( route: Route, pinned: List&lt;String&gt;, onHome: () -&gt; Unit, onFiles: () -&gt; Unit, onLibrary: () -&gt; Unit, onRecent: () -&gt; Unit, onOpenPinned: (File) -&gt; Unit, onUnpin: (String) -&gt; Unit, onSettings: () -&gt; Unit, onAbout: () -&gt; Unit )</ID>
+    <ID>LongParameterList:ArchiveBrowserController.kt$ArchiveBrowserController$( private val appContext: Context, private val scope: CoroutineScope, private val processScope: CoroutineScope, private val opsCenter: OpsCenter, private val archiveService: ArchiveService, private val zipTransfer: ZipItemTransfer, private val host: Host )</ID>
+    <ID>LongParameterList:ArchiveCoordinator.kt$ArchiveCoordinator$( private val opsCenter: OpsCenter, private val relaxedLimits: () -&gt; Boolean, private val unreadableSpaceMessage: () -&gt; String, private val timedOut: () -&gt; Boolean, private val setLabel: (String) -&gt; Unit, private val onProgress: (FileOpProgress) -&gt; Unit, private val resolveConflict: suspend (ConflictRequest) -&gt; ConflictDecision, private val text: (resId: Int) -&gt; String, private val textArg: (resId: Int, arg: Any) -&gt; String, private val pluralArg: (pluralRes: Int, quantity: Int, arg1: Any, arg2: Any) -&gt; String, )</ID>
+    <ID>LongParameterList:ArchiveService.kt$ArchiveService$( archive: File, destinationDir: File, charset: Charset = Charsets.UTF_8, limits: ExtractLimits? = null, filter: EntryFilter = EntryFilter.ALL, onProgress: (entries: Int, bytes: Long) -&gt; Unit = { _, _ -&gt; }, checkCancelled: () -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:ArchiveService.kt$ArchiveService$( archive: File, destinationDir: File, charset: Charset, limits: ExtractLimits?, filter: EntryFilter, onProgress: (entries: Int, bytes: Long) -&gt; Unit, checkCancelled: () -&gt; Unit, finalNameOverride: String? )</ID>
+    <ID>LongParameterList:BrowserClipboardOps.kt$BrowserClipboardOps$( private val state: MutableStateFlow&lt;BrowserUiState&gt;, private val selection: BrowserSelectionState, private val scope: CoroutineScope, private val enqueueAsync: (OpRequest, () -&gt; Unit) -&gt; Unit, private val sayErr: (String) -&gt; Unit, private val sayResult: (Boolean, Int) -&gt; Unit, private val str: (Int) -&gt; String, private val reload: () -&gt; Unit, private val archiveCtl: ArchiveBrowserController, private val bulkRenameCtl: () -&gt; BulkRenameController, private val cacheDir: File, private val zipModel: () -&gt; ZipModel? )</ID>
+    <ID>LongParameterList:BrowserScreen.kt$( vm: BrowserViewModel, pinned: org.openfilemanager.app.data.PinnedFolders, opsCenter: org.openfilemanager.ops.OpsCenter, playerBus: org.openfilemanager.app.media.PlayerBus, onLeave: () -&gt; Unit, onViewImages: (paths: List&lt;String&gt;, index: Int) -&gt; Unit, onEditText: (path: String) -&gt; Unit, onOpenPlayer: () -&gt; Unit, onOpenReader: (path: String) -&gt; Unit, pickMultiple: Boolean? = null, onPick: (List&lt;String&gt;) -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:BrowserViewModel.kt$BrowserViewModel$( app: Application, private val savedState: androidx.lifecycle.SavedStateHandle, private val settings: org.openfilemanager.app.settings.AppSettings, private val opsCenter: org.openfilemanager.ops.OpsCenter, private val storage: org.openfilemanager.app.platform.StorageRepository, private val archiveService: org.openfilemanager.app.archive.ArchiveService, private val processScope: kotlinx.coroutines.CoroutineScope )</ID>
+    <ID>LongParameterList:FileViews.kt$( item: FileItem, selected: Boolean, selecting: Boolean, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit, onMore: () -&gt; Unit, modifier: Modifier = Modifier, showMore: Boolean = true )</ID>
+    <ID>LongParameterList:HomeScreen.kt$( storage: org.openfilemanager.app.platform.StorageRepository, onOpenFolder: (File) -&gt; Unit, onOpenMedia: (LibraryTab) -&gt; Unit, onOpenFile: (File) -&gt; Unit, onOpenSettings: () -&gt; Unit, bottomBar: @Composable () -&gt; Unit )</ID>
+    <ID>LongParameterList:NotificationChannels.kt$NotificationChannels$( context: Context, channelId: String, name: String, description: String, importance: Int, vararg oldChannelIds: String )</ID>
+    <ID>LongParameterList:OfmTopBar.kt$( title: String, onBack: (() -&gt; Unit)? = null, actions: List&lt;TopBarAction&gt; = emptyList(), selectingCount: Int? = null, onClearSelection: (() -&gt; Unit)? = null, extraActions: (@Composable () -&gt; Unit)? = null, scrollBehavior: TopAppBarScrollBehavior? = null )</ID>
+    <ID>LongParameterList:RecoveryCenterScreen.kt$( op: OpRecord, route: Pair&lt;String, String&gt;, busy: Boolean, onResume: () -&gt; Unit, onRollBack: () -&gt; Unit, onDismissRequest: () -&gt; Unit )</ID>
+    <ID>LongParameterList:TextEditorContent.kt$( layout: () -&gt; TextLayoutResult?, scroll: ScrollState, matches: List&lt;Int&gt;, queryLength: Int, current: Int, matchColor: Color, currentColor: Color, )</ID>
+    <ID>LongParameterList:TextEditorContent.kt$( lineCount: Int, getLineTop: (Int) -&gt; Float, getLineBottom: (Int) -&gt; Float, getLineStart: (Int) -&gt; Int, text: String, scrollPx: Int, viewportPx: Int )</ID>
+    <ID>LongParameterList:TextEditorState.kt$TextEditorState$( readOnly: Boolean, private val drafts: DraftStore, fontsDir: File, private val io: CoroutineDispatcher = AppDispatchers.io, nowNs: () -&gt; Long = System::nanoTime, private val readFileBytes: (String) -&gt; ByteArray = { File(it).readBytes() }, private val atomicWrite: (Path, ByteArray) -&gt; Unit = { target, bytes -&gt; AtomicIO.atomicWrite(target) { it.write(bytes) } }, private val delayFn: suspend (Long) -&gt; Unit = { delay(it) }, )</ID>
+    <ID>LongParameterList:ZipItemTransfer.kt$ZipItemTransfer$( model: ZipModel?, currentArchive: File, sourceArchive: String?, paths: List&lt;String&gt;, into: String, move: Boolean, )</ID>
+    <ID>LoopWithTooManyJumpStatements:AppSettings.kt$SettingsDiskEditQueue$while</ID>
+    <ID>LoopWithTooManyJumpStatements:BrowserListing.kt$BrowserListing$for</ID>
+    <ID>LoopWithTooManyJumpStatements:OfmApp.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:StorageRepository.kt$StorageRepository$for</ID>
+    <ID>MagicNumber:ArchiveCoordinator.kt$ArchiveCoordinator$100_000</ID>
+    <ID>MagicNumber:ArchiveCoordinator.kt$ArchiveCoordinator$8</ID>
+    <ID>MagicNumber:BrowserScreen.kt$24</ID>
+    <ID>MagicNumber:BrowserScreenParts.kt$120</ID>
+    <ID>MagicNumber:BrowserScreenParts.kt$18</ID>
+    <ID>MagicNumber:BrowserSearch.kt$BrowserSearch$250</ID>
+    <ID>MagicNumber:EditorFontManager.kt$EditorFontManager$1024</ID>
+    <ID>MagicNumber:EditorFontManager.kt$EditorFontManager$64</ID>
+    <ID>MagicNumber:EditorFontManager.kt$EditorFontManager$80</ID>
+    <ID>MagicNumber:Fetchers.kt$AudioArtFetcher$512</ID>
+    <ID>MagicNumber:FileDetailsDialog.kt$1000</ID>
+    <ID>MagicNumber:FileDetailsDialog.kt$200_000</ID>
+    <ID>MagicNumber:FileDetailsDialog.kt$3600</ID>
+    <ID>MagicNumber:FileDetailsDialog.kt$60</ID>
+    <ID>MagicNumber:FileFeatures.kt$1024</ID>
+    <ID>MagicNumber:FileViews.kt$0.55f</ID>
+    <ID>MagicNumber:FileViews.kt$192</ID>
+    <ID>MagicNumber:FileViews.kt$5</ID>
+    <ID>MagicNumber:HomeScreen.kt$100</ID>
+    <ID>MagicNumber:HomeScreen.kt$84</ID>
+    <ID>MagicNumber:ImageViewerScreen.kt$6f</ID>
+    <ID>MagicNumber:ImportantEventQueue.kt$ImportantEventQueue$3</ID>
+    <ID>MagicNumber:IncomingFiles.kt$IncomingFiles$1000</ID>
+    <ID>MagicNumber:IncomingFiles.kt$IncomingFiles$1024</ID>
+    <ID>MagicNumber:IncomingFiles.kt$IncomingFiles$120</ID>
+    <ID>MagicNumber:IncomingFiles.kt$IncomingFiles$200</ID>
+    <ID>MagicNumber:IncomingFiles.kt$IncomingFiles$24L</ID>
+    <ID>MagicNumber:IncomingFiles.kt$IncomingFiles$60</ID>
+    <ID>MagicNumber:IncomingFiles.kt$IncomingFiles$64</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF1B6B3A</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF1F5F8B</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF2D5493</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF3F6B21</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF467021</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF5A615B</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF5F665F</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF7A3F94</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF7A6215</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF86A8D8</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF86B7D8</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF86D8A0</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF8E4A33</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF8E5426</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFF9CCB7E</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFFA0D886</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFFA33A3A</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFFA7AEA8</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFFB8BFB9</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFFC49BD8</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFFD88686</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFFD89B86</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFFD8A886</ID>
+    <ID>MagicNumber:KindStyle.kt$0xFFD8C486</ID>
+    <ID>MagicNumber:MediaAccess.kt$MediaAccess$33</ID>
+    <ID>MagicNumber:MediaAccess.kt$MediaAccess$34</ID>
+    <ID>MagicNumber:MediaLibrary.kt$MediaLibrary.&lt;no name provided&gt;$300</ID>
+    <ID>MagicNumber:MediaLibrary.kt$MediaPermissions$33</ID>
+    <ID>MagicNumber:MediaLibrary.kt$MediaPermissions$34</ID>
+    <ID>MagicNumber:MediaScreen.kt$24</ID>
+    <ID>MagicNumber:MusicPlaybackService.kt$MusicPlaybackService$500</ID>
+    <ID>MagicNumber:MusicPlaybackService.kt$MusicPlaybackService$700</ID>
+    <ID>MagicNumber:OfmApp.kt$160</ID>
+    <ID>MagicNumber:PlayerScreen.kt$0.82f</ID>
+    <ID>MagicNumber:PlayerScreen.kt$1000</ID>
+    <ID>MagicNumber:PlayerScreen.kt$60</ID>
+    <ID>MagicNumber:PlaylistLoader.kt$PlaylistLoader$1000</ID>
+    <ID>MagicNumber:PlaylistLoader.kt$PlaylistLoader$25</ID>
+    <ID>MagicNumber:PlaylistLoader.kt$PlaylistLoader$3</ID>
+    <ID>MagicNumber:PlaylistLoader.kt$PlaylistLoader$512_000</ID>
+    <ID>MagicNumber:PlaylistLoader.kt$PlaylistLoader$60_000</ID>
+    <ID>MagicNumber:RenameCoordinator.kt$RenameCoordinator$8</ID>
+    <ID>MagicNumber:RouteCodec.kt$RouteCodec.FieldReader$100_000</ID>
+    <ID>MagicNumber:StorageRepository.kt$StorageRepository$256</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0.114f</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0.25f</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0.299f</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0.587f</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFF00E476</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFF0D1B2A</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFF111111</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFF14261A</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFF1E1E1E</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFF2B2118</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFF3B2F1E</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFF7FDBFF</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFFD4D4D4</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFFE8EAED</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFFF5ECD9</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFFFFC857</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$300</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$400</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$500</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$700</ID>
+    <ID>MagicNumber:TextEditorPanels.kt$EditorStyle$16</ID>
+    <ID>MagicNumber:TextEditorScreen.kt$1.5f</ID>
+    <ID>MagicNumber:TextEditorScreen.kt$500</ID>
+    <ID>MagicNumber:TextEditorState.kt$EditorSearchMath$3</ID>
+    <ID>MatchingDeclarationName:ActionBar.kt$ActionBarItem</ID>
+    <ID>MatchingDeclarationName:BrowserScreenParts.kt$Crumb</ID>
+    <ID>MatchingDeclarationName:FileFeatures.kt$FileProperties</ID>
+    <ID>MatchingDeclarationName:FileViews.kt$ThumbModel</ID>
+    <ID>MatchingDeclarationName:Intents.kt$PlatformMessages</ID>
+    <ID>MatchingDeclarationName:Navigation.kt$NavViewModel : AndroidViewModel</ID>
+    <ID>MatchingDeclarationName:OfmTopBar.kt$TopBarAction</ID>
+    <ID>MatchingDeclarationName:TextEditorPanels.kt$EditorStyle</ID>
+    <ID>MaxLineLength:ActionBar.kt$ActionBarItem</ID>
+    <ID>MaxLineLength:ActionBar.kt$Row</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$val pinned: org.openfilemanager.app.data.PinnedFolders by lazy { org.openfilemanager.app.data.PinnedFolders(appContext) }</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$val readerStore: org.openfilemanager.reader.ReaderStore by lazy { org.openfilemanager.reader.ReaderStore(appContext) }</ID>
+    <ID>MaxLineLength:AppDrawer.kt$DrawerItem(Icons.Outlined.PhotoLibrary, stringResource(R.string.ui_library), route is Route.Media, onLibrary)</ID>
+    <ID>MaxLineLength:AppDrawer.kt$DrawerItem(Icons.Outlined.Settings, stringResource(R.string.ui_settings), route is Route.Settings, onSettings)</ID>
+    <ID>MaxLineLength:AppDrawer.kt$HorizontalDivider(Modifier.padding(vertical = 8.dp, horizontal = Dim.Gutter), color = MaterialTheme.colorScheme.outlineVariant)</ID>
+    <ID>MaxLineLength:AppDrawer.kt$IconButton({ onUnpin(dir.path) }) { Icon(Icons.Outlined.PushPin, stringResource(R.string.drawer_unpin), tint = MaterialTheme.colorScheme.primary) }</ID>
+    <ID>MaxLineLength:AppDrawer.kt$Row</ID>
+    <ID>MaxLineLength:AppDrawer.kt$label = { Text(BidiText.wrap(dir.name.ifEmpty { dir.path }), maxLines = 1, overflow = TextOverflow.Ellipsis) }</ID>
+    <ID>MaxLineLength:AppDrawer.kt$private</ID>
+    <ID>MaxLineLength:AppLog.kt$AppLog$out</ID>
+    <ID>MaxLineLength:ArchitectureTest.kt$ArchitectureTest$private val androidRef = Regex("""(?m)^\s*import\s+(android|androidx|com\.android)\.|(?&lt;![\w.])(android|androidx|com\.android)\.""")</ID>
+    <ID>MaxLineLength:ArchiveBrowserController.kt$ArchiveBrowserController$AppLog.i("archive", "لم تُرصد نتيجة الاستخراج $opId (مهلة/موت الخدمة)؛ خطوة حذف العناصر من الأرشيف تُترك للمستخدم")</ID>
+    <ID>MaxLineLength:ArchiveBrowserController.kt$ArchiveBrowserController$FileOperationService.enqueue(appContext, OpRequest.Extract(archive.toPath(), dest.toPath(), Charsets.UTF_8.name(), selected))</ID>
+    <ID>MaxLineLength:ArchiveBrowserController.kt$ArchiveBrowserController$OpRequest.Extract(archive.toPath(), dest.toPath(), Charsets.UTF_8.name(), clip.paths.toList(), opId, placeDirectly = true)</ID>
+    <ID>MaxLineLength:ArchiveBrowserController.kt$ArchiveBrowserController$ZipItemTransfer.PasteDecision.FromOtherArchive -&gt; { host.sayErr(host.str(R.string.ui_err_other_archive)); return }</ID>
+    <ID>MaxLineLength:ArchiveBrowserController.kt$ArchiveBrowserController$ZipItemTransfer.PasteDecision.NoEditableModel -&gt; { host.sayErr(host.str(R.string.ui_err_readonly_archive)); return }</ID>
+    <ID>MaxLineLength:ArchiveCoordinator.kt$ArchiveCoordinator$if (stemBudget &lt;= 0) throw java.io.IOException("archive name is too long to make a conflict-safe alternative")</ID>
+    <ID>MaxLineLength:ArchiveCoordinator.kt$ArchiveCoordinator$java.io.File(targetDir.toString())</ID>
+    <ID>MaxLineLength:ArchiveService.kt$ArchiveService$ExtractOutcome.Failed(context.getString(R.string.archive_missing_parts, split.missing.joinToString(context.getString(R.string.list_separator))))</ID>
+    <ID>MaxLineLength:ArchiveService.kt$ArchiveService$extractResolved(archive, destinationDir, charset, limits, filter, onProgress, checkCancelled, fallback.fileName.toString())</ID>
+    <ID>MaxLineLength:ArchiveService.kt$ArchiveService$extractResolved(archive, destinationDir, charset, limits, filter, onProgress, checkCancelled, finalNameOverride = null)</ID>
+    <ID>MaxLineLength:ArchiveService.kt$ArchiveService$val unique = org.openfilemanager.core.NameRules.uniqueName(finalName) { c -&gt; Files.exists(destinationDir.resolve(c)) }</ID>
+    <ID>MaxLineLength:BrowserClipboardOps.kt$BrowserClipboardOps$if (NameRules.problem(name, strictFat = false) != null) { sayErr(str(R.string.ui_err_bad_name)); return }</ID>
+    <ID>MaxLineLength:BrowserListing.kt$BrowserListing$ListOutcome.Ok(sortedFileItems(children.values.toList(), sort, settings.foldersFirst), listing.truncated)</ID>
+    <ID>MaxLineLength:BrowserListing.kt$BrowserListing$children["f:$name"] = FileItem("f:$name", seg, false, e.size, modified, FileKinds.of(seg), null, name)</ID>
+    <ID>MaxLineLength:BrowserListing.kt$BrowserListing$val r = storage.list(BrowserLocation(loc.dir.toPath()), org.openfilemanager.app.platform.StorageRepository.MAX_LISTED_ENTRIES)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$ActionBarItem(Icons.AutoMirrored.Outlined.DriveFileMove, stringResource(R.string.ui_move)) { vm.copySelection(true) }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$ActionBarItem(Icons.Outlined.ContentCopy, stringResource(R.string.ui_copy)) { vm.copySelection(false) }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$ActionBarItem(Icons.Outlined.Delete, stringResource(R.string.ui_delete), destructive = true) { vm.openDialog(BrowserDialog.ConfirmDelete) }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$ActionBarItem(Icons.Outlined.MoreVert, stringResource(R.string.ui_more)) { vm.openDialog(BrowserDialog.SelectionMore) }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$FileGridCell(item, item.id in s.selection, { open(item) }, { vm.longSelect(item.id) }, Modifier.animateItem())</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$GridCells.Adaptive(Dim.GridCell)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$Icon(Icons.Outlined.Save, stringResource(R.string.ui_save), tint = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$IconButton</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$IconButton(LocalOpenDrawer.current) { Icon(Icons.Outlined.Menu, stringResource(R.string.drawer_menu)) }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$IconButton(vm::selectAll) { Icon(Icons.Outlined.SelectAll, stringResource(R.string.ui_select_all)) }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$IconButton({ vm.setQuery("") }) { Icon(Icons.Outlined.Search, stringResource(R.string.ui_search)) }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$Modifier.padding(start = Dim.Gutter * 2 + Dim.Tile)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$Row</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$SheetAction(Icons.AutoMirrored.Outlined.InsertDriveFile, stringResource(R.string.ui_as_other)) { openAs(item.item, OpenAsKind.OTHER); vm.closeDialog() }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$SheetAction(Icons.AutoMirrored.Outlined.NoteAdd, stringResource(R.string.ui_new_file)) { vm.openDialog(BrowserDialog.Name(R.string.ui_new_file)) }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$SheetAction(Icons.AutoMirrored.Outlined.TextSnippet, stringResource(R.string.ui_as_text)) { openAs(item.item, OpenAsKind.TEXT); vm.closeDialog() }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$SheetAction(Icons.Outlined.AudioFile, stringResource(R.string.ui_as_audio)) { openAs(item.item, OpenAsKind.AUDIO); vm.closeDialog() }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$SheetAction(Icons.Outlined.CreateNewFolder, stringResource(R.string.ui_new_folder)) { vm.openDialog(BrowserDialog.Name(R.string.ui_new_folder)) }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$SheetAction(Icons.Outlined.Image, stringResource(R.string.ui_as_image)) { openAs(item.item, OpenAsKind.IMAGE); vm.closeDialog() }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$SheetAction(Icons.Outlined.VideoFile, stringResource(R.string.ui_as_video)) { openAs(item.item, OpenAsKind.VIDEO); vm.closeDialog() }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$add</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$add(SheetAction(Icons.AutoMirrored.Outlined.InsertDriveFile, stringResource(R.string.ui_open_as)) { vm.openDialog(BrowserDialog.OpenAs(single)) })</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$add(SheetAction(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.ui_open_with)) { openWithSystem(ctx, singlePath) })</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$add(SheetAction(Icons.Outlined.DriveFileRenameOutline, stringResource(R.string.ui_bulk_rename)) { vm.openDialog(BrowserDialog.BulkRename) })</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$add(SheetAction(Icons.Outlined.Edit, stringResource(R.string.ui_rename)) { vm.openDialog(BrowserDialog.Name(R.string.ui_rename, single.name, single)) })</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$add(SheetAction(Icons.Outlined.Info, stringResource(R.string.ui_details)) { vm.openDialog(BrowserDialog.Details(detailPaths)) })</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$add(SheetAction(Icons.Outlined.Share, stringResource(R.string.ui_share)) { shareFiles(ctx, sharePaths) })</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$androidx.compose.runtime.derivedStateOf { if (useGrid) gridState.firstVisibleItemIndex &gt; 24 else listState.firstVisibleItemIndex &gt; 24 }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$color = MaterialTheme.colorScheme.error</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$color = MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$confirm = DialogAction(stringResource(R.string.ui_delete), { vm.closeDialog(); vm.deleteSelection() }, destructive = true)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$confirm = DialogAction(stringResource(R.string.ui_discard), { vm.closeDialog(); vm.discardArchiveChanges() }, destructive = true)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$dismiss = DialogAction(stringResource(R.string.ui_dont_save), { vm.discardArchiveChanges() }, destructive = true)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$else</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$if</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$if (archiveFile != null) add(SheetAction(Icons.Outlined.Archive, stringResource(R.string.ui_extract_selected)) { vm.extractHere(archiveFile, vm.selectedArchiveEntries()) })</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$if (archiveFile == null &amp;&amp; !onlyArchives) add(SheetAction(Icons.Outlined.FolderZip, stringResource(R.string.ui_compress)) { vm.openDialog(BrowserDialog.Name(R.string.ui_compress, vm.defaultArchiveName(), compress = true)) })</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$if (s.searchBusy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter), trackColor = MaterialTheme.colorScheme.surfaceContainerHigh)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$if (single.kind == FileKind.ARCHIVE) add(SheetAction(Icons.Outlined.Archive, stringResource(R.string.ui_extract_here)) { vm.extractHere(File(singlePath), null); vm.clearSelection() })</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$is BrowserDialog.BulkRename -&gt; if (s.selection.size &gt; 1) BulkRenameDialog(vm, { spec -&gt; vm.closeDialog(); vm.bulkRename(spec) }) { vm.closeDialog() }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$navigationIcon = { IconButton(vm::clearSelection) { Icon(Icons.Outlined.Close, stringResource(R.string.ui_cancel)) } }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$navigationIcon = { IconButton({ vm.setQuery(null) }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) } }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$onClick = { uiScope.launch { if (s.grid) gridState.animateScrollToItem(0) else listState.animateScrollToItem(0) } }</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$s.archiveDirty</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$s.clipboard != null &amp;&amp; (loc is Location.Dir || (loc is Location.Archive &amp;&amp; s.archiveEditable))</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$stringResource(R.string.ui_search_errors, s.searchErrors)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$stringResource(if (s.query.isNullOrBlank()) R.string.ui_empty_folder else R.string.ui_no_results)</ID>
+    <ID>MaxLineLength:BrowserScreen.kt$text = { Text(stringResource(if (archiveFile != null) R.string.ui_delete_body_archive else R.string.ui_delete_body)) }</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$Button({ spec?.let(onConfirm) }, enabled = current?.canApply == true) { Text(stringResource(R.string.ui_bulk_apply)) }</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$LazyRow</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$R.string.file_ops_progress_line</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$color = if (current.blockingCount &gt; 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$confirmButton = { TextButton({ onConfirm(name.trim()) }, enabled = valid) { Text(stringResource(R.string.ui_ok)) } }</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$if (i &gt; 0) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(18.dp))</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.labelSmall, color = if (row.blocking) scheme.error else scheme.outline)</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$modifier = Modifier.heightIn(min = 48.dp).clickable(enabled = !last, onClick = c.onClick).padding(horizontal = 8.dp, vertical = 10.dp)</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$mutableStateOf(androidx.compose.ui.text.TextRange(0, if (initial.lastIndexOf('.') &gt; 0) initial.lastIndexOf('.') else initial.length))</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$startText</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$stringResource(R.string.ui_bulk_summary, current.changedCount, current.unchangedCount, current.blockingCount)</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$value = withContext(AppDispatchers.compute) { BatchRename.plan(context.inputs, spec, context.existing, context.strictFat) }</ID>
+    <ID>MaxLineLength:BrowserScreenParts.kt$zerosText</ID>
+    <ID>MaxLineLength:BrowserSearch.kt$BrowserSearch$SearchEngine().search(dir.toPath(), SearchEngine.namePredicate(text, hidden), isCancelled = { !isActive }, includeHidden = hidden)</ID>
+    <ID>MaxLineLength:BrowserSearch.kt$BrowserSearch$state.update { recomputeVisible(it.copy(searchHits = null, searchBusy = false, searchTruncated = false, searchErrors = 0)) }</ID>
+    <ID>MaxLineLength:BrowserViewModel.kt$BrowserViewModel$BrowserUiState(Location.Dir(root), showHidden = settings.showHidden, sort = settings.defaultSort, grid = settings.gridView)</ID>
+    <ID>MaxLineLength:BrowserViewModel.kt$BrowserViewModel$_state.update { it.copy(showHidden = settings.showHidden, sort = settings.defaultSort, grid = settings.gridView) }</ID>
+    <ID>MaxLineLength:BrowserViewModel.kt$BrowserViewModel$archiveDirty = cur.location is Location.Archive &amp;&amp; zipSession.load?.model?.dirty == true</ID>
+    <ID>MaxLineLength:BrowserViewModel.kt$BrowserViewModel$archiveEditable = cur.location is Location.Archive &amp;&amp; zipSession.load?.model != null</ID>
+    <ID>MaxLineLength:BrowserViewModel.kt$BrowserViewModel$override fun archiveState()</ID>
+    <ID>MaxLineLength:BrowserViewModel.kt$BrowserViewModel$override fun sayResult(ok: Boolean, resId: Int)</ID>
+    <ID>MaxLineLength:BrowserViewModel.kt$BrowserViewModel$withContext(AppDispatchers.io) { listing.listLocation(snapshot.location, snapshot.showHidden, snapshot.sort) }</ID>
+    <ID>MaxLineLength:BrowserViewModelCharacterizationTest.kt$BrowserViewModelCharacterizationTest$assertFalse(DialogRestorePolicy.canRestore("name", compress = false, renameRequested = true, renameResolved = false))</ID>
+    <ID>MaxLineLength:BrowserViewModelCharacterizationTest.kt$BrowserViewModelCharacterizationTest$assertFalse(DialogRestorePolicy.canRestore("name", compress = true, renameRequested = false, renameResolved = false))</ID>
+    <ID>MaxLineLength:BrowserViewModelCharacterizationTest.kt$BrowserViewModelCharacterizationTest$assertTrue(DialogRestorePolicy.canRestore("name", compress = false, renameRequested = false, renameResolved = false))</ID>
+    <ID>MaxLineLength:BrowserViewModelCharacterizationTest.kt$BrowserViewModelCharacterizationTest$assertTrue(DialogRestorePolicy.canRestore("name", compress = false, renameRequested = true, renameResolved = true))</ID>
+    <ID>MaxLineLength:BrowserViewModelCharacterizationTest.kt$BrowserViewModelCharacterizationTest$assertTrue(DialogRestorePolicy.canRestore("sort", compress = false, renameRequested = false, renameResolved = false))</ID>
+    <ID>MaxLineLength:BulkRenameController.kt$BulkRenameController$AppLog.e("rename", "bulk rename failed in ${PathRedactor.token(dir.path)} (rolledBack=${outcome.rolledBack})", outcome.cause)</ID>
+    <ID>MaxLineLength:BulkRenameController.kt$BulkRenameController$private</ID>
+    <ID>MaxLineLength:BulkRenameController.kt$BulkRenameController$suspend</ID>
+    <ID>MaxLineLength:BulkRenameController.kt$BulkRenameController$val plan = BatchRename.plan(items.map { RenameInput(it.name, it.isDir) }, spec, dir.list()?.toList().orEmpty())</ID>
+    <ID>MaxLineLength:EmptyState.kt$Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)</ID>
+    <ID>MaxLineLength:Fetchers.kt$ApkIconFactory$override fun create(data: ApkIcon, options: Options, imageLoader: ImageLoader): Fetcher</ID>
+    <ID>MaxLineLength:Fetchers.kt$AudioArtFactory$override fun create(data: AudioArt, options: Options, imageLoader: ImageLoader): Fetcher</ID>
+    <ID>MaxLineLength:Fetchers.kt$AudioArtFetcher$DrawableResult(BitmapDrawable(options.context.resources, bmp), isSampled = sample &gt; 1, dataSource = DataSource.DISK)</ID>
+    <ID>MaxLineLength:FileDetailsDialog.kt$DetailRow(stringResource(R.string.ui_detail_total_size), Formatter.formatFileSize(ctx, m.totalBytes))</ID>
+    <ID>MaxLineLength:FileDetailsDialog.kt$m.createdAt?.let { DetailRow(stringResource(R.string.ui_detail_created), dateFmt.format(Date(it))) }</ID>
+    <ID>MaxLineLength:FileViews.kt$.</ID>
+    <ID>MaxLineLength:FileViews.kt$Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))</ID>
+    <ID>MaxLineLength:FileViews.kt$Icon(Icons.Outlined.MoreVert, stringResource(R.string.ui_more), tint = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:FileViews.kt$Text(BidiText.wrap(item.name), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$"${if (space.first &gt; 0) (((space.first - space.second).toFloat() / space.first) * 100).toInt() else 0}%"</ID>
+    <ID>MaxLineLength:HomeScreen.kt$Cat(Icons.Outlined.Download, R.string.ui_downloads) { onOpenFolder(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)) }</ID>
+    <ID>MaxLineLength:HomeScreen.kt$Icon(Icons.Outlined.Storage, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))</ID>
+    <ID>MaxLineLength:HomeScreen.kt$Text("${(usedFraction * 100).toInt()}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$runCatching { StatFs(root.path.toString()).let { it.totalBytes to it.availableBytes } }.getOrDefault(0L to 0L)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$stringResource(R.string.ui_used_free, Formatter.formatShortFileSize(ctx, total - free), Formatter.formatShortFileSize(ctx, free))</ID>
+    <ID>MaxLineLength:HomeScreen.kt$style = MaterialTheme.typography.bodyMedium</ID>
+    <ID>MaxLineLength:HomeScreen.kt$style = MaterialTheme.typography.titleMedium</ID>
+    <ID>MaxLineLength:Hosts.kt$confirm = DialogAction(stringResource(R.string.file_ops_conflict_replace), { answer(ConflictPolicy.REPLACE) }, destructive = true)</ID>
+    <ID>MaxLineLength:Hosts.kt$dismiss = DialogAction(stringResource(R.string.file_ops_conflict_keep_both), { answer(ConflictPolicy.KEEP_BOTH) })</ID>
+    <ID>MaxLineLength:Hosts.kt$stringResource(if (op.kind == OpKind.RENAME) R.string.ui_recovery_complete_rename else R.string.ui_recovery_resume)</ID>
+    <ID>MaxLineLength:Hosts.kt$stringResource(if (op.kind == OpKind.RENAME) R.string.ui_recovery_revert_rename else R.string.ui_recovery_cancel)</ID>
+    <ID>MaxLineLength:ImageViewerScreen.kt$HorizontalPager</ID>
+    <ID>MaxLineLength:ImageViewerScreen.kt$IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back), tint = Color.White) }</ID>
+    <ID>MaxLineLength:ImageViewerScreen.kt$add</ID>
+    <ID>MaxLineLength:ImageViewerScreen.kt$add(SheetAction(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.ui_open_with)) { openWithSystem(ctx, current) })</ID>
+    <ID>MaxLineLength:ImageViewerScreen.kt$val pager = rememberPagerState(initialPage = startIndex.coerceIn(0, (paths.size - 1).coerceAtLeast(0))) { paths.size }</ID>
+    <ID>MaxLineLength:ImportantEventQueue.kt$ImportantEventQueue$"X" -&gt; QueuedEvent(parts[0], UiEvent.OpenExtracted(value(2), parts.getOrNull(3)?.takeIf { it != "-" }?.let { value(3) }))</ID>
+    <ID>MaxLineLength:ImportantEventQueue.kt$ImportantEventQueue$Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)</ID>
+    <ID>MaxLineLength:ImportantEventQueue.kt$ImportantEventQueue$is UiEvent.OpenExtracted -&gt; listOf(queued.id, "X", b64(event.path), event.entry?.let(::b64) ?: "-").joinToString("\t")</ID>
+    <ID>MaxLineLength:ImportantEventQueue.kt$ImportantEventQueue$java.nio.channels.FileChannel.open(parent.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) }</ID>
+    <ID>MaxLineLength:IncomingFiles.kt$IncomingFiles$val dir = File(ctx.cacheDir, "incoming_${UUID.randomUUID()}").also { if (!it.mkdirs()) throw IOException("cache") }</ID>
+    <ID>MaxLineLength:MediaScreen.kt$)</ID>
+    <ID>MaxLineLength:MediaScreen.kt$ActionBarItem(Icons.Outlined.Delete, stringResource(R.string.ui_delete), destructive = true) { vm.confirmDelete() }</ID>
+    <ID>MaxLineLength:MediaScreen.kt$ActionBarItem(Icons.Outlined.Share, stringResource(R.string.ui_share)) { shareFiles(ctx, vm.selectedPaths()) }</ID>
+    <ID>MaxLineLength:MediaScreen.kt$FileOperationService.enqueueOnIo(ctx, OpRequest.Delete(plan.paths.map { File(it).toPath() }))</ID>
+    <ID>MaxLineLength:MediaScreen.kt$FilterChip(selected = s.tab == t, onClick = { vm.setTab(t) }, label = { Text(stringResource(label)) })</ID>
+    <ID>MaxLineLength:MediaScreen.kt$LazyRow</ID>
+    <ID>MaxLineLength:MediaScreen.kt$LibraryTab.AUDIO to R.string.ui_music</ID>
+    <ID>MaxLineLength:MediaScreen.kt$MediaViewModel(ctx.applicationContext as android.app.Application, initialTab, createSavedStateHandle(), mediaLibrary)</ID>
+    <ID>MaxLineLength:MediaScreen.kt$actions = { IconButton({ vm.selectAll() }) { Icon(Icons.Outlined.SelectAll, stringResource(R.string.ui_select_all)) } }</ID>
+    <ID>MaxLineLength:MediaScreen.kt$colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)</ID>
+    <ID>MaxLineLength:MediaScreen.kt$if</ID>
+    <ID>MaxLineLength:MediaScreen.kt$if (m.dataPath != null &amp;&amp; at &gt;= 0) onViewImages(paths, at) else openUriWithSystem(ctx, m.uri, m.mimeType)</ID>
+    <ID>MaxLineLength:MediaScreen.kt$navigationIcon = { IconButton({ vm.clearSelection() }) { Icon(Icons.Outlined.Close, stringResource(R.string.ui_cancel)) } }</ID>
+    <ID>MaxLineLength:MediaScreen.kt$snack.show(ctx.getString(R.string.ui_delete_partial_skipped, plan.skippedCount), SnackKind.ERROR)</ID>
+    <ID>MaxLineLength:MediaViewModel.kt$MediaViewModel$fun selectedPaths(): List&lt;String&gt;</ID>
+    <ID>MaxLineLength:MiniPlayer.kt$Box</ID>
+    <ID>MaxLineLength:MiniPlayer.kt$Icon(if (st.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(R.string.ui_play_pause))</ID>
+    <ID>MaxLineLength:MiniPlayer.kt$Row</ID>
+    <ID>MaxLineLength:MiniPlayer.kt$Text(BidiText.wrap(st.title), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:MiniPlayer.kt$if</ID>
+    <ID>MaxLineLength:MusicPlaybackLauncher.kt$MusicPlaybackLauncher$MusicPlaybackService.playerBusOf(context).reportError(MusicErrorKind.BACKGROUND_EXECUTION, e.javaClass.simpleName)</ID>
+    <ID>MaxLineLength:MusicPlaybackLauncher.kt$MusicPlaybackLauncher$MusicPlaybackService.playerBusOf(context).reportError(MusicErrorKind.QUEUE_REJECTED, "queue capacity ${bigPlaylistQueue.queueCapacity}")</ID>
+    <ID>MaxLineLength:MusicPlaybackService.kt$MusicPlaybackService$repeat = when (repeat) { RepeatMode.OFF -&gt; RepeatMode.ALL; RepeatMode.ALL -&gt; RepeatMode.ONE; RepeatMode.ONE -&gt; RepeatMode.OFF }</ID>
+    <ID>MaxLineLength:MusicPlaybackService.kt$MusicPlaybackService$val title = if (playlist.isEmpty()) getString(R.string.music_channel) else (tags.title ?: titleOf(playlist[index]))</ID>
+    <ID>MaxLineLength:MusicPlaybackService.kt$MusicPlaybackService$val withMeta = items.toMutableList().also { list -&gt; list[i] = list[i].buildUpon().setMediaMetadata(meta).build() }</ID>
+    <ID>MaxLineLength:OfmActivity.kt$OfmActivity$org.openfilemanager.app.platform.AppLog.i("settings", "لم تُفرَّغ كتابات الإعدادات خلال مهلة الإيقاف؛ ستُكتب لاحقاً")</ID>
+    <ID>MaxLineLength:OfmActivity.kt$OfmActivity$runCatching { androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", java.io.File(p)) }.getOrNull()</ID>
+    <ID>MaxLineLength:OfmActivity.kt$OfmActivity$val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)</ID>
+    <ID>MaxLineLength:OfmApp.kt$&lt;no name provided&gt;$override</ID>
+    <ID>MaxLineLength:OfmApp.kt$Route.OperationHistory -&gt; OperationHistoryScreen(store = container.opsCenter.operationHistory, onBack = { nav.route = Route.Settings })</ID>
+    <ID>MaxLineLength:OfmApp.kt$Route.RecoveryCenter -&gt; RecoveryCenterScreen(opsCenter = container.opsCenter, onBack = { nav.route = Route.Settings })</ID>
+    <ID>MaxLineLength:OfmApp.kt$gesturesEnabled = route is Route.Home || route is Route.Files || route is Route.Media || route is Route.Recent || drawerState.isOpen</ID>
+    <ID>MaxLineLength:OfmApp.kt$onEditText = { container.lastOpened.record(File(it).toPath()); nav.route = Route.Editor(it, false, Route.Files) }</ID>
+    <ID>MaxLineLength:OfmApp.kt$onOpenReader = { container.lastOpened.record(File(it).toPath()); nav.route = Route.Reader(it, Route.Files) }</ID>
+    <ID>MaxLineLength:OfmApp.kt$onViewImages = { paths, i -&gt; paths.getOrNull(i)?.let { container.lastOpened.record(File(it).toPath()) }; nav.route = Route.Viewer(paths, i, Route.Files) }</ID>
+    <ID>MaxLineLength:OfmApp.kt$private</ID>
+    <ID>MaxLineLength:OfmApp.kt$route.path</ID>
+    <ID>MaxLineLength:OfmDocumentsProvider.kt$OfmDocumentsProvider$override</ID>
+    <ID>MaxLineLength:OperationHistoryScreen.kt$navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) } }</ID>
+    <ID>MaxLineLength:PermissionGate.kt$Icon(Icons.Outlined.Storage, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))</ID>
+    <ID>MaxLineLength:PermissionGate.kt$Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, "package:${ctx.packageName}".toUri())</ID>
+    <ID>MaxLineLength:PermissionGate.kt$Text(stringResource(R.string.ui_perm_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)</ID>
+    <ID>MaxLineLength:PermissionGate.kt$val obs = LifecycleEventObserver { _, e -&gt; if (e == Lifecycle.Event.ON_RESUME) granted = Environment.isExternalStorageManager() }</ID>
+    <ID>MaxLineLength:OpLifecycleScenariosTest.kt$OpLifecycleScenariosTest$"pruning after full acknowledgment keeps records within the retention window and deletes nothing unacknowledged"</ID>
+    <ID>MaxLineLength:OpLifecycleScenariosTest.kt$OpLifecycleScenariosTest$BrowserUiState(Location.Dir(dirA), items = listOf(FileItem("id", "n", false, 1L, 2L, null, "/q")), loading = true)</ID>
+    <ID>MaxLineLength:OpLifecycleScenariosTest.kt$OpLifecycleScenariosTest$OpRecord("scenB002", org.openfilemanager.core.OpKind.COPY, OpState.RUNNING, emptyList(), "", System.currentTimeMillis())</ID>
+    <ID>MaxLineLength:OpLifecycleScenariosTest.kt$OpLifecycleScenariosTest$assertTrue(hub.board.entries.value.mapNotNull { it.opId }.containsAll(opIds), "all results are pending before acknowledgment")</ID>
+    <ID>MaxLineLength:OpLifecycleScenariosTest.kt$OpLifecycleScenariosTest$val orchestrator = FileOpOrchestrator(scope, root, hub, { ConflictPolicy.REPLACE }, NoopArchive, messages, { _, _ -&gt; true })</ID>
+    <ID>MaxLineLength:PinnedFolders.kt$PinnedFolders$return runCatching { JSONArray(raw).let { a -&gt; (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList())</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.ACCESS_DENIED, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_IO_NO_PERMISSION))</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.DECODE_FAILED, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED))</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.DECODE_FAILED, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_DECODING_FAILED))</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.DECODE_FAILED, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES))</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.DECODE_FAILED, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED))</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.FILE_MISSING, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND))</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.INIT_FAILED, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED))</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.INIT_FAILED, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED))</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.UNSUPPORTED, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED))</ID>
+    <ID>MaxLineLength:PlaybackErrorClassificationTest.kt$PlaybackErrorClassificationTest$assertEquals(MusicErrorKind.UNSUPPORTED, PlaybackErrorClassifier.kindOfError(PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED))</ID>
+    <ID>MaxLineLength:PlaybackNotificationProvider.kt$PlaybackNotificationProvider$context</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$FilledIconButton</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$Icon(Icons.Outlined.SkipPrevious, stringResource(R.string.ui_previous), modifier = Modifier.size(36.dp))</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$Icon(if (s.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(R.string.ui_play_pause), modifier = Modifier.size(40.dp))</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$IconButton</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$InfoOrLyrics(s, lyrics, (if (compact) Modifier.heightIn(min = 72.dp) else Modifier.weight(1f)).fillMaxWidth())</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$Row</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$Text(BidiText.wrap(s.title), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$Text(clock((drag?.times(dur))?.toLong() ?: s.positionMs), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$Text(clock(s.durationMs), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$Text(stringResource(R.string.ui_nothing_playing), color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$drag?.let { MusicPlaybackLauncher.command(ctx, MusicPlaybackService.ACTION_SEEK, MusicPlaybackService.EXTRA_POSITION_MS, (it * dur).toLong()) }</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$else</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$if</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$if (s.repeat == RepeatMode.ONE) Icons.Outlined.RepeatOne else Icons.Outlined.Repeat</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) } }</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$private</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$tint = if (s.repeat == RepeatMode.OFF) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary</ID>
+    <ID>MaxLineLength:PlayerScreen.kt$tint = if (s.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:PlaylistWorkQueueTest.kt$PlaylistWorkQueueTest$assertTrue(queue.submit { running.countDown(); release.await(5, TimeUnit.SECONDS) }, "blocking task accepted")</ID>
+    <ID>MaxLineLength:RecentScreen.kt$EmptyState(Icons.Outlined.History, stringResource(R.string.recent_empty), Modifier.align(Alignment.Center))</ID>
+    <ID>MaxLineLength:RecentScreen.kt$navigationIcon = { IconButton(LocalOpenDrawer.current) { Icon(Icons.Outlined.Menu, stringResource(R.string.drawer_menu)) } }</ID>
+    <ID>MaxLineLength:RecoveryCenterScreen.kt$navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) } }</ID>
+    <ID>MaxLineLength:Route.kt$Route$Editor : Route</ID>
+    <ID>MaxLineLength:RouteCodec.kt$RouteCodec$is Route.ImageEditor -&gt; { field("imageeditor"); field(r.path); field(r.resume.toString()); field(r.session.toString()); field(encode(r.returnTo)) }</ID>
+    <ID>MaxLineLength:RouteCodec.kt$is Route.Editor -&gt; if (exists(path)) copy(returnTo = returnTo.restorable(exists, hasDraft)) else returnTo.restorable(exists, hasDraft)</ID>
+    <ID>MaxLineLength:RouteCodec.kt$is Route.Reader -&gt; if (exists(path)) copy(returnTo = returnTo.restorable(exists, hasDraft)) else returnTo.restorable(exists, hasDraft)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$color = MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:StorageRepository.kt$StorageRepository$StorageRoot(Environment.getExternalStorageDirectory().toPath(), context.getString(R.string.storage_internal), false)</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$.</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$EditorStyle$var font by mutableStateOf(prefs.getString("font", null) ?: if (prefs.getBoolean("mono", false)) "mono" else "default")</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$EditorStyle$var size by mutableIntStateOf(prefs.getInt("size", 16).coerceIn(org.openfilemanager.reader.ReaderPrefs.MIN_TEXT_EDITOR_FONT, org.openfilemanager.reader.ReaderPrefs.MAX_TEXT_EDITOR_FONT))</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$FilterChip(selected = style.font == key, onClick = { style.font = key }, label = { Text(stringResource(label)) })</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$FilterChip(selected = style.weight == i, onClick = { style.weight = i }, label = { Text(stringResource(label)) })</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$Icon(Icons.Filled.Check, null, tint = if (luminance &gt; 0.55f) Color.Black else Color.White, modifier = Modifier.size(18.dp))</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$IconButton</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$ModalBottomSheet</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = Dim.Gutter + 8.dp)</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$Text("${style.size}", Modifier.width(32.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$Text(stringResource(R.string.ui_font_size), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$color = if (note == FontNote.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$label = { Text(name.substringBeforeLast('.'), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp)) }</ID>
+    <ID>MaxLineLength:TextEditorPanels.kt$val labels = listOf(R.string.ui_weight_light, R.string.ui_weight_normal, R.string.ui_weight_medium, R.string.ui_weight_bold)</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$.</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$IconButton({ editor.step(-1) }, enabled = matches.isNotEmpty()) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.ui_prev_match)) }</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$IconButton({ editor.step(1) }, enabled = matches.isNotEmpty()) { Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.ui_next_match)) }</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$IconButton({ showStyle = true }) { Icon(Icons.Outlined.FormatSize, stringResource(R.string.ui_editor_style)) }</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$cursorBrush = SolidColor(if (TEXT_PRESETS[style.fg] == null) MaterialTheme.colorScheme.primary else fgColor)</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$if (query.isEmpty()) "" else if (matches.isEmpty()) "0" else "\u2066${cur + 1}/${matches.size}\u2069"</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$if (r.restoredDraft) snack.show(ctx.getString(R.string.ui_draft_restored), org.openfilemanager.ui.components.SnackKind.INFO)</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$numbers.text</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$snack.show(ctx.getString(msg), if (outcome == SaveOutcome.Saved) org.openfilemanager.ui.components.SnackKind.SUCCESS else org.openfilemanager.ui.components.SnackKind.ERROR)</ID>
+    <ID>MaxLineLength:TextEditorScreen.kt$val userEdits = remember { MutableSharedFlow&lt;Unit&gt;(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST) }</ID>
+    <ID>MaxLineLength:TextEditorState.kt$TextEditorState$Loaded(decoded.text, MessageDigest.getInstance("SHA-256").digest(bytes), null, decoded.charset, decoded.bom)</ID>
+    <ID>MaxLineLength:TextEditorState.kt$TextEditorState$updateUi { it.copy(matches = found, cur = EditorSearchMath.coerce(current, found), searchNav = queryNow.isNotEmpty()) }</ID>
+    <ID>MaxLineLength:UiModels.kt$BulkRenameContext</ID>
+    <ID>MaxLineLength:UiModels.kt$UiEvent$Message : UiEvent</ID>
+    <ID>NestedBlockDepth:ArchiveCoordinator.kt$ArchiveCoordinator$suspend fun runExtract(request: OpRequest.Extract, configuredPolicy: ConflictPolicy): String</ID>
+    <ID>NestedBlockDepth:BrowserListing.kt$BrowserListing$suspend fun listLocation(loc: Location, hidden: Boolean, sort: FolderSort): ListOutcome</ID>
+    <ID>NestedBlockDepth:ImportantEventQueue.kt$ImportantEventQueue$private fun reloadWindowLocked()</ID>
+    <ID>NestedBlockDepth:ImportantEventQueue.kt$ImportantEventQueue$private fun rewriteWithout(target: File, id: String): Boolean</ID>
+    <ID>NestedBlockDepth:IncomingFiles.kt$IncomingFiles$fun stage(ctx: Context, uris: List&lt;Uri&gt;): List&lt;File&gt;</ID>
+    <ID>NestedBlockDepth:OfmDocumentsProvider.kt$OfmDocumentsProvider$private fun deleteTreeNoFollow(root: java.nio.file.Path): Boolean</ID>
+    <ID>NestedBlockDepth:PlaylistLoader.kt$PlaylistLoader$private fun parseLrc(raw: String): List&lt;LyricLine&gt;?</ID>
+    <ID>NestedBlockDepth:StorageRepository.kt$StorageRepository$private fun listingOf(dir: Path, cap: Int): ListingResult</ID>
+    <ID>NewLineAtEndOfFile:PlayerBus.kt$org.openfilemanager.app.media.PlayerBus.kt</ID>
+    <ID>ReturnCount:AppSettings.kt$AppSettings$suspend fun ensureLoaded()</ID>
+    <ID>ReturnCount:AppSettings.kt$SettingsDiskEditQueue$private fun sameKey(a: DiskEdit, b: DiskEdit): Boolean</ID>
+    <ID>ReturnCount:ArchiveCoordinator.kt$ArchiveCoordinator$suspend fun runExtract(request: OpRequest.Extract, configuredPolicy: ConflictPolicy): String</ID>
+    <ID>ReturnCount:BrowserClipboardOps.kt$BrowserClipboardOps$fun compressSelection(name: String)</ID>
+    <ID>ReturnCount:BrowserClipboardOps.kt$BrowserClipboardOps$fun copySelection(move: Boolean)</ID>
+    <ID>ReturnCount:BrowserClipboardOps.kt$BrowserClipboardOps$fun createItem(rawName: String, folder: Boolean)</ID>
+    <ID>ReturnCount:BrowserClipboardOps.kt$BrowserClipboardOps$fun rename(item: FileItem, newName: String)</ID>
+    <ID>ReturnCount:BrowserDialogState.kt$BrowserDialogState$fun restoreDialog(): BrowserDialog?</ID>
+    <ID>ReturnCount:BrowserListLogic.kt$internal fun naturalCompare(a: String, b: String): Int</ID>
+    <ID>ReturnCount:BrowserScreen.kt$ScrollRestorePolicy$fun shouldRestore(locationKey: String, loading: Boolean, itemCount: Int): Boolean</ID>
+    <ID>ReturnCount:BrowserViewModel.kt$BrowserViewModel$fun navigateUp(): Boolean</ID>
+    <ID>ReturnCount:BulkRenameController.kt$BulkRenameController$fun bulkRename(items: List&lt;FileItem&gt;, spec: BatchRenameSpec, location: Location, zipModel: ZipModel?)</ID>
+    <ID>ReturnCount:CoreMessageResolver.kt$CoreMessageResolver$fun resolve(context: Context, raw: String?): String</ID>
+    <ID>ReturnCount:FileDetailsDialog.kt$private fun load(paths: List&lt;String&gt;): DetailsModel</ID>
+    <ID>ReturnCount:FileDetailsDialog.kt$private fun treeSize(f: File, budget: IntArray): Long</ID>
+    <ID>ReturnCount:FileOperationService.kt$FileOperationService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
+    <ID>ReturnCount:FileOperationService.kt$FileOperationService.Companion$fun enqueue(context: Context, request: OpRequest): Boolean</ID>
+    <ID>ReturnCount:FileOperationService.kt$FileOperationService.Companion$internal fun decode(intent: Intent, filesDir: File): OpRequest?</ID>
+    <ID>ReturnCount:ImportantEventQueue.kt$ImportantEventQueue$private fun rewriteWithout(target: File, id: String): Boolean</ID>
+    <ID>ReturnCount:Intents.kt$fun installApk(ctx: Context, path: String): Boolean</ID>
+    <ID>ReturnCount:LastOpenedRegistry.kt$LastOpenedRegistry$private fun readEntriesLocked(): List&lt;Entry&gt;</ID>
+    <ID>ReturnCount:MediaAccess.kt$MediaAccess$fun permissionsToRequest(kind: MediaKind, state: MediaAccessState, sdkInt: Int): List&lt;MediaPermission&gt;</ID>
+    <ID>ReturnCount:MediaAccess.kt$MediaAccess$fun stateFor( kind: MediaKind, sdkInt: Int, fullPermissionGranted: Boolean, visualUserSelectedGranted: Boolean = false, allFilesAccess: Boolean = false ): MediaAccessState</ID>
+    <ID>ReturnCount:MusicPlaybackLauncher.kt$MusicPlaybackLauncher$fun start(context: Context, uris: List&lt;String&gt;, index: Int): Boolean</ID>
+    <ID>ReturnCount:MusicPlaybackService.kt$MusicPlaybackService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
+    <ID>ReturnCount:MusicPlaybackService.kt$MusicPlaybackService.&lt;no name provided&gt;$override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int)</ID>
+    <ID>ReturnCount:OfmDocumentsProvider.kt$OfmDocumentsProvider$private fun deleteTreeNoFollow(root: java.nio.file.Path): Boolean</ID>
+    <ID>ReturnCount:RecoveryCenterModel.kt$RecoveryCenterModel$fun load( activeOpIds: Set&lt;String&gt; = emptySet(), serviceBusy: Boolean = false, resumeDispatched: Set&lt;String&gt; = emptySet() ): Listing</ID>
+    <ID>ReturnCount:RenameCoordinator.kt$RenameCoordinator$private fun runJournaled(steps: List&lt;RenameStep&gt;, opId: String, kindLabel: String): RenameOutcome</ID>
+    <ID>ReturnCount:StorageRepository.kt$StorageRepository$private fun listingOf(dir: Path, cap: Int): ListingResult</ID>
+    <ID>ReturnCount:TextEditorState.kt$TextEditorState$suspend fun save(path: String): SaveOutcome</ID>
+    <ID>ReturnCount:ZipItemTransfer.kt$ZipItemTransfer$fun planPaste( model: ZipModel?, currentArchive: File, sourceArchive: String?, paths: List&lt;String&gt;, into: String, move: Boolean, ): PasteDecision</ID>
+    <ID>SwallowedException:ArchiveService.kt$ArchiveService$e: FileAlreadyExistsException</ID>
+    <ID>SwallowedException:ArchiveService.kt$ArchiveService$e: UnsafeEntryException</ID>
+    <ID>SwallowedException:BrowserViewModel.kt$BrowserViewModel$e: kotlinx.coroutines.CancellationException</ID>
+    <ID>SwallowedException:FileOperationService.kt$FileOperationService.Companion$e: Exception</ID>
+    <ID>SwallowedException:Intents.kt$e: ActivityNotFoundException</ID>
+    <ID>SwallowedException:Intents.kt$e: Exception</ID>
+    <ID>SwallowedException:OfmDocumentsProvider.kt$OfmDocumentsProvider$e: java.io.IOException</ID>
+    <ID>SwallowedException:PermissionGate.kt$e: android.content.ActivityNotFoundException</ID>
+    <ID>SwallowedException:StorageRepository.kt$StorageRepository$e: AccessDeniedException</ID>
+    <ID>SwallowedException:StorageRepository.kt$StorageRepository$e: NoSuchFileException</ID>
+    <ID>SwallowedException:StorageRepository.kt$StorageRepository$e: java.io.IOException</ID>
+    <ID>SwallowedException:StorageRepository.kt$StorageRepository.Companion$e: Exception</ID>
+    <ID>ThrowingExceptionFromFinally:ArchiveCoordinator.kt$ArchiveCoordinator$throw java.io.IOException("target was recreated; backup preserved at $backup")</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:BulkRenameController.kt$BulkRenameController$IllegalStateException()</ID>
+    <ID>ThrowsCount:IncomingFiles.kt$IncomingFiles$fun stage(ctx: Context, uris: List&lt;Uri&gt;): List&lt;File&gt;</ID>
+    <ID>TooGenericExceptionCaught:BrowserListing.kt$BrowserListing$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:FileOperationService.kt$FileOperationService$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:FileOperationService.kt$FileOperationService.Companion$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Hosts.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:IncomingFiles.kt$IncomingFiles$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Intents.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MusicPlaybackLauncher.kt$MusicPlaybackLauncher$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MusicPlaybackService.kt$MusicPlaybackService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:RenameCoordinator.kt$RenameCoordinator$t: Exception</ID>
+    <ID>TooGenericExceptionCaught:StorageRepository.kt$StorageRepository.Companion$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ZipItemTransfer.kt$ZipItemTransfer$t: Throwable</ID>
+    <ID>TooManyFunctions:AppSettings.kt$AppSettings</ID>
+    <ID>TooManyFunctions:ArchiveBrowserController.kt$ArchiveBrowserController</ID>
+    <ID>TooManyFunctions:BrowserClipboardOps.kt$BrowserClipboardOps</ID>
+    <ID>TooManyFunctions:BrowserHost.kt$BrowserHost</ID>
+    <ID>TooManyFunctions:BrowserViewModel.kt$BrowserViewModel : AndroidViewModelHost</ID>
+    <ID>TooManyFunctions:FileOperationService.kt$FileOperationService : Service</ID>
+    <ID>TooManyFunctions:FileOperationService.kt$FileOperationService$&lt;no name provided&gt; : OpMessages</ID>
+    <ID>TooManyFunctions:MediaViewModel.kt$MediaViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:MusicPlaybackService.kt$MusicPlaybackService : MediaSessionService</ID>
+    <ID>TooManyFunctions:OfmDocumentsProvider.kt$OfmDocumentsProvider : DocumentsProvider</ID>
+    <ID>TooManyFunctions:TextEditorState.kt$TextEditorState</ID>
+    <ID>UnusedParameter:HomeScreen.kt$onOpenFile: (File) -&gt; Unit</ID>
+    <ID>UnusedParameter:HomeScreen.kt$onOpenSettings: () -&gt; Unit</ID>
+    <ID>UnusedPrivateProperty:BrowserScreen.kt$val snack = LocalSnack.current</ID>
+    <ID>UnusedPrivateProperty:ImageViewerScreen.kt$val snack = LocalSnack.current</ID>
+    <ID>UnusedPrivateProperty:OperationHistoryScreen.kt$val ctx = LocalContext.current</ID>
+    <ID>UnusedPrivateProperty:RecentScreen.kt$val ctx = LocalContext.current</ID>
+    <ID>UseRequire:OfmDocumentsProvider.kt$OfmDocumentsProvider$throw IllegalArgumentException("Invalid rename")</ID>
+    <ID>UseRequire:OfmDocumentsProvider.kt$OfmDocumentsProvider$throw IllegalArgumentException("Unsupported mode: $mode")</ID>
+    <ID>VariableNaming:BrowserDialogState.kt$BrowserDialogState$private val KEY_DIALOG = "browser_dialog"</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -15,6 +15,7 @@
     <string name="archive_create_failed">تعذر إنشاء الأرشيف</string>
     <string name="archive_extracted_links"> (تُجوهلت %1$d روابط رمزية)</string>
     <string name="archive_missing_parts">أجزاء ناقصة: %1$s</string>
+    <string name="archive_split_invalid">أرشيف مقسّم غير صالح: %1$s</string>
     <string name="archive_unsafe_path">الأرشيف يحوي مساراً غير آمن فتم رفضه كله</string>
     <string name="archive_limits_exceeded">تجاوز الأرشيف حدود الحماية (حجم أو نسبة ضغط أو عدد عناصر)</string>
     <string name="archive_err_too_many_entries">تجاوز الأرشيف حدّ عدد العناصر المسموح فتم رفضه</string>
@@ -34,10 +35,6 @@
     <string name="archive_extract_failed">تعذر استخراج الأرشيف</string>
     <string name="replace_backup_restored">توقف التطبيق أثناء استبدال مجلد، واستُعيدت نسختك السابقة كاملة</string>
     <string name="replace_backup_kept">تعذر حسم استبدال سابق بأمان؛ حُفظت نسخة البيانات القديمة باسم يبدأ بـ ‎.fm-replace-backup-‎ ولم تُحذف</string>
-    <string name="archive_preview_unsafe">الأرشيف يحوي مساراً غير آمن</string>
-    <string name="archive_preview_limits">تجاوز الأرشيف حدود الحماية</string>
-    <string name="archive_preview_failed">تعذر قراءة محتويات الأرشيف</string>
-    <string name="archive_preview_split_too_large">الأرشيف المقسم أكبر من حد المعاينة؛ الاستخراج الكامل متاح</string>
     <string name="file_ops_channel">عمليات الملفات</string>
     <string name="file_ops_channel_desc">تقدم النسخ والنقل والحذف والاستخراج</string>
     <string name="file_ops_progress_line">%1$s: %2$d/%3$d — %4$s</string>
@@ -52,13 +49,25 @@
     <string name="op_target_inside_source">مرفوض: %1$s</string>
     <string name="op_target_inside_source_default">الوجهة داخل المصدر نفسه</string>
     <string name="op_stopped">توقفت العملية: %1$s</string>
-    <string name="op_fatal_stopped">خطأ قاتل (%1$s): أُوقفت الخدمة كلها؛ أعد تشغيل التطبيق وسيُعرض استئناف العملية عند الإقلاع</string>
-    <string name="op_not_started_after_fatal">لم تبدأ العملية؛ أُوقفت الخدمة بعد خطأ قاتل سابق — أعد المحاولة بعد إعادة تشغيل التطبيق</string>
+    <string name="op_fatal_stopped">خطأ قاتل (%1$s): أُوقفت العمليات المعلّمة في الطابور، وسيُعرض استئنافها عند الإقلاع؛ يمكنك الآن بدء عمليات جديدة مباشرة</string>
+    <string name="op_not_started_after_fatal">لم تبدأ العملية؛ توقفت عند خطأ قاتل سابق — أعد المحاولة الآن وستعمل من جديد</string>
     <string name="op_decode_failed">تعذّر بدء العملية — طلب غير صالح</string>
+    <string name="op_duplicate_rejected">هذه العملية موجودة أصلاً في القائمة أو قيد التنفيذ الآن</string>
+    <string name="op_queue_full">قائمة العمليات ممتلئة (%1$d عملية معلّقة)؛ لم تُضف هذه العملية — أعد المحاولة لاحقاً</string>
+    <string name="recovery_failed">فشل استرداد العمليات المعلّقة (%1$s)؛ حُفظت البيانات — أعد تشغيل التطبيق لإعادة المحاولة</string>
     <string name="op_fatal_journal">انقطعت بخطأ قاتل: %1$s</string>
     <string name="music_channel">مشغل الموسيقى</string>
     <string name="music_channel_desc">تحكم التشغيل وتقدمه</string>
-    <string name="music_error_all_failed">لا يمكن تشغيل أي مقطع في القائمة</string>
+    <string name="music_error_invalid_uri">مسار صوت غير صالح — تعذّر بدء التشغيل</string>
+    <string name="music_error_unsupported">صيغة غير مدعومة</string>
+    <string name="music_error_access_denied">لا يمكن قراءة الملف (صلاحيات)</string>
+    <string name="music_error_file_missing">الملف غير موجود</string>
+    <string name="music_error_init">تعذّر تهيئة المشغل</string>
+    <string name="music_error_decode">تعذّر فك ترميز الصوت</string>
+    <string name="music_error_queue_rejected">قائمة التشغيل الكبيرة ممتلئة — لم يُبدأ التشغيل</string>
+    <string name="music_error_background">تعذّر بدء التشغيل في الخلفية (%1$s)</string>
+    <string name="music_error_unexpected">خطأ غير متوقع في التشغيل</string>
+    <string name="music_error_dismiss">تجاهل</string>
     <string name="music_error_skipping">تعذر تشغيل %1$s، انتقل للتالي</string>
     <string name="archive_space_unreadable">تعذر تحديد المساحة المتاحة للاستخراج</string>
     <string name="list_separator">\u060c </string>
@@ -71,14 +80,15 @@
         <item quantity="other">تم استخراج %1$d عنصر إلى %2$s</item>
     </plurals>
     <string name="ui_search_errors">اكتمل البحث مع تعذر الوصول إلى %1$d من المجلدات أو العناصر؛ قد تكون النتائج غير مكتملة</string>
+    <string name="ui_err_permission_denied">لا يمكن قراءة هذا المجلد (صلاحيات مرفوضة)</string>
+    <string name="ui_err_storage_unavailable">وحدة التخزين غير متاحة أو غير متصلة</string>
+    <string name="ui_err_invalid_location">مسار غير صالح</string>
     <string name="ui_err_no_app">لا يوجد تطبيق يستطيع فتح هذا الملف</string>
     <string name="ui_err_open_failed">تعذر فتح الملف في تطبيق آخر</string>
     <string name="ui_err_install_failed">تعذر بدء تثبيت التطبيق</string>
     <string name="ui_perm_limited">متابعة بوصول محدود</string>
     <string name="ui_perm_limited_hint">يمكنك استخدام التطبيق الآن على تخزين التطبيق فقط، ومنح الوصول الشامل لاحقاً من الإعدادات</string>
 
-    <!-- (Refactor) CoreOpCode mappings: كانت نصوصاً عربية مضمّنة في :core،
-         نقلت إلى strings.xml لتُترجم لاحقاً ودون لمس المحرك. -->
     <string name="core_op_cancelled">أُلغيت</string>
     <string name="core_op_failed">فشلت العملية</string>
     <string name="core_archive_created">أُنشئ الأرشيف</string>
@@ -99,6 +109,7 @@
     <string name="core_not_rename_op">ليست عملية تسمية</string>
     <string name="core_op_interrupted">انقطعت بموت العملية</string>
     <string name="core_op_already_finished">العملية منتهية أصلاً فلا تُستأنف</string>
+    <string name="core_op_active">العملية قيد التنفيذ الآن</string>
     <string name="core_op_empty">العملية فارغة: %1$s</string>
     <string name="core_rename_recovered_by_engine">التسمية تُستردّ من محرّكها الخاص</string>
     <string name="core_no_items">لا توجد عناصر للضغط</string>
@@ -117,9 +128,15 @@
     <string name="core_undo_summary">إلغاء التسمية: أعاد %1$d لاسمه الأصلي</string>
     <string name="core_symlink">رابط رمزي</string>
     <string name="core_dest_inside_source">الوجهة داخل المصدر نفسه: %1$s</string>
+    <string name="core_source_not_deleted">تعذر حذف المصدر بعد النسخ</string>
+    <string name="core_duplicate_root_name">اسم مكرر في التحديد: %1$s</string>
     <string name="core_kind_copy">نسخ</string>
     <string name="core_kind_move">نقل</string>
     <string name="core_kind_delete">حذف</string>
     <string name="core_kind_operation">عملية</string>
     <string name="core_op_summary">%1$s: %2$d ناجح، %3$d فاشل، %4$d متخطى</string>
+    <string name="ui_pick_done">تم</string>
+    <string name="ui_event_ack_failed">تعذر حفظ اكتمال الإجراء المهم. ستتم إعادة محاولته بعد إعادة تشغيل التطبيق.</string>
+    <string name="ui_event_queue_failed">تعذر حفظ إجراء مهم. قد تحتاج إلى تنفيذه مرة أخرى.</string>
+    <string name="rd_err_too_large">الملف كبير جداً لفتحه هنا.</string>
 </resources>

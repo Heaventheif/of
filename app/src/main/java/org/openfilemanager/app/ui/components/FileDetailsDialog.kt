@@ -1,10 +1,10 @@
 package org.openfilemanager.app.ui.components
 
+import org.openfilemanager.core.AppDispatchers
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.Formatter
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,19 +23,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.openfilemanager.app.BidiText
-import org.openfilemanager.app.FileEntry
+import org.openfilemanager.app.platform.FileEntry
 import org.openfilemanager.app.R
-import org.openfilemanager.app.properties
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import org.openfilemanager.app.platform.properties
+import org.openfilemanager.ui.BidiText
+import org.openfilemanager.ui.common.LocalSnack
+import org.openfilemanager.ui.components.SnackKind
+import org.openfilemanager.ui.components.show
 
-/** ما يُحسب خارج الخيط الرئيسي لنافذة التفاصيل. */
-private sealed interface DetailsModel {
-    data object Loading : DetailsModel
+private sealed interface DetailsModel {    data object Loading : DetailsModel
     data class Single(
         val name: String,
         val fullPath: String,
@@ -43,42 +45,60 @@ private sealed interface DetailsModel {
         val type: String,
         val isDir: Boolean,
         val sizeBytes: Long,
+        // True only when the whole tree was measured; a partial measurement
+        // is presented as approximate in the UI, never as an exact size.
+        val sizeComplete: Boolean,
         val modified: Long,
         val createdAt: Long?,
         val dims: String?,
         val durationMs: Long?,
         val canRead: Boolean,
         val canWrite: Boolean,
-        /** للمجلد: عدد العناصر المباشرة. */
-        val children: Int?
+        // Exact count, "50,000+" (CONFIRMED extra entries), or "≥ n" when
+        // iteration failed and only a lower bound is known; null when the
+        // directory is inaccessible or the count is unknown.
+        val children: String?
     ) : DetailsModel
-    data class Multi(val count: Int, val totalBytes: Long, val paths: List<String>) : DetailsModel
+    data class Multi(val count: Int, val totalBytes: Long, val sizeComplete: Boolean, val paths: List<String>) : DetailsModel
     data object Missing : DetailsModel
 }
 
-/** حجم المجلد تراكمياً بسقف على عدد العناصر كي لا يطول الحساب على مجلدات ضخمة. */
-private fun treeSize(f: File, budget: IntArray): Long {
-    if (!f.isDirectory) return f.length()
-    var total = 0L
-    val kids = f.listFiles() ?: return 0L
-    for (k in kids) {
-        if (budget[0]-- <= 0) return total
-        total += treeSize(k, budget)
-    }
-    return total
-}
-
-private fun load(paths: List<String>): DetailsModel {
+private fun load(paths: List<String>, ctx: kotlin.coroutines.CoroutineContext): DetailsModel {
     val files = paths.map { File(it) }.filter { it.exists() }
     if (files.isEmpty()) return DetailsModel.Missing
     if (files.size > 1) {
-        val budget = intArrayOf(200_000)
-        return DetailsModel.Multi(files.size, files.sumOf { treeSize(it, budget) }, files.map { it.absolutePath })
+        // Saturating fold (a plain sumOf could overflow past Long.MAX_VALUE).
+        var total = 0L
+        var complete = true
+        for (f in files) {
+            val r = treeSizeResultOf(f, TREE_SIZE_BUDGET, ctx)
+            total = saturatingAdd(total, r.bytes)
+            complete = complete && r.complete
+        }
+        return DetailsModel.Multi(files.size, total, complete, files.map { it.absolutePath })
     }
     val f = files.single()
     val entry = FileEntry(f.name, f.isDirectory, if (f.isDirectory) 0L else f.length(), f.lastModified(), f.toPath())
     val p = entry.properties()
-    val size = if (f.isDirectory) treeSize(f, intArrayOf(200_000)) else f.length()
+    val size: Long
+    val sizeComplete: Boolean
+    if (f.isDirectory) {
+        val r = treeSizeResultOf(f, TREE_SIZE_BUDGET, ctx)
+        size = r.bytes
+        sizeComplete = r.complete
+    } else {
+        size = f.length()
+        sizeComplete = true
+    }
+    val children = if (f.isDirectory) {
+        countChildren(f, ctx)?.let { cc ->
+            when (cc.kind) {
+                ChildCount.Kind.EXACT -> "%,d".format(cc.count)
+                ChildCount.Kind.TRUNCATED -> "%,d+".format(cc.count) // confirmed extra entries
+                ChildCount.Kind.IO_ERROR -> "≥ %,d".format(cc.count) // lower bound only, unknown total
+            }
+        }
+    } else null
     return DetailsModel.Single(
         name = f.name,
         fullPath = f.absolutePath,
@@ -86,20 +106,20 @@ private fun load(paths: List<String>): DetailsModel {
         type = p.type,
         isDir = f.isDirectory,
         sizeBytes = size,
+        sizeComplete = sizeComplete,
         modified = p.modified,
         createdAt = p.createdAt,
         dims = if (p.imageWidth != null && p.imageHeight != null) "${p.imageWidth} × ${p.imageHeight}" else null,
         durationMs = p.durationMs,
         canRead = p.canRead,
         canWrite = p.canWrite,
-        children = if (f.isDirectory) f.list()?.size else null
+        children = children
     )
 }
 
 private fun copyToClipboard(ctx: Context, text: String) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("path", text))
-    Toast.makeText(ctx, ctx.getString(R.string.ui_path_copied), Toast.LENGTH_SHORT).show()
 }
 
 private fun formatDuration(ms: Long): String {
@@ -114,21 +134,28 @@ private fun formatDuration(ms: Long): String {
 private fun DetailRow(label: String, value: String) {
     Column(Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        // القيم قابلة للتحديد والنسخ، والمسارات تُلفّ بعلامات اتجاه كي لا تنقلب الشرطات والنقاط.
         SelectionContainer { Text(BidiText.wrap(value), style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
-/**
- * نافذة «التفاصيل»: لعنصر واحد تعرض الاسم والمسار الكامل والمجلد والنوع والحجم والتواريخ
- * (وأبعاد الصورة / مدة الوسائط / الصلاحيات حيث تنطبق)، ولعدة عناصر العدد والحجم الكلي
- * وقائمة المسارات الكاملة. زر «نسخ المسار» ينسخ المسار (أو كل المسارات سطراً لكل مسار).
- */
 @Composable
 fun FileDetailsDialog(paths: List<String>, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val snack = LocalSnack.current
+    val scope = rememberCoroutineScope()
     val model by produceState<DetailsModel>(DetailsModel.Loading, paths) {
-        value = withContext(Dispatchers.IO) { runCatching { load(paths) }.getOrDefault(DetailsModel.Missing) }
+        // Cancellation-safe: CancellationException is rethrown so the state
+        // production unwinds cleanly; only ordinary file-system errors fall
+        // back to the Missing model, as before.
+        value = withContext(AppDispatchers.io) {
+            try {
+                load(paths, kotlinx.coroutines.currentCoroutineContext())
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DetailsModel.Missing
+            }
+        }
     }
     val dateFmt = DateFormat.getDateTimeInstance()
 
@@ -158,9 +185,12 @@ fun FileDetailsDialog(paths: List<String>, onDismiss: () -> Unit) {
                         DetailRow(stringResource(R.string.ui_detail_type), m.type)
                         DetailRow(
                             stringResource(if (m.isDir) R.string.ui_detail_total_size else R.string.ui_detail_size),
-                            Formatter.formatFileSize(ctx, m.sizeBytes) + " (" + "%,d".format(m.sizeBytes) + " B)"
+                            // Incomplete measurement (budget/I-O): "≥ …" — a partial
+                            // total is never presented as an exact directory size.
+                            (if (!m.sizeComplete) "≥ " else "") +
+                                Formatter.formatFileSize(ctx, m.sizeBytes) + " (" + "%,d".format(m.sizeBytes) + " B)"
                         )
-                        m.children?.let { DetailRow(stringResource(R.string.ui_detail_items), it.toString()) }
+                        m.children?.let { DetailRow(stringResource(R.string.ui_detail_items), it) }
                         m.dims?.let { DetailRow(stringResource(R.string.ui_detail_dims), "\u2066$it\u2069") }
                         m.durationMs?.let { DetailRow(stringResource(R.string.ui_detail_duration), formatDuration(it)) }
                         DetailRow(stringResource(R.string.ui_detail_date), dateFmt.format(Date(m.modified)))
@@ -178,7 +208,10 @@ fun FileDetailsDialog(paths: List<String>, onDismiss: () -> Unit) {
                     }
                     is DetailsModel.Multi -> {
                         DetailRow(stringResource(R.string.ui_detail_items), m.count.toString())
-                        DetailRow(stringResource(R.string.ui_detail_total_size), Formatter.formatFileSize(ctx, m.totalBytes))
+                        DetailRow(
+                            stringResource(R.string.ui_detail_total_size),
+                            (if (!m.sizeComplete) "≥ " else "") + Formatter.formatFileSize(ctx, m.totalBytes)
+                        )
                         DetailRow(stringResource(R.string.ui_detail_full_path), m.paths.joinToString("\n"))
                     }
                 }
@@ -191,7 +224,10 @@ fun FileDetailsDialog(paths: List<String>, onDismiss: () -> Unit) {
                 is DetailsModel.Multi -> m.paths.joinToString("\n")
                 else -> null
             }
-            if (text != null) TextButton({ copyToClipboard(ctx, text) }) { Text(stringResource(R.string.ui_copy_path)) }
+            if (text != null) TextButton({
+                copyToClipboard(ctx, text)
+                scope.launch { snack.show(ctx.getString(R.string.ui_path_copied), SnackKind.SUCCESS) }
+            }) { Text(stringResource(R.string.ui_copy_path)) }
         }
     )
 }

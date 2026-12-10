@@ -2,60 +2,50 @@ package org.openfilemanager.core
 
 import java.security.MessageDigest
 
-/** تعمية المسارات في السجلات المحلية. */
 object PathRedactor {
 
     /**
-     * مكوّن مسار: أي محارف عدا المسافات وعلامات الحدود الصريحة (اقتباسات،
-     * أقواس، فواصل، `=`، ومحارف المسارات نفسها). فئة سالبة تضم تلقائياً العربية
-     * والرموز التعبيرية وامتدادات متعددة النقاط و`+` و`#` (أسماء ملفات مشروعة).
+     * Absolute-path prefixes that mark the start of a real path in a log
+     * message: the platform storage trees plus whatever private roots the
+     * caller passes in (filesDir, cacheDir, ...).
      */
-    private const val COMPONENT = """[^\s"'`()\[\]{}<>,،؛;:!؟?=/\\|*]+"""
+    private val BUILTIN_ROOTS = listOf("/storage/", "/sdcard/", "/data/")
 
-    /**
-     * مسار يونكس: مرساة `/` مع مكوّنين فأكثر، والمسافة بين مكوّني الاسم الواحد
-     * مسموحة (`My Photos`) حتى أول حد صريح .
-     */
-    private val unixPath = Regex("""(?:/$COMPONENT(?: $COMPONENT)*){2,}""")
+    // The lookbehind keeps us out of URLs: "https://x" must not match at
+    // the "s:/" inside it.
+    private val windowsPath = Regex("""(?<![A-Za-z0-9])[A-Za-z]:[\\/](?:[^"'`\\\n\r\t])+""")
 
-    /**
-     * (تحديث) مسار مطلق بمكوّن واحد (`/sdcard`، `/ملف.pdf`) كان ينجو من
-     * التعمية (`{2,}`) فيظهر نصاً صريحاً في السجل — وهو مكشوف كالمسار الطويل.
-     * هنا يُعمّى كذلك؛ البقاء على خطأ إنذار كاذب في الاختبار أفضل من كشف اسم ملف.
-     */
-    private val unixSinglePath = Regex("""/$COMPONENT(?: $COMPONENT)*""")
-
-    /**
-     * مسار ويندوز: حرف قرص + شرطة خلفية/أمامية، ثم run واحد مسطح (بلا تكميم
-     * متشعّب فلا رجوع كارثي في regex) يضم المسافات والشرطات الخلفية حتى أول
-     * حد صريح — المسافة داخل الاسم مسموحة .
-     */
-    private val windowsPath = Regex("""[A-Za-z]:[\\/](?:[^"'`()\[\]{}<>,،؛;:!؟?=/|*\n\r\t])+""")
-
-    /** كاشف التحقق مستقل عن خوارزمية التعمية عمداً. */
-    private val unixPathDetector = Regex("""(?:/\S+){1,}""")
-
-    /** تشغيلة بشرطة خلفية بين نصين بلا مسافة (`Docs\ملف`، `C:\Users\...`). */
-    private val windowsPathDetector = Regex("""\S+\\\S+""")
-    private val tokenFormat = Regex("""#[0-9a-f]{12}""")
-
-    /** رمز مستقر لمسار واحد: أول 12 خانة سادسة عشرية من SHA-256 للنص. */
     fun token(path: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(path.toByteArray(Charsets.UTF_8))
         return "#" + digest.take(6).joinToString("") { "%02x".format(it) }
     }
 
-    /** يستبدل كل مسار في الرسالة برمزه، ويترك ما سواه كما هو. ويندوز أولاً حتى لا يقطعها المسار اليونكس . */
-    fun redact(message: String): String {
-        val one = windowsPath.replace(message) { it.value.let(::token) }
-        val two = unixPath.replace(one) { it.value.let(::token) }
-        return unixSinglePath.replace(two) { it.value.let(::token) }
+    /**
+     * Redacts Windows drive paths and whole absolute paths that begin with a
+     * known root. An absolute path runs from its root up to the end of the
+     * line or the next quote character, tolerating spaces inside names.
+     * Relative fragments such as `and/or` and URLs are left alone: they do
+     * not start with a root prefix.
+     *
+     * @param roots extra absolute directory paths (app-private dirs, external
+     * storage roots) that should be treated as path starts.
+     */
+    fun redact(message: String, roots: List<String> = emptyList()): String {
+        val one = windowsPath.replace(message) { token(it.value) }
+        val prefixes = (BUILTIN_ROOTS + roots)
+            .map { it.trimEnd('/') + "/" }
+            .filter { it != "/" }
+            .distinct()
+        var out = one
+        for (prefix in prefixes) {
+            // The lookbehind keeps us from starting inside a URL
+            // (https://...) or inside a word; the body runs to end of line or
+            // the next quote, whichever comes first.
+            val pattern = Regex(
+                "(?<![A-Za-z0-9:])" + Regex.escape(prefix) + """[^\n"']*"""
+            )
+            out = pattern.replace(out) { token(it.value) }
+        }
+        return out
     }
-
-    /** للتحقق في الاختبارات: هل النص لا يحوي مساراً صريحاً بعد التعمية؟ (كاشف أوسع من التعمية نفسها — انظر KDoc). */
-    fun containsNoRawPath(redacted: String): Boolean =
-        !unixPathDetector.containsMatchIn(redacted) && !windowsPathDetector.containsMatchIn(redacted)
-
-    /** هل الرمز بالشكل المتوقع؟ (استخدام داخلي واختباري) */
-    fun isToken(value: String): Boolean = tokenFormat.matches(value)
 }

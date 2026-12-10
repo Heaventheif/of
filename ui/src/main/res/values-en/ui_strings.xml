@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_ascending">Ascending</string>
+    <string name="ui_cancel">Cancel</string>
+    <string name="ui_descending">Descending</string>
+    <string name="ui_ok">OK</string>
+    <string name="ui_sort_by">Sort by</string>
+    <string name="ui_sort_modified">Modified</string>
+    <string name="ui_sort_name">Name</string>
+    <string name="ui_sort_size">Size</string>
+    <string name="ui_sort_type">Type</string>
+    <string name="ui_back">Back</string>
+    <string name="ui_delete">Delete</string>
+    <string name="ui_more">More</string>
+    <string name="ui_next_match">Next match</string>
+    <string name="ui_open_with">Open with</string>
+    <string name="ui_prev_match">Previous match</string>
+    <string name="ui_save">Save</string>
+    <string name="ui_search">Search</string>
+    <string name="ui_search_in_file">Search in file</string>
+    <string name="ui_undo">Undo</string>
+</resources>

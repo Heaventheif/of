@@ -1,9 +1,5 @@
 package org.openfilemanager.core
 
-/**
- * تصنيف الملف بالامتداد — مصدر وحيد لجداول الأنواع في الوحدتين.
- * المجلدات مسؤولية المستدعي: هذا التصنيف للأسماء فقط.
- */
 enum class FileKind {
     IMAGE, VIDEO, AUDIO, ARCHIVE, PDF,
     DOCUMENT, SPREADSHEET, PRESENTATION, CODE, TEXT, OTHER
@@ -26,7 +22,6 @@ object FileKinds {
         register(FileKind.TEXT, "txt", "md", "log", "yml", "yaml", "ini", "conf", "properties", "sh")
     }
 
-    /** امتدادات لا يدعمها المستخرج فعلياً (rar/7z) فلا يُعرض لها أمر «استخراج». */
     private val UNEXTRACTABLE_EXTENSIONS = setOf("rar", "7z")
 
     fun of(name: String): FileKind =
@@ -38,10 +33,9 @@ object FileKinds {
 
     fun isArchive(name: String): Boolean = of(name) == FileKind.ARCHIVE
 
-    /** أرشيف يظهر خيار استخراجه: أرشيف فعلاً وقابل للفك بمحرك الاستخراج الحالي. */
     fun isExtractableArchive(name: String): Boolean =
         isArchive(name) && extensionOf(name) !in UNEXTRACTABLE_EXTENSIONS
 
     private fun extensionOf(name: String): String =
-        name.substringAfterLast('.', "").lowercase()
+        name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
 }

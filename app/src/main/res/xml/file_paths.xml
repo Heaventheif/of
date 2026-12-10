@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- (F-19) نطاقات FileProvider أضيق ما تسمح الحاجة: المزود غير مُصدَّر
-     (exported=false) ومنح الـURI صريح، لكن إتاحة الجذور تُضيّق أثر أي خطأ
-     مستقبلي في مشاركة URI. كل مسار مشارَك فعلياً مُوثق هنا بسبيبه. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- مشاركة/فتح أي ملف اختاره المستخدم على التخزين الخارجي: جوهر مدير الملفات
-         (مشاركة وفتح بواسطة وتثبيت APK من أي مجلد) — لا يمكن تضييقه أكثر. -->
+    <!-- Primary shared storage: user files can live anywhere on it, so the
+         external root itself is required for share/open intents. -->
     <external-path name="shared_storage" path="." />
-    <!-- وضع الوصول المحدود (بلا صلاحية كل الملفات): المتصفح يجذّر في تخزين
-         التطبيق ومشاركة ما فيه تعمل عبر هذا النطاق. -->
-    <files-path name="app_files" path="." />
-    <!-- ملفات الاستقبال المُجهَّزة من مشاركة التطبيقات الأخرى (cache/incoming_*)
-         قد يعاد مشاركتها أو فتحها بالنوايا أثناء وجودها. -->
-    <cache-path name="app_cache" path="." />
-    <!-- حُذف external-files-path: لم يكن له مستدعٍ واحد (السجل الخارجي يُكتب
-         لا يُشارك)، وإتاحة جذر كامل بلا حاجة كانت توسعاً بلا مقابل (F-19). -->
+    <!-- Removable volumes (and their emulated mirror) for user files. -->
+    <root-path name="removable_storage" path="storage/" />
+    <!-- Root exposed in limited (no MANAGE_EXTERNAL_STORAGE) mode. -->
+    <files-path name="app_files" path="share/" />
+    <!-- Content staged from other apps (IncomingFiles) before being opened.
+         Must be the full staging directory: FileProvider matches roots by
+         string prefix and strips one separator, so "incoming_" (a prefix of
+         the real dir names) corrupted every staged URI. -->
+    <cache-path name="incoming" path="incoming/" />
+    <!-- Archive entries extracted for viewing/opening with other apps. -->
+    <cache-path name="zip_view" path="zip_view/" />
 </paths>

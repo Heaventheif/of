@@ -1,0 +1,130 @@
+package org.openfilemanager.app.ui.feature.recent
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import java.io.File
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.openfilemanager.core.AppDispatchers
+import org.openfilemanager.app.R
+import org.openfilemanager.app.ui.components.EmptyState
+import org.openfilemanager.app.ui.components.FileRow
+import org.openfilemanager.app.ui.common.toFileItem
+import org.openfilemanager.app.ui.common.FileItem
+import org.openfilemanager.ui.BidiText
+import org.openfilemanager.ui.common.LocalOpenDrawer
+import org.openfilemanager.ui.common.LocalSnack
+import org.openfilemanager.ui.components.ActionSheet
+import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.SheetAction
+import org.openfilemanager.ui.components.SnackKind
+import org.openfilemanager.ui.components.show
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RecentScreen(
+    registry: org.openfilemanager.app.platform.LastOpenedRegistry,
+    onOpenFile: (File) -> Unit,
+    bottomBar: @Composable () -> Unit
+) {
+    val ctx = LocalContext.current
+    val snack = LocalSnack.current
+    val scope = rememberCoroutineScope()
+    fun load(): List<Pair<File, org.openfilemanager.app.ui.common.FileItem>> =
+        registry.recent().map { it.path.toFile() }
+            .filter { it.exists() }
+            .map { f -> f to f.toFileItem() }
+    var rows by remember { mutableStateOf<List<Pair<File, org.openfilemanager.app.ui.common.FileItem>>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        rows = withContext(AppDispatchers.io) { load() }
+    }
+    var confirmClear by remember { mutableStateOf(false) }
+    var menuFor by remember { mutableStateOf<File?>(null) }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.drawer_recent)) },
+                navigationIcon = { IconButton(LocalOpenDrawer.current) { Icon(Icons.Outlined.Menu, stringResource(R.string.drawer_menu)) } },
+                actions = {
+                    if (rows.isNotEmpty()) IconButton({ confirmClear = true }) {
+                        Icon(Icons.Outlined.DeleteSweep, stringResource(R.string.recent_clear))
+                    }
+                }
+            )
+        },
+        bottomBar = bottomBar
+    ) { pad ->
+        Box(Modifier.padding(pad).fillMaxSize()) {
+            if (rows.isEmpty()) {
+                EmptyState(Icons.Outlined.History, stringResource(R.string.recent_empty), Modifier.align(Alignment.Center))
+            } else {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    items(rows, key = { it.first.absolutePath }) { (f, item) ->
+                        FileRow(item, false, false, { onOpenFile(f) }, { menuFor = f }, { menuFor = f })
+                    }
+                }
+            }
+        }
+    }
+
+    menuFor?.let { f ->
+        ActionSheet(
+            BidiText.wrap(f.name),
+            listOf(SheetAction(Icons.Outlined.Close, stringResource(R.string.recent_remove)) {
+                scope.launch {
+                    withContext(AppDispatchers.io) { registry.remove(f.toPath()) }
+                    rows = withContext(AppDispatchers.io) { load() }
+                }
+                menuFor = null
+            })
+        ) { menuFor = null }
+    }
+    if (confirmClear) {
+        val doneText = stringResource(R.string.recent_cleared)
+        OfmDialog(
+            title = stringResource(R.string.recent_clear),
+            onDismiss = { confirmClear = false },
+            text = { Text(stringResource(R.string.recent_clear_confirm)) },
+            confirm = DialogAction(stringResource(R.string.recent_clear), {
+                scope.launch {
+                    withContext(AppDispatchers.io) { registry.clear() }
+                    rows = emptyList()
+                    snack.show(doneText, SnackKind.SUCCESS)
+                }
+                confirmClear = false
+            }, destructive = true),
+            dismiss = DialogAction(stringResource(R.string.ui_cancel), { confirmClear = false })
+        )
+    }
+}

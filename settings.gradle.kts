@@ -1,11 +1,20 @@
+// Repositories default to google()/mavenCentral()/gradlePluginPortal().
+// Regional mirrors are opt-in: list one repository URL per line in
+// mirrors.local (git-ignored), mirrors first, defaults as fallback.
+// (Computed inside each block: pluginManagement is hoisted by the Kotlin
+// DSL settings script, so script-level vals are not visible inside it.)
+
 pluginManagement {
     repositories {
-        // مرايا Aliyun أولاً: Maven Central يحد المعدل (429/502) من هذا الصندوق.
-        // ترتيب google قبل central: أدوات AGP (com.android.tools.*) على google-maven.
-        // البوابات الأصلية تبقى احتياطاً والتحقق (verification-metadata) يظل مطبقاً.
-        maven { url = uri("https://maven.aliyun.com/repository/google") }
-        maven { url = uri("https://maven.aliyun.com/repository/central") }
-        maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
+        val mirrorsFile = java.io.File(rootDir, "mirrors.local")
+        if (mirrorsFile.isFile) {
+            for (line in mirrorsFile.readLines()) {
+                val mirror = line.trim()
+                if (mirror.isNotEmpty() && !mirror.startsWith("#")) {
+                    maven { this.url = uri(mirror) }
+                }
+            }
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -14,13 +23,25 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        maven { url = uri("https://maven.aliyun.com/repository/google") }
-        maven { url = uri("https://maven.aliyun.com/repository/central") }
-        maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
+        val mirrorsFile = java.io.File(rootDir, "mirrors.local")
+        if (mirrorsFile.isFile) {
+            for (line in mirrorsFile.readLines()) {
+                val mirror = line.trim()
+                if (mirror.isNotEmpty() && !mirror.startsWith("#")) {
+                    maven { this.url = uri(mirror) }
+                }
+            }
+        }
         google()
         mavenCentral()
     }
 }
+includeBuild("build-logic")
+
 rootProject.name = "OpenFileManager"
 include(":app")
 include(":core")
+include(":ops")
+include(":ui")
+include(":reader")
+include(":imageedit")

@@ -2,7 +2,6 @@ package org.openfilemanager.core.pdf
 
 import java.nio.ByteBuffer
 
-/** Raw PDF value types (everything else is Boolean, Long, Double, List<Any?>, Map<String, Any?> or null). */
 internal class PdfName(val v: String) {
     override fun equals(other: Any?) = other is PdfName && other.v == v
     override fun hashCode() = v.hashCode()
@@ -15,13 +14,8 @@ internal class PdfKeyword(val v: String) {
     override fun toString() = v
 }
 
-/** Stream = dictionary + where its raw (still filtered) bytes live in the file buffer. */
 internal class PdfStream(val dict: Map<String, Any?>, val start: Int, val length: Int, val buf: ByteBuffer)
 
-/**
- * Minimal PDF tokenizer/parser over a ByteBuffer. Used both for file structure and for content streams
- * ([allowRefs] = false for the latter, where "1 0 R" can never occur).
- */
 internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRefs: Boolean = true) {
 
     private val limit: Int = b.limit()
@@ -38,7 +32,6 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
         }
     }
 
-    /** Reads one object; bare words come back as [PdfKeyword]; null at end of data. */
     fun readValue(depth: Int = 0): Any? {
         if (depth > 64) throw PdfFormatException("nesting too deep")
         skipWs()
@@ -51,7 +44,6 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
                 if (pos + 1 < limit && at(pos + 1) == '<'.code) readDict(depth) else readHexString()
             c == '['.code -> readArray(depth)
             c == ']'.code || c == '>'.code || c == ')'.code || c == '{'.code || c == '}'.code -> {
-                // Stray delimiter: surface it as a keyword so callers can stop on it.
                 pos++
                 if (c == '>'.code && pos < limit && at(pos) == '>'.code) { pos++; PdfKeyword(">>") } else PdfKeyword(c.toChar().toString())
             }
@@ -61,7 +53,7 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
     }
 
     private fun readName(): PdfName {
-        pos++ // '/'
+        pos++
         val sb = StringBuilder()
         while (pos < limit) {
             if (sb.length > MAX_TOKEN_CHARS) throw PdfFormatException("token too long")
@@ -86,7 +78,7 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
             pos++
         }
         if (pos - start > MAX_TOKEN_CHARS) throw PdfFormatException("token too long")
-        if (pos == start) pos++ // never loop forever on a weird byte
+        if (pos == start) pos++
         val sb = StringBuilder(pos - start)
         for (i in start until pos) sb.append(at(i).toChar())
         return PdfKeyword(sb.toString())
@@ -96,7 +88,6 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
         val start = pos
         var real = false
         if (at(pos) == '+'.code || at(pos) == '-'.code) pos++
-        // Some producers write "--5"; treat extra signs as noise.
         while (pos < limit && (at(pos) == '-'.code || at(pos) == '+'.code)) pos++
         val digitsStart = pos
         while (pos < limit) {
@@ -106,7 +97,6 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
             else break
         }
         if (pos == digitsStart) {
-            // Not a number after all ("-" or "." alone): treat as keyword text.
             pos = start
             return readKeyword()
         }
@@ -125,7 +115,6 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
         val n = s.toLongOrNull() ?: return 0L
         val value = if (negative) -n else n
         if (!allowRefs || negative || value > Int.MAX_VALUE) return value
-        // Look ahead for "<gen> R".
         val save = pos
         skipWs()
         if (pos < limit && at(pos) in '0'.code..'9'.code) {
@@ -144,7 +133,7 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
     }
 
     private fun readLiteralString(): PdfString {
-        pos++ // '('
+        pos++
         val out = java.io.ByteArrayOutputStream()
         var depth = 1
         while (pos < limit) {
@@ -181,7 +170,7 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
     }
 
     private fun readHexString(): PdfString {
-        pos++ // '<'
+        pos++
         val out = java.io.ByteArrayOutputStream()
         var hi = -1
         while (pos < limit) {
@@ -197,7 +186,7 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
     }
 
     private fun readArray(depth: Int): List<Any?> {
-        pos++ // '['
+        pos++
         val list = ArrayList<Any?>()
         while (true) {
             skipWs()
@@ -209,7 +198,6 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
                 if (v.v == "null") { list.add(null); continue }
                 if (v.v == "true") { list.add(true); continue }
                 if (v.v == "false") { list.add(false); continue }
-                // content streams put operators inside arrays only when malformed: ignore
                 continue
             }
             list.add(v)
@@ -218,7 +206,7 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
     }
 
     private fun readDict(depth: Int): Map<String, Any?> {
-        pos += 2 // '<<'
+        pos += 2
         val map = LinkedHashMap<String, Any?>()
         while (true) {
             skipWs()
@@ -246,7 +234,6 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
         return map
     }
 
-    /** Reads a non-negative integer token at the current position (used by xref tables). */
     fun readInt(): Long {
         skipWs()
         val start = pos
@@ -268,11 +255,8 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
     }
 
     companion object {
-        /** (ميزانية) طول رمز واحد: الرموز الحقيقية قصيرة، ومدخل عدائي كان يستطيع
-         *  تحويل تيار 64 م.ب كله سلسلة واحدة فتتضاعف الذاكرة (UTF-16). */
         private const val MAX_TOKEN_CHARS = 1 shl 20
 
-        /** مثله بالبايتات للسلاسل الخام. */
         private const val MAX_TOKEN_BYTES = 1 shl 20
 
         fun isWs(c: Int) = c == 32 || c == 10 || c == 13 || c == 9 || c == 12 || c == 0
@@ -289,5 +273,4 @@ internal class PdfLexer(val b: ByteBuffer, var pos: Int = 0, private val allowRe
 
 open class PdfFormatException(message: String) : Exception(message)
 
-/** The PDF is encrypted; text/outline are not available (the platform renderer may still need a password). */
 class PdfEncryptedException : Exception("encrypted PDF")

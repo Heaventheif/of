@@ -3,16 +3,13 @@ package org.openfilemanager.core.pdf
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 
-/** Maps the bytes of a shown string to Unicode text. [usable] = false: we cannot decode this font reliably. */
 internal class PdfFont(
     val usable: Boolean,
     private val codeBytes: Int,
     private val cmap: Map<Int, String>?,
     private val simple: Array<String?>?,
-    /** Glyph advance per character code in 1/1000 em; null when the font gives no widths. */
     private val widths: ((Int) -> Double)? = null
 ) {
-    /** [total advance in em, glyph count, space-glyph count] of a shown string, or null when widths are unknown. */
     fun measure(b: ByteArray): DoubleArray? {
         val w = widths ?: return null
         var sum = 0.0
@@ -62,18 +59,15 @@ internal class PdfFontLoader(private val file: PdfFile) {
 
     fun load(d: Map<String, Any?>): PdfFont {
         val subtype = file.name(d["Subtype"])
-        // (ميزانية) تيار ToUnicode حقيقي ≤ بضع مئات ك.ب؛ السقف 8 م.ب يكفي
-        // أي CMap واقعي ويمنع تيار 64 م.ب من احتلال الذاكرة كاملة قبل الفحص.
         val toUni = (file.resolve(d["ToUnicode"]) as? PdfStream)?.let {
-            runCatching { parseToUnicode(file.decode(it, maxOutput = 8 * 1024 * 1024)) }.getOrNull()
+            try { parseToUnicode(file.decode(it, maxOutput = 8 * 1024 * 1024)) } catch (e: PdfFormatException) { null }
         }
         if (subtype == "Type0") {
-            // Composite font: without a ToUnicode CMap the codes are glyph ids we cannot translate.
             if (toUni == null || toUni.map.isEmpty()) return PdfFont.UNMAPPED
             return PdfFont(true, if (toUni.codeBytes == 1) 1 else 2, toUni.map, null, cidWidths(d))
         }
         if (subtype == "Type3" && toUni == null) {
-            return PdfFont(true, 1, null, baseTable("StandardEncoding")) // best effort: usually plain ASCII
+            return PdfFont(true, 1, null, baseTable("StandardEncoding"))
         }
         val table = buildSimpleTable(d)
         return PdfFont(true, 1, toUni?.map, table, simpleWidths(d))
@@ -108,8 +102,6 @@ internal class PdfFontLoader(private val file: PdfFile) {
         return { c -> map[c] ?: dw }
     }
 
-    // ---- simple fonts: base encoding + /Differences ---------------------------------------------------------
-
     private fun buildSimpleTable(d: Map<String, Any?>): Array<String?> {
         val enc = file.resolve(d["Encoding"])
         var baseName: String? = null
@@ -141,7 +133,7 @@ internal class PdfFontLoader(private val file: PdfFile) {
         val cs: Charset = when (name) {
             "MacRomanEncoding" -> runCatching { Charset.forName("x-MacRoman") }.getOrDefault(Charsets.ISO_8859_1)
             "WinAnsiEncoding" -> runCatching { Charset.forName("windows-1252") }.getOrDefault(Charsets.ISO_8859_1)
-            else -> Charsets.ISO_8859_1 // StandardEncoding and unspecified: ASCII range matches, good enough for search
+            else -> Charsets.ISO_8859_1
         }
         val t = arrayOfNulls<String>(256)
         for (i in 32 until 256) {
@@ -155,16 +147,12 @@ internal class PdfFontLoader(private val file: PdfFile) {
         return t
     }
 
-    // ---- ToUnicode CMap ---------------------------------------------------------------------------------------
-
     internal class CMap(val map: HashMap<Int, String>, val codeBytes: Int)
 
     private fun parseToUnicode(data: ByteArray): CMap {
         val lx = PdfLexer(ByteBuffer.wrap(data), 0, allowRefs = false)
         val map = HashMap<Int, String>()
         var codeBytes = 0
-        // (ميزانية) قائمة الرموز المؤقتة محدودة: كانت تجمع بلا حد بين begin/end
-        // فيستهلك المدخل كله ذاكرة قبل أول فحص.
         val tokens = ArrayList<Any?>(32)
         var mode = ""
         var guard = 0
@@ -242,10 +230,8 @@ internal class PdfFontLoader(private val file: PdfFile) {
     }
 
     companion object {
-        /** (ميزانية) سقف مداخل CMap: مجال الرموز ذات البايتين كله = 65536. */
         private const val MAX_CMAP_ENTRIES = 65_536
 
-        /** (ميزانية) سقف الرموز المؤقتة بين begin/end في ToUnicode. */
         private const val MAX_CMAP_TOKENS = 8_192
         private val GLYPHS: Map<String, String> = mapOf(
             "space" to " ", "nbspace" to " ", "hyphen" to "-", "minus" to "-", "period" to ".", "comma" to ",", "colon" to ":",
@@ -264,10 +250,15 @@ internal class PdfFontLoader(private val file: PdfFile) {
         )
 
         fun glyphToString(name: String): String? {
+            fun validCode(cp: Int): Boolean = cp in 1..0x10FFFF && cp !in 0xD800..0xDFFF
             GLYPHS[name]?.let { return it }
             if (name.length == 1) return name
-            if (name.startsWith("uni") && name.length >= 7) name.substring(3, 7).toIntOrNull(16)?.let { return it.toChar().toString() }
-            if (name.startsWith("u") && name.length in 5..7) name.substring(1).toIntOrNull(16)?.let { return String(Character.toChars(it)) }
+            if (name.startsWith("uni") && name.length >= 7) {
+                name.substring(3, 7).toIntOrNull(16)?.takeIf { validCode(it) }?.let { return it.toChar().toString() }
+            }
+            if (name.startsWith("u") && name.length in 5..7) {
+                name.substring(1).toIntOrNull(16)?.takeIf { validCode(it) }?.let { return String(Character.toChars(it)) }
+            }
             return null
         }
     }

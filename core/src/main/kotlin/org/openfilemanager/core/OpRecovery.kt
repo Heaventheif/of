@@ -6,25 +6,15 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/** نتيجة استرداد تسمية جماعية انقطعت. */
 data class RenameRecovery(
-    /** عناصر وصلت اسمها النهائي. */
     val finished: Int,
-    /** عناصر أُعيدت لاسمها الأصلي. */
     val restored: Int,
-    /** عناصر لم تُمس (كانت منتهية أصلاً أو لم تُلمس عند الإلغاء). */
     val leftAsIs: Int,
     val errors: List<String>
 )
 
-/** استرداد العمليات الطويلة عند إقلاع التطبيق: 1. */
 object OpRecovery {
 
-    /** العمليات التي انقطعت بموت العملية (لا سطر إنهاء لها). */
-    fun interrupted(journal: OpJournal): List<OpRecord> =
-        journal.ops().filter { it.state == OpState.RUNNING }
-
-    /** العمليات الجديرة بفحص الانقطاع عند الإقلاع/إعادة إنشاء الواجهة. */
     fun recoverableOps(
         ops: List<OpRecord>,
         activeOpIds: Set<String> = emptySet(),
@@ -37,19 +27,14 @@ object OpRecovery {
         }
     }
 
-    /** الضغط والاستخراج لا يُستأنفان من سجل العناصر. */
     fun isResumable(op: OpRecord): Boolean = op.kind != OpKind.COMPRESS && op.kind != OpKind.EXTRACT
 
-    /**
-     * ينظّف ويُنهي (CANCELLED) عمليات الضغط/الاستخراج المنقطعة غير القابلة للاستئناف.
-     * يعيد عددها. لا يعمل أثناء عمل الخدمة ولا على عمليات حية ([activeOpIds]).
-     */
     fun abandonUnresumable(
         journal: OpJournal,
         ops: List<OpRecord>,
         activeOpIds: Set<String> = emptySet(),
         serviceBusy: Boolean = false,
-        message: String = CoreOpCode.OP_INTERRUPTED
+        message: String = OpMessage.OpInterrupted.encode()
     ): Int {
         if (serviceBusy) return 0
         var n = 0
@@ -57,8 +42,6 @@ object OpRecovery {
             if (op.state != OpState.RUNNING && op.state != OpState.INTERRUPTED) continue
             if (op.id in activeOpIds || isResumable(op)) continue
             runCatching { cleanupTemps(journal, op) }
-            // مؤقتات الضغط/الاستخراج (.fm-extract-/.fm-merge-/.fm-tmp-zip-) في مجلد
-            // الوجهة (للاستخراج: الوجهة نفسها مجلد) ومجلد أبيها؛ العملية ميتة فلا حد عمر.
             runCatching {
                 val dirs = HashSet<Path>()
                 for (item in journal.items(op.id)) {
@@ -81,7 +64,6 @@ object OpRecovery {
         return n
     }
 
-    /** يحذف الملفات المؤقتة المتروكة من عملية انقطعت. */
     fun cleanupTemps(
         journal: OpJournal,
         op: OpRecord,
@@ -103,7 +85,6 @@ object OpRecovery {
             for (prefix in LEFTOVER_TEMP_PREFIXES) {
                 Files.newDirectoryStream(parent, "$prefix*").use { stream ->
                     for (tmp in stream) {
-                        // حد عمر اختياري: مؤقت حديث قد يخص عملية حية أخرى في المجلد نفسه.
                         if (minAgeMs > 0 && runCatching {
                                 Files.getLastModifiedTime(tmp).toMillis() > cutoff
                             }.getOrDefault(false)
@@ -116,51 +97,115 @@ object OpRecovery {
         return removed
     }
 
-    /** بادئات مؤقتات العمليات التي قد تُترك بموت العملية (منظفات التمهيد).
-     *  لا تشمل `.fm-replace-backup-` — انظر تعليق [cleanupTemps]. */
-    val LEFTOVER_TEMP_PREFIXES = arrayOf(".fm-tmp-", ".fm-replaced-")
+    val LEFTOVER_TEMP_PREFIXES = arrayOf(
+        ".fm-tmp-",
+        ".fm-ren-",
+        ".fm-view-"
+    )
 
-    /** منظف تمهيد: يمسح مؤقتات العمليات القديمة من مجلدات وجهاتها — `.fm-tmp-*` و`.fm-replaced-*` (تنظيف الانقطاع أعلاه يغطيها أيضاً)، و`.fm-extract-*`. */
-    fun cleanupStaleTemps(
+    val ALL_TEMP_PREFIXES = arrayOf(
+        ".fm-tmp-",
+        ".fm-extract-",
+        ".fm-merge-",
+        ".fm-tmp-zip-",
+        ".fm-ren-",
+        ".fm-view-"
+    )
+
+    fun cleanupReplacedBackups(
         journal: OpJournal,
-        minAgeMs: Long = STALE_TEMP_MIN_AGE_MS,
-        nowMillis: Long = System.currentTimeMillis(),
+        backups: ReplaceBackupStore,
+        backupPrefix: String,
+        activeOpIds: Set<String> = emptySet(),
+        serviceBusy: Boolean = false,
         parsePath: (String) -> Path = { Paths.get(it) }
-    ): Int {
-        val deadline = nowMillis - minAgeMs
-        val parents = HashSet<Path>()
-        for (op in journal.ops()) {
-            for (item in journal.items(op.id)) {
-                parsePath(item.dst).parent?.let { parents.add(it) }
+    ): List<Path> {
+        if (serviceBusy) return emptyList()
+        val removed = ArrayList<Path>()
+        try {
+            val ops = runCatching { journal.ops() }.getOrDefault(null)
+                ?: return emptyList()
+            val byId = HashMap<String, OpRecord>(ops.size * 2)
+            ops.forEach { byId[it.id] = it }
+            val records = runCatching { backups.all() }.getOrDefault(emptyList())
+            val referenced = HashMap<String, MutableList<ReplaceBackupStore.Record>>()
+            for (rec in records) {
+                referenced.getOrPut(rec.original) { ArrayList() }.add(rec)
             }
-        }
-        var removed = 0
-        for (parent in parents) {
-            if (!Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(parent)) continue
-            for (prefix in ALL_TEMP_PREFIXES) {
-                Files.newDirectoryStream(parent, "$prefix*").use { stream ->
-                    for (tmp in stream) {
-                        val lastModified = runCatching {
-                            Files.getLastModifiedTime(tmp, LinkOption.NOFOLLOW_LINKS).toMillis()
-                        }.getOrDefault(Long.MAX_VALUE)
-                        if (lastModified >= deadline) continue
-                        if (runCatching { AtomicIO.deleteTree(tmp); true }.getOrDefault(false)) {
-                            removed++
+            val recordFiles = HashMap<String, MutableList<ReplaceBackupStore.Record>>()
+            for (rec in records) {
+                recordFiles.getOrPut(rec.backup) { ArrayList() }.add(rec)
+            }
+            for (rec in records) {
+                if (rec.opId in activeOpIds) continue
+                val op = byId[rec.opId]
+                if (op != null &&
+                    (op.state == OpState.RUNNING || op.state == OpState.INTERRUPTED)
+                ) {
+                    continue
+                }
+                if (op != null && op.state != OpState.FINISHED) {
+                    continue
+                }
+                val original = parsePath(rec.original)
+                val backup = parsePath(rec.backup)
+                if (!Files.exists(backup, LinkOption.NOFOLLOW_LINKS)) {
+                    runCatching { backups.remove(rec) }
+                    continue
+                }
+                val originalExists = Files.exists(original, LinkOption.NOFOLLOW_LINKS)
+                if (!originalExists) {
+                    continue
+                }
+                if (runCatching { AtomicIO.deleteTree(backup); true }.getOrDefault(false)) {
+                    removed.add(backup)
+                    runCatching { backups.remove(rec) }
+                }
+            }
+            val parents = HashSet<Path>()
+            for (rec in records) {
+                parsePath(rec.backup).parent?.let { parents.add(it) }
+            }
+            for (parent in parents) {
+                if (!Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) ||
+                    Files.isSymbolicLink(parent)
+                ) continue
+                val orphans = runCatching {
+                    Files.newDirectoryStream(parent, "$backupPrefix*").use { st -> st.toList() }
+                }.getOrDefault(emptyList())
+                for (orphan in orphans) {
+                    val pathStr = orphan.toString()
+                    val recs = recordFiles[pathStr]
+                    if (recs.isNullOrEmpty()) {
+                        if (runCatching { AtomicIO.deleteTree(orphan); true }.getOrDefault(false)) {
+                            removed.add(orphan)
                         }
                     }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return removed
+    }
+
+    fun cleanupJournalTmpFiles(dir: Path, minAgeMs: Long = 0L): Int {
+        if (!Files.isDirectory(dir)) return 0
+        val cutoff = System.currentTimeMillis() - minAgeMs
+        var removed = 0
+        runCatching {
+            Files.newDirectoryStream(dir, ".fm-journal-*.tmp").use { stream ->
+                for (tmp in stream) {
+                    if (minAgeMs > 0 && runCatching {
+                            Files.getLastModifiedTime(tmp).toMillis() > cutoff
+                        }.getOrDefault(false)
+                    ) continue
+                    if (runCatching { Files.deleteIfExists(tmp); true }.getOrDefault(false)) removed++
                 }
             }
         }
         return removed
     }
 
-    /** كل بادئات مؤقتات العمليات (المنظف العام) — بلا نسخ الاستبدال الاحتياطية. */
-    val ALL_TEMP_PREFIXES = arrayOf(".fm-tmp-", ".fm-replaced-", ".fm-extract-", ".fm-merge-", ".fm-tmp-zip-")
-
-    /** حد أمان عمر المؤقت القابل للحذف: ساعة واحدة. */
-    const val STALE_TEMP_MIN_AGE_MS = 60L * 60 * 1000
-
-    /** يسترد تسمية جماعية انقطعت (سجل [JournalRenameAdapter]): عنصر DONE وصل نهائيه؛ */
     fun recoverRename(
         journal: OpJournal,
         opId: String,
@@ -168,8 +213,8 @@ object OpRecovery {
         parsePath: (String) -> Path = { Paths.get(it) }
     ): RenameRecovery {
         val record = journal.op(opId)
-            ?: return RenameRecovery(0, 0, 0, listOf(CoreOpCode.message(CoreOpCode.NO_OPERATION, opId)))
-        if (record.kind != OpKind.RENAME) return RenameRecovery(0, 0, 0, listOf(CoreOpCode.NOT_RENAME_OP))
+            ?: return RenameRecovery(0, 0, 0, listOf(OpMessage.NoOperation(opId).encode()))
+        if (record.kind != OpKind.RENAME) return RenameRecovery(0, 0, 0, listOf(OpMessage.NotRenameOp.encode()))
 
         var finished = 0
         var restored = 0
@@ -198,7 +243,7 @@ object OpRecovery {
                             AtomicIO.moveNoReplace(temp, from)
                             journal.updateItem(
                                 opId, item.index, ItemState.SKIPPED,
-                                error = if (toExists) CoreOpCode.DESTINATION_EXISTS_RESTORED else CoreOpCode.CANCELLED
+                                error = if (toExists) OpMessage.DestinationExistsRestored.encode() else OpMessage.Cancelled.encode()
                             )
                             restored++
                         }
@@ -211,14 +256,14 @@ object OpRecovery {
                             journal.updateItem(opId, item.index, ItemState.DONE)
                             finished++
                         } else if (toExists) {
-                            journal.updateItem(opId, item.index, ItemState.SKIPPED, error = CoreOpCode.DESTINATION_EXISTS)
+                            journal.updateItem(opId, item.index, ItemState.SKIPPED, error = OpMessage.DestinationExists().encode())
                             leftAsIs++
                         } else {
                             leftAsIs++
                         }
 
                     else -> {
-                        journal.updateItem(opId, item.index, ItemState.SKIPPED, error = CoreOpCode.SOURCE_MISSING)
+                        journal.updateItem(opId, item.index, ItemState.SKIPPED, error = OpMessage.SourceMissing.encode())
                         leftAsIs++
                     }
                 }
@@ -230,8 +275,8 @@ object OpRecovery {
 
         journal.finishOp(
             opId, OpState.FINISHED, finished, errors.size, leftAsIs,
-            if (complete) CoreOpCode.message(CoreOpCode.RECOVERY_SUMMARY, finished, restored)
-            else CoreOpCode.message(CoreOpCode.UNDO_SUMMARY, restored)
+            if (complete) OpMessage.RecoverySummary(finished, restored).encode()
+            else OpMessage.UndoSummary(restored).encode()
         )
         return RenameRecovery(finished, restored, leftAsIs, errors)
     }

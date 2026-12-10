@@ -4,15 +4,13 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** كشف صيغة الأرشيف: بصمة المحتوى أولاً ثم الامتداد، مع مساعدات تسمية وجهة الاستخراج. */
 object ArchiveFormat {
     enum class Kind { ZIP, TAR, TAR_GZ, TAR_XZ, GZ, XZ }
 
-    /** الكشف ببصمة الملف أولاً (zip/gz/xz)، ثم اسمه لمعرفة أن المحتوى TAR. */
     fun detect(archive: Path): Kind {
         val magic = ByteArray(6)
         val read = Files.newInputStream(archive).use { it.readUpTo(magic, 0, magic.size) }
-        val name = archive.fileName.toString().lowercase()
+        val name = archive.fileName.toString().lowercase(java.util.Locale.ROOT)
         val tarName = name.endsWith(".tar") || name.contains(".tar.") || name.endsWith(".tgz") || name.endsWith(".txz")
         fun b(i: Int, v: Int) = magic[i] == v.toByte()
         return when {
@@ -25,9 +23,8 @@ object ArchiveFormat {
         }
     }
 
-    /** اسم مجلد الاستخراج من اسم الأرشيف (a.tar.gz ← a، b.zip ← b). */
     fun folderName(archiveName: String): String {
-        val lower = archiveName.lowercase()
+        val lower = archiveName.lowercase(java.util.Locale.ROOT)
         val cut = listOf(".tar.gz", ".tar.xz", ".tgz", ".txz").firstOrNull { lower.endsWith(it) }
         val stripped = when {
             cut != null -> archiveName.dropLast(cut.length)
@@ -37,7 +34,6 @@ object ArchiveFormat {
         return stripped.ifBlank { "$archiveName-extracted" }
     }
 
-    /** اسم ملف الاستخراج للأرشيف المنفرد (notes.txt.gz ← notes.txt). */
     fun singleFileName(archiveName: String): String =
         archiveName.substringBeforeLast('.', "").ifBlank { "$archiveName-extracted" }
 }

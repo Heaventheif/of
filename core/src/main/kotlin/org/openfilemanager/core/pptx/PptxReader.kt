@@ -4,26 +4,18 @@ import java.io.File
 import java.io.InputStream
 import java.util.zip.ZipFile
 
-/** سبب تعذّر فتح ملف عرض تقديمي. */
 class PptxException(val reason: Reason) : Exception(reason.name) {
     enum class Reason {
-        /** ليس ملف ZIP (ليس PPTX/OOXML). */
         NOT_OOXML,
-        /** العرض محمي بكلمة مرور (حاوية OLE بدل ZIP). */
         ENCRYPTED,
-        /** البنية الداخلية تالفة أو ناقصة. */
         CORRUPT,
-        /** لا شرائح إطلاقاً. */
         EMPTY,
-        /** يتجاوز حدود القارئ المفروضة. */
         TOO_LARGE
     }
 }
 
-/** فقرة داخل شكل: [level] عمق التعداد (0 = المستوى الأول)، [bullet] هل تُعرض كنقطة تعداد. */
 data class SlideParagraph(val text: String, val level: Int, val bullet: Boolean)
 
-/** محتوى شكل واحد داخل الشريحة. */
 sealed class SlideBlock {
     class Text(val paragraphs: List<SlideParagraph>) : SlideBlock()
     class Table(val rows: List<List<String>>) : SlideBlock()
@@ -31,15 +23,11 @@ sealed class SlideBlock {
 
 data class Slide(
     val number: Int,
-    /** عنوان الشريحة، أو "" إن لم تحدِّد الملف عنواناً. */
     val title: String,
     val blocks: List<SlideBlock>,
-    /** ملاحظات المحاضر، إن وُجدت. */
     val notes: String,
-    /** شريحة مخفية في العرض الأصلي (تُعرض مع علامة). */
     val hidden: Boolean
 ) {
-    /** كل نص الشريحة للبحث (بدون حالة). */
     val searchText: String by lazy {
         val sb = StringBuilder(title).append('\n').append(notes).append('\n')
         for (b in blocks) when (b) {
@@ -51,7 +39,6 @@ data class Slide(
 }
 
 class Presentation(val slides: List<Slide>) {
-    /** فهارس الشرائح (من 0) التي تحمل [query]، بلا حالة أحرف. */
     fun find(query: String): List<Int> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
@@ -59,11 +46,6 @@ class Presentation(val slides: List<Slide>) {
     }
 }
 
-/**
- * قارئ PPTX نصّي خالص (بلا أندرويد): يقرأ حاوية OOXML مباشرة ويستخرج ترتيب الشرائح
- * وعناوينها ونصوصها وجداولها وملاحظاتها. لا يفك ضغط الوسائط ولا يعرض التصميم
- * الأصلي، فالكلفة ذاكرة صغيرة مهما كان حجم الصور في الملف.
- */
 object PptxReader {
     const val MAX_FILE_BYTES = 80L * 1024 * 1024
     private const val MAX_TOTAL_CHARS = 40_000_000
@@ -76,19 +58,25 @@ object PptxReader {
     fun parse(file: File): Presentation {
         if (file.length() > MAX_FILE_BYTES) throw PptxException(PptxException.Reason.TOO_LARGE)
         val head = ByteArray(4)
-        val got = file.inputStream().use { s -> var k = 0; while (k < 4) { val r = s.read(head, k, 4 - k); if (r < 0) break; k += r }; k }
+        val got = try {
+            file.inputStream().use { s -> var k = 0; while (k < 4) { val r = s.read(head, k, 4 - k); if (r < 0) break; k += r }; k }
+        } catch (e: Exception) {
+            throw PptxException(PptxException.Reason.CORRUPT)
+        }
         if (got >= 4 && head[0] == 0xD0.toByte() && head[1] == 0xCF.toByte() && head[2] == 0x11.toByte() && head[3] == 0xE0.toByte()) {
-            // حاوية OLE: إما عرض OOXML مشفر (يحمل مجرى EncryptedPackage) أو ملف قديم
-            // (مثل .ppt الثنائي) أُعيدت تسميته إلى .pptx — والتمييز بينهما من الدليل.
-            val dirHead = file.inputStream().use { s ->
-                val b = ByteArray(64 * 1024)
-                var k = 0
-                while (k < b.size) {
-                    val r = s.read(b, k, b.size - k)
-                    if (r < 0) break
-                    k += r
+            val dirHead = try {
+                file.inputStream().use { s ->
+                    val b = ByteArray(64 * 1024)
+                    var k = 0
+                    while (k < b.size) {
+                        val r = s.read(b, k, b.size - k)
+                        if (r < 0) break
+                        k += r
+                    }
+                    String(b, 0, k, Charsets.UTF_16LE)
                 }
-                String(b, 0, k, Charsets.UTF_16LE)
+            } catch (e: Exception) {
+                throw PptxException(PptxException.Reason.CORRUPT)
             }
             throw PptxException(
                 if ("EncryptedPackage" in dirHead) PptxException.Reason.ENCRYPTED else PptxException.Reason.NOT_OOXML
@@ -105,28 +93,23 @@ object PptxReader {
         } catch (e: PptxException) {
             throw e
         } catch (e: Exception) {
-            // ZIP تالف أو مدخل ناقص: رسالة واحدة مفهومة بدل انهيار
             throw PptxException(PptxException.Reason.CORRUPT)
         }
     }
 
-    /** يقرأ من حاوية مفتوحة (يفترض أن المستدعي تحقق أنها OOXML). */
     fun parse(zip: ZipFile): Presentation {
         val budget = Budget()
         val rels = read(zip, "ppt/_rels/presentation.xml.rels", budget)?.let(::readRelationships) ?: emptyMap()
         val pres = read(zip, "ppt/presentation.xml", budget)
         var targets: List<String> = emptyList()
-        // 1) الترتيب الذي كتبه المؤلف في قائمة الشرائح
         if (pres != null) {
             val ids: List<String> = MiniXml.parse(pres).descendants("p:sldId").mapNotNull { it.attr("id") }
             targets = ids.mapNotNull { id: String -> rels[id]?.takeIf { it.type.endsWith("/slide") }?.resolved("ppt") }
         }
-        // 2) ملف بلا قائمة: شرائح العلاقات بأرقام أجزائها
         if (targets.isEmpty()) {
             val fromRels: List<Relationship> = rels.values.filter { it.type.endsWith("/slide") }
             targets = fromRels.map { it.resolved("ppt") }.sortedBy { partNumber(it) }
         }
-        // 3) ملف بلا علاقات: أجزاء الشرائح في الحاوية نفسها
         if (targets.isEmpty()) {
             val names = ArrayList<String>()
             val en = zip.entries()
@@ -159,8 +142,6 @@ object PptxReader {
         return Presentation(slides)
     }
 
-    // ---- جزء الشريحة ----------------------------------------------------------------------------------------
-
     fun parseSlide(xml: String, number: Int): Slide {
         val sld = MiniXml.parse(xml).children.firstOrNull() ?: throw PptxException(PptxException.Reason.CORRUPT)
         val hidden = sld.attr("show") == "0"
@@ -188,7 +169,7 @@ object PptxReader {
                             if (rows.any { r -> r.any { it.isNotBlank() } }) blocks.add(SlideBlock.Table(rows))
                         }
                     }
-                    else -> walk(c) // الأشكال داخل مجموعة (p:grpSp) تُقرأ بترتيبها
+                    else -> walk(c)
                 }
             }
         }
@@ -211,7 +192,6 @@ object PptxReader {
     private fun cellText(tc: XNode): String =
         tc.children("a:txBody").flatMap { paragraphs(it) }.joinToString("\n") { it.text }
 
-    /** نص الفقرة: كل <a:t> مع فواصل الأسطر <a:br>. */
     private fun textWithBreaks(p: XNode): String {
         val sb = StringBuilder()
         fun walk(n: XNode) {
@@ -240,8 +220,6 @@ object PptxReader {
         return sb.toString().trim()
     }
 
-    // ---- الأجزاء والعلاقات -----------------------------------------------------------------------------------
-
     private class Relationship(val type: String, private val target: String) {
         fun resolved(baseDir: String): String {
             if (target.startsWith("/")) return target.substring(1)
@@ -260,7 +238,6 @@ object PptxReader {
         val out = HashMap<String, Relationship>()
         for (r in MiniXml.parse(xml).descendants("Relationship")) {
             val id = r.attr("id") ?: continue
-            // العلاقات الخارجية (الروابط) لا تشير إلى جزء داخل الحاوية
             if (r.attr("TargetMode") == "External") continue
             out[id] = Relationship(r.attr("Type").orEmpty(), r.attr("Target").orEmpty())
         }
@@ -286,7 +263,6 @@ object PptxReader {
     }
 
     private fun readBytes(s: InputStream): ByteArray {
-        // قراءة محدودة: لا يُحمَّل جزء أكبر من الحد ولو كذب الترويسة عن الحجم
         val out = java.io.ByteArrayOutputStream()
         val buf = ByteArray(16 * 1024)
         while (true) {

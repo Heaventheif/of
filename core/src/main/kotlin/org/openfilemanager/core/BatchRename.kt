@@ -8,10 +8,8 @@ import java.nio.file.Path
 import java.util.Locale
 import java.util.UUID
 
-/** عنصر داخل دفعة التسمية: الاسم الحالي وهل هو مجلد (المجلدات لا امتداد لها). */
 data class RenameInput(val name: String, val isDirectory: Boolean = false)
 
-/** مواصفة التسمية الجماعية (أربع خانات فقط، لا خطوة ترقيم). */
 data class BatchRenameSpec(
     val template: String,
     val extension: String = "",
@@ -19,26 +17,16 @@ data class BatchRenameSpec(
     val zeros: Int = 0
 )
 
-/** أخطاء المواصفة نفسها (لا الأسماء): تمنع التنفيذ. */
 enum class RenameSpecError { EMPTY_SELECTION, BAD_START, BAD_ZEROS }
 
 enum class RenameStatus {
-    /** سيُغيَّر اسمه. */
     OK,
-    /** الاسم الجديد = الأصلي: لن يُلمس. */
     UNCHANGED,
-    /** اسم غير صالح في نظام الملفات (انظر [RenameRow.problem]). */
     INVALID,
-    /** الاسم الناتج مكرر داخل الدفعة نفسها. */
     DUPLICATE,
-    /** يوجد عنصر آخر (غير محدد) بهذا الاسم في المجلد. */
     CONFLICT
 }
 
-/**
- * سطر معاينة = بالضبط ما سيُنفَّذ. [number] الرقم كما كُتب (بأصفاره)، و[extension] الامتداد
- * المستخدم (مع النقطة، أو فارغ).
- */
 data class RenameRow(
     val index: Int,
     val original: String,
@@ -52,15 +40,12 @@ data class RenameRow(
         get() = status == RenameStatus.INVALID || status == RenameStatus.DUPLICATE || status == RenameStatus.CONFLICT
 }
 
-/** نتيجة المحرك الواحد: تُستعمل للمعاينة والتنفيذ معاً فلا اختلاف بينهما. */
 class RenamePlan(val rows: List<RenameRow>, val specError: RenameSpecError? = null) {
     val blockingCount: Int = rows.count { it.blocking }
     val changedCount: Int = rows.count { it.status == RenameStatus.OK }
     val unchangedCount: Int = rows.count { it.status == RenameStatus.UNCHANGED }
-    /** التنفيذ مسموح فقط بلا خطأ مواصفة ولا تعارض، ومع ما يُغيَّر فعلاً. */
     val canApply: Boolean get() = specError == null && blockingCount == 0 && changedCount > 0
 
-    /** أزواج (قديم، جديد) للصفوف التي ستتغير فقط، بالترتيب نفسه. */
     fun renames(): List<Pair<String, String>> =
         rows.filter { it.status == RenameStatus.OK }.map { it.original to it.newName }
 }
@@ -70,7 +55,6 @@ object BatchRename {
     private const val MAX_START_DIGITS = 18
     private val TOKEN = Regex("%%|##")
 
-    /** خانة بداية الترقيم: فارغ = 1، أرقام فقط، وإلا null (غير صالحة). */
     fun parseStart(text: String): Long? {
         val t = text.trim()
         if (t.isEmpty()) return 1L
@@ -78,7 +62,6 @@ object BatchRename {
         return t.toLong()
     }
 
-    /** خانة الأصفار: فارغ أو 0 = بلا أصفار، وإلا null إن كانت غير رقمية أو فوق [MAX_ZEROS]. */
     fun parseZeros(text: String): Int? {
         val t = text.trim()
         if (t.isEmpty()) return 0
@@ -86,19 +69,13 @@ object BatchRename {
         return t.toInt().takeIf { it <= MAX_ZEROS }
     }
 
-    /** الامتداد العام: لا تُشترط النقطة، وأي نقاط في أوله تُزال كي لا يتضاعف الامتداد. */
-    fun normalizeExtension(raw: String): String = raw.trim().trimStart('.')
+    internal fun normalizeExtension(raw: String): String = raw.trim().trimStart('.')
 
-    /** الرقم التسلسلي للعنصر ذي الفهرس [index]: عرض ثابت = أرقام البداية + الأصفار، بلا اقتطاع. */
-    fun numberText(spec: BatchRenameSpec, index: Int): String {
+    internal fun numberText(spec: BatchRenameSpec, index: Int): String {
         val width = spec.start.toString().length + spec.zeros.coerceIn(0, MAX_ZEROS)
         return (spec.start + index).toString().padStart(width, '0')
     }
 
-    /**
-     * يبني اسماً واحداً. مرور واحد على القالب: لا `replace` متتاليتان، فلا يُفسَّر `##` أو `%%`
-     * الموجودان داخل الاسم الأصلي. الامتداد الأخير فقط (بعد آخر نقطة غير الأولى) هو الامتداد.
-     */
     internal fun buildOne(input: RenameInput, spec: BatchRenameSpec, index: Int): Triple<String, String, String> {
         val full = input.name
         val dot = if (input.isDirectory) -1 else full.lastIndexOf('.').takeIf { it > 0 } ?: -1
@@ -111,11 +88,6 @@ object BatchRename {
         return Triple(name, number, ext)
     }
 
-    /**
-     * المحرك الوحيد للمعاينة والتنفيذ. [inputs] بترتيب العرض الحالي (يُوزَّع الترقيم عليه بلا إعادة ترتيب).
-     * [existingNames]: أسماء كل عناصر المجلد (بما فيها المحددة)؛ التعارض يُفحص مع غير المحددة فقط
-     * لأن التنفيذ على مرحلتين يسمح بتبديل أسماء المحددة. المقارنة غير حساسة للحالة (وحدات أندرويد المشتركة كذلك).
-     */
     fun plan(
         inputs: List<RenameInput>,
         spec: BatchRenameSpec,
@@ -152,12 +124,10 @@ object BatchRename {
     }
 }
 
-/** خطوة تسمية واحدة: الاسم القديم ← اسم مؤقت ← الاسم النهائي. */
 data class RenameStep(val from: Path, val temp: Path, val to: Path)
 
 enum class RenamePhase { TO_TEMP, TO_FINAL }
 
-/** يُستدعى بعد كل نقلة ناجحة ليُسجَّل التقدم (سجل Room لاحقاً) فتُستردّ العملية إن انقطعت. */
 fun interface RenameJournal {
     fun record(phase: RenamePhase, step: RenameStep)
 }
@@ -168,7 +138,6 @@ sealed interface RenameOutcome {
 }
 
 object RenameEngine {
-    /** يبني الخطوات من أزواج (قديم، جديد) داخل مجلد واحد، ويتجاهل ما لم يتغير اسمه. */
     fun plan(
         dir: Path,
         renames: List<Pair<String, String>>,
@@ -179,10 +148,6 @@ object RenameEngine {
                 RenameStep(dir.resolve(old), dir.resolve(".fm-ren-$opId-$i"), dir.resolve(new))
             }
 
-    /**
-     * التنفيذ على مرحلتين: كل الملفات إلى أسماء مؤقتة، ثم إلى النهائية،
-     * فيعمل التبديل المتسلسل (A→B و B→C) بلا تعارض. عند أي فشل يُتراجع عمّا تم.
-     */
     fun execute(steps: List<RenameStep>, journal: RenameJournal? = null): RenameOutcome =
         execute(steps, journal) { _ -> }
 
@@ -243,14 +208,9 @@ object RenameEngine {
         return null
     }
 
-    /** خطوات التراجع بعد نجاح التنفيذ (زر «تراجع»). تُنفَّذ بـ [execute] نفسها. */
     fun undoSteps(done: List<RenameStep>): List<RenameStep> =
         done.map { RenameStep(from = it.to, temp = it.temp, to = it.from) }
 
-    /**
-     * التراجع يمر عبر الأسماء المؤقتة دائماً (النهائي ← المؤقت ← الأصلي) لأن
-     * الاسم الأصلي لخطوة قد يكون محجوزاً باسم نهائي لخطوة أخرى في سلسلة A→B→C.
-     */
     private fun rollback(toTemp: List<RenameStep>, toFinal: List<RenameStep>): Boolean {
         var ok = true
         for (s in toFinal.asReversed()) ok = tryMove(s.to, s.temp) && ok

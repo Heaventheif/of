@@ -5,13 +5,8 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * شكل حدود القصّ عند السحب: حر (رسم بالإصبع) أو صندوق/مربع/قطع ناقص/دائرة تُسحب
- * على القماش. الأشكال كلها تتحوّل إلى مضلّع نقاطي فتُعالَج كالقصّ الحر تماماً.
- */
 enum class CutShape { FREE, RECT, SQUARE, ELLIPSE, CIRCLE }
 
-/** توليد مضلّعات أشكال القصّ من نقطتي السحب (بإحداثيات المستند). */
 object CutShapes {
 
     const val CURVE_POINTS = 96
@@ -29,7 +24,6 @@ object CutShapes {
             val dx = x2 - x1
             val dy = y2 - y1
             val side = max(abs(dx), abs(dy))
-            // الضلعان متساويان مع الحفاظ على اتجاه السحب لكل محور
             box(x1, y1, x1 + if (dx < 0f) -side else side, y1 + if (dy < 0f) -side else side)
         }
         CutShape.ELLIPSE -> {
@@ -39,7 +33,6 @@ object CutShapes {
             val ry = abs(y2 - y1) / 2f
             curve(CURVE_POINTS) { a -> Pair(cx + rx * kotlin.math.cos(a), cy + ry * kotlin.math.sin(a)) }
         }
-        // الدائرة مركزها نقطة البدء ونصف قطرها مسافة السحب — أدق في التحكم بالحجم
         CutShape.CIRCLE -> {
             val r = hypot(x2 - x1, y2 - y1)
             curve(CURVE_POINTS) { a -> Pair(x1 + r * kotlin.math.cos(a), y1 + r * kotlin.math.sin(a)) }
@@ -47,7 +40,6 @@ object CutShapes {
         CutShape.FREE -> emptyList()
     }
 
-    /** هل الشكل بحاجة إلى مسافة سحب دنيا قبل أن يصبح صالحاً؟ */
     fun isValid(points: List<Pair<Float, Float>>, minSize: Float): Boolean {
         if (points.size < 3) return false
         val w = points.maxOf { it.first } - points.minOf { it.first }

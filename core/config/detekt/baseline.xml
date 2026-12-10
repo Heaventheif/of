@@ -1,0 +1,831 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:ArchiveExtractorSec05Test.kt$ArchiveExtractorSec05Test$bytes[i] == 0x50.toByte() &amp;&amp; bytes[i + 1] == 0x4B.toByte() &amp;&amp; bytes[i + 2] == 0x05.toByte() &amp;&amp; bytes[i + 3] == 0x06.toByte()</ID>
+    <ID>ComplexCondition:BatchRename.kt$RenameEngine$normalized.any { (from, temp, to) -&gt; from.fileSystem != fileSystem || temp.fileSystem != fileSystem || to.fileSystem != fileSystem || from.parent != parent || temp.parent != parent || to.parent != parent }</ID>
+    <ID>ComplexCondition:ImageGeometry.kt$CropMath$!dragsLeft &amp;&amp; !dragsRight &amp;&amp; (dragsTop || dragsBottom)</ID>
+    <ID>ComplexCondition:ImageGeometry.kt$CropMath$!dragsTop &amp;&amp; !dragsBottom &amp;&amp; (dragsLeft || dragsRight)</ID>
+    <ID>ComplexCondition:ImageTransform.kt$ImageTransform$turns == quarterTurns &amp;&amp; h == flipH &amp;&amp; v == flipV &amp;&amp; free == freeRotation</ID>
+    <ID>ComplexCondition:NameRules.kt$NameRules$name.any { it == '/' || it == '\u0000' || it.isISOControl() || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' }</ID>
+    <ID>ComplexCondition:PdfContentInterpreter.kt$PdfContentInterpreter$!first &amp;&amp; adj &lt; -SPACE_ADJUST &amp;&amp; sb.isNotEmpty() &amp;&amp; !sb.last().isWhitespace()</ID>
+    <ID>ComplexCondition:PdfContentInterpreter.kt$PdfContentInterpreter$b.get(p).toInt() == 'E'.code &amp;&amp; b.get(p + 1).toInt() == 'I'.code &amp;&amp; PdfLexer.isWs(b.get(p - 1).toInt() and 0xff) &amp;&amp; (p + 2 &gt;= b.limit() || PdfLexer.isWs(b.get(p + 2).toInt() and 0xff))</ID>
+    <ID>ComplexCondition:PdfLexer.kt$PdfLexer$c == '#'.code &amp;&amp; pos + 2 &lt; limit &amp;&amp; hexVal(at(pos + 1)) &gt;= 0 &amp;&amp; hexVal(at(pos + 2)) &gt;= 0</ID>
+    <ID>ComplexCondition:PdfLexer.kt$PdfLexer$q &gt; p &amp;&amp; q &lt; limit &amp;&amp; at(q) == 'R'.code &amp;&amp; (q + 1 &gt;= limit || isWs(at(q + 1)) || isDelim(at(q + 1)))</ID>
+    <ID>ComplexCondition:PdfTextDocument.kt$PdfTextDocument.Companion$b.size &gt;= 3 &amp;&amp; b[0] == 0xEF.toByte() &amp;&amp; b[1] == 0xBB.toByte() &amp;&amp; b[2] == 0xBF.toByte()</ID>
+    <ID>ComplexCondition:PptxReader.kt$PptxReader$got &gt;= 4 &amp;&amp; head[0] == 0xD0.toByte() &amp;&amp; head[1] == 0xCF.toByte() &amp;&amp; head[2] == 0x11.toByte() &amp;&amp; head[3] == 0xE0.toByte()</ID>
+    <ID>ComplexCondition:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$!zip64 &amp;&amp; (declared == 0xFFFFL || cdSize == 0xFFFFFFFFL || cdOffset == 0xFFFFFFFFL)</ID>
+    <ID>ComplexCondition:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$declared &lt; 0 || cdSize &lt; 0 || cdOffset &lt; 0 || cdSize &gt; length || cdOffset &gt; length</ID>
+    <ID>ComplexCondition:ZipModel.kt$ZipModel.Companion$name.isEmpty() || name.startsWith("/") || name.contains('\\') || name.contains('\u0000')</ID>
+    <ID>CyclomaticComplexMethod:ArchiveExtractor.kt$ArchiveExtractor$fun extract( archive: Path, destinationDir: Path, onProgress: (entries: Int, bytes: Long) -&gt; Unit = { _, _ -&gt; }, checkCancelled: () -&gt; Unit = {}, filter: EntryFilter = EntryFilter.ALL, finalNameOverride: String? = null, onEntryWritten: (String) -&gt; Unit = {}, placeSelectedDirectly: Collection&lt;String&gt;? = null ): ExtractReport</ID>
+    <ID>CyclomaticComplexMethod:ArchiveExtractor.kt$ArchiveExtractor$private fun extractZipCentral(archive: Path, session: Session, raw: InputStream)</ID>
+    <ID>CyclomaticComplexMethod:ArchiveExtractor.kt$ArchiveExtractor$private fun extractZipStreaming(raw: InputStream, session: Session)</ID>
+    <ID>CyclomaticComplexMethod:ArchiveExtractor.kt$ArchiveExtractor.Session$fun &lt;E : ArchiveEntry&gt; copyEntries(stream: ArchiveInputStream&lt;E&gt;, next: () -&gt; ArchiveEntry?)</ID>
+    <ID>CyclomaticComplexMethod:ArchiveExtractor.kt$ArchiveExtractor.Session$fun writeFile( input: InputStream, target: Path, expectedSize: Long, expectedCrc: Long, knownCompressedSize: Long? = null, compressedBasis: (() -&gt; Long)? = null )</ID>
+    <ID>CyclomaticComplexMethod:ArchiveFormat.kt$ArchiveFormat$fun detect(archive: Path): Kind</ID>
+    <ID>CyclomaticComplexMethod:ArchiveRatioPipelineTest.kt$ArchiveRatioPipelineTest$@Test fun `later highly compressed entry after an earlier large entry is NOT given a weakened limit`()</ID>
+    <ID>CyclomaticComplexMethod:AtomicIO.kt$AtomicIO$fun copyAtomic( src: Path, dst: Path, replace: Boolean = false, hash: Boolean = false, onProgress: (Long) -&gt; Unit = {}, checkCancelled: () -&gt; Unit = {}, preserveModifiedTime: Boolean = false ): CopyResult</ID>
+    <ID>CyclomaticComplexMethod:BatchRename.kt$RenameEngine$private fun validatePlan(steps: List&lt;RenameStep&gt;): Exception?</ID>
+    <ID>CyclomaticComplexMethod:CutAlgorithms.kt$CutAlgorithms$fun fillPolygon( points: List&lt;Pair&lt;Float, Float&gt;&gt;, w: Int, h: Int, invert: Boolean = false ): BooleanArray</ID>
+    <ID>CyclomaticComplexMethod:CutAlgorithms.kt$CutAlgorithms$fun flood( px: IntArray, w: Int, h: Int, seeds: IntArray, seedColor: Int, tolerance: Int, edgeStop: Int ): BooleanArray</ID>
+    <ID>CyclomaticComplexMethod:CutAlgorithms.kt$CutAlgorithms$private fun erodeFull(src: FloatArray, w: Int, h: Int, r: Int): FloatArray</ID>
+    <ID>CyclomaticComplexMethod:DocTextExtractor.kt$DocTextExtractor$private fun append(out: StringBuilder, fields: ArrayList&lt;Boolean&gt;, ch: Char)</ID>
+    <ID>CyclomaticComplexMethod:DocTextExtractor.kt$DocTextExtractor$private fun readText(cfb: Cfb, w: ByteArray): String</ID>
+    <ID>CyclomaticComplexMethod:ExifOrientation.kt$ExifOrientation$fun read(input: java.io.InputStream): Int</ID>
+    <ID>CyclomaticComplexMethod:ExifOrientation.kt$ExifOrientation$internal fun orientationFromExif(payload: ByteArray): Int</ID>
+    <ID>CyclomaticComplexMethod:FileOpEngine.kt$FileOpEngine$private suspend fun batch( kind: OpKind, sources: List&lt;Path&gt;, targetDir: Path, policy: ConflictPolicy, opId: String ): FileOpStats</ID>
+    <ID>CyclomaticComplexMethod:ImageGeometry.kt$CropMath$fun resizeCrop( frame: FloatRect, handle: CropHandle, pointerX: Float, pointerY: Float, bounds: FloatRect, aspect: Float?, minSize: Float = MIN_SIZE ): FloatRect</ID>
+    <ID>CyclomaticComplexMethod:MiniXml.kt$MiniXml$fun decode(s: String): String</ID>
+    <ID>CyclomaticComplexMethod:MiniXml.kt$MiniXml$fun parse(src: String): XNode</ID>
+    <ID>CyclomaticComplexMethod:MiniXml.kt$MiniXml$private fun readAttrs(tag: String, from: Int, out: MutableMap&lt;String, String&gt;)</ID>
+    <ID>CyclomaticComplexMethod:OpJournal.kt$FileOpJournal$private fun parse(f: Path): Pair&lt;OpRecord?, List&lt;OpItemRecord&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:OpMessage.kt$OpMessage.Companion$fun decode(raw: String?): OpMessage?</ID>
+    <ID>CyclomaticComplexMethod:OpRecovery.kt$OpRecovery$fun abandonUnresumable( journal: OpJournal, ops: List&lt;OpRecord&gt;, activeOpIds: Set&lt;String&gt; = emptySet(), serviceBusy: Boolean = false, message: String = OpMessage.OpInterrupted.encode() ): Int</ID>
+    <ID>CyclomaticComplexMethod:OpRecovery.kt$OpRecovery$fun cleanupReplacedBackups( journal: OpJournal, backups: ReplaceBackupStore, backupPrefix: String, activeOpIds: Set&lt;String&gt; = emptySet(), serviceBusy: Boolean = false, parsePath: (String) -&gt; Path = { Paths.get(it) } ): List&lt;Path&gt;</ID>
+    <ID>CyclomaticComplexMethod:OpRecovery.kt$OpRecovery$fun cleanupTemps( journal: OpJournal, op: OpRecord, parsePath: (String) -&gt; Path = { Paths.get(it) }, minAgeMs: Long = 0L ): Int</ID>
+    <ID>CyclomaticComplexMethod:OpRecovery.kt$OpRecovery$fun recoverRename( journal: OpJournal, opId: String, complete: Boolean, parsePath: (String) -&gt; Path = { Paths.get(it) } ): RenameRecovery</ID>
+    <ID>CyclomaticComplexMethod:OpRecoveryCoordinator.kt$OpRecoveryCoordinator$internal suspend fun run(record: OpRecord, items: List&lt;OpItemRecord&gt;, defaultPolicy: ConflictPolicy): FileOpStats</ID>
+    <ID>CyclomaticComplexMethod:OpTransferExecutor.kt$OpTransferExecutor$internal suspend fun runCopyGroup(ctx: RunContext, groupItems: List&lt;OpItemRecord&gt;, defaultPolicy: ConflictPolicy)</ID>
+    <ID>CyclomaticComplexMethod:OpTransferExecutor.kt$OpTransferExecutor$internal suspend fun runTreeMove(ctx: RunContext, item: OpItemRecord, defaultPolicy: ConflictPolicy)</ID>
+    <ID>CyclomaticComplexMethod:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun copyOne( ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy, crossMove: Boolean )</ID>
+    <ID>CyclomaticComplexMethod:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun mergeMoveFile(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy)</ID>
+    <ID>CyclomaticComplexMethod:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun mergeTreeMove(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy)</ID>
+    <ID>CyclomaticComplexMethod:OpTreeEnumerator.kt$OpTreeEnumerator$internal fun enumerate(opId: String, kind: OpKind, sources: List&lt;Path&gt;, targetDir: Path, lazySizes: Boolean): List&lt;OpItemRecord&gt;</ID>
+    <ID>CyclomaticComplexMethod:PdfContentInterpreter.kt$PdfContentInterpreter$fun run(data: ByteArray, resources: Any?, depth: Int, baseCtm: DoubleArray)</ID>
+    <ID>CyclomaticComplexMethod:PdfFile.kt$PdfFile$private fun applyPredictor(data: ByteArray, parms: Map&lt;String, Any?&gt;?, maxOutput: Int): ByteArray</ID>
+    <ID>CyclomaticComplexMethod:PdfFile.kt$PdfFile$private fun ascii85(data: ByteArray, max: Int): ByteArray</ID>
+    <ID>CyclomaticComplexMethod:PdfFile.kt$PdfFile$private fun lzw(data: ByteArray, earlyChange: Int, max: Int): ByteArray</ID>
+    <ID>CyclomaticComplexMethod:PdfFile.kt$PdfFile$private fun objectFromStream(stmNum: Int, index: Int, wantedNum: Int): Any?</ID>
+    <ID>CyclomaticComplexMethod:PdfFile.kt$PdfFile$private fun parseIndirectAt(offset: Int, expectNum: Int?): Any?</ID>
+    <ID>CyclomaticComplexMethod:PdfFile.kt$PdfFile$private fun readXrefStream(offset: Int): Map&lt;String, Any?&gt;</ID>
+    <ID>CyclomaticComplexMethod:PdfFont.kt$PdfFontLoader$private fun cidWidths(d: Map&lt;String, Any?&gt;): ((Int) -&gt; Double)?</ID>
+    <ID>CyclomaticComplexMethod:PdfFont.kt$PdfFontLoader$private fun parseToUnicode(data: ByteArray): CMap</ID>
+    <ID>CyclomaticComplexMethod:PdfLexer.kt$PdfLexer$fun readValue(depth: Int = 0): Any?</ID>
+    <ID>CyclomaticComplexMethod:PdfLexer.kt$PdfLexer$private fun readArray(depth: Int): List&lt;Any?&gt;</ID>
+    <ID>CyclomaticComplexMethod:PdfLexer.kt$PdfLexer$private fun readDict(depth: Int): Map&lt;String, Any?&gt;</ID>
+    <ID>CyclomaticComplexMethod:PdfLexer.kt$PdfLexer$private fun readLiteralString(): PdfString</ID>
+    <ID>CyclomaticComplexMethod:PdfLexer.kt$PdfLexer$private fun readNumberOrRef(): Any?</ID>
+    <ID>CyclomaticComplexMethod:PdfTextDocument.kt$PdfTextDocument$private fun collectPages(): List&lt;PageNode&gt;</ID>
+    <ID>CyclomaticComplexMethod:PptxReader.kt$PptxReader$fun parse(file: File): Presentation</ID>
+    <ID>CyclomaticComplexMethod:PptxReader.kt$PptxReader$fun parse(zip: ZipFile): Presentation</ID>
+    <ID>CyclomaticComplexMethod:PptxReader.kt$PptxReader$fun parseSlide(xml: String, number: Int): Slide</ID>
+    <ID>CyclomaticComplexMethod:SplitZip.kt$SplitZip$fun check(zip: Path): SplitZipCheck</ID>
+    <ID>CyclomaticComplexMethod:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$fun check(file: Path, maxEntries: Int, maxDirectoryBytes: Long = MAX_DIRECTORY_BYTES): Verdict</ID>
+    <ID>CyclomaticComplexMethod:ZipCreator.kt$ZipCreator$fun plan(sources: List&lt;Path&gt;, isCancelled: () -&gt; Boolean = { false }): List&lt;ZipPlanEntry&gt;</ID>
+    <ID>CyclomaticComplexMethod:ZipModel.kt$ZipModel$@Synchronized fun renameBatch(renames: List&lt;Pair&lt;String, String&gt;&gt;): Int</ID>
+    <ID>CyclomaticComplexMethod:ZipModel.kt$ZipModel.Companion$fun load(archive: Path, maxEntries: Int = DEFAULT_MAX_ENTRIES, charset: java.nio.charset.Charset = Charsets.UTF_8): ZipLoad</ID>
+    <ID>CyclomaticComplexMethod:ZipRewriter.kt$ZipRewriter$fun extractOne(archive: Path, originalName: String, dest: Path)</ID>
+    <ID>CyclomaticComplexMethod:ZipRewriter.kt$ZipRewriter$fun write(model: ZipModel, isCancelled: () -&gt; Boolean = { false })</ID>
+    <ID>CyclomaticComplexMethod:ZipRewriter.kt$ZipRewriter$private fun verify(temp: Path, expected: List&lt;ZipEntryInfo&gt;)</ID>
+    <ID>EmptyCatchBlock:PdfFile.kt$PdfFile${}</ID>
+    <ID>EmptyClassBlock:OpJournal.kt$OpRecord${ }</ID>
+    <ID>EmptyClassBlock:ZipModel.kt$ZipLoad${ }</ID>
+    <ID>EmptyElseBlock:DocTextExtractor.kt$DocTextExtractor$if (fields.isNotEmpty()) fields.removeAt(fields.size - 1)</ID>
+    <ID>EmptyElseBlock:DocTextExtractor.kt$DocTextExtractor$if (fields.isNotEmpty()) fields[fields.size - 1] = false</ID>
+    <ID>EmptyElseBlock:PdfContentInterpreter.kt$PdfContentInterpreter$if (operands.size &gt; 512) operands.clear()</ID>
+    <ID>EmptyElseBlock:PdfContentInterpreter.kt$PdfContentInterpreter$if (raw.isNotEmpty()) skippedUnmapped = true</ID>
+    <ID>EmptyElseBlock:PdfFont.kt$PdfFontLoader$if (map.size &gt;= 70_000) break</ID>
+    <ID>EmptyElseBlock:PdfLexer.kt$PdfLexer$if (depth == 0) return PdfString(out.toByteArray())</ID>
+    <ID>EmptyElseBlock:PdfTextDocument.kt$PdfPageText$if (first &lt; 0) first = i</ID>
+    <ID>EmptyElseBlock:PptxReader.kt$PptxReader$if (r &lt; 0) break</ID>
+    <ID>FunctionNaming:OpJournal.kt$FileOpJournal$private fun OpKind_safe(name: String): OpItemKind</ID>
+    <ID>ImplicitDefaultLocale:OpJournal.kt$Tsv$String.format("%04x", c.code)</ID>
+    <ID>LongMethod:ArchiveExtractor.kt$ArchiveExtractor$private fun extractZipCentral(archive: Path, session: Session, raw: InputStream)</ID>
+    <ID>LongMethod:ArchiveOpEngine.kt$ArchiveOpEngine$fun extract( archive: Path, targetDir: Path, charset: Charset, opId: String, split: Boolean, onProgress: (entries: Int, bytes: Long) -&gt; Unit, checkCancelled: () -&gt; Unit, filter: EntryFilter = EntryFilter.ALL, finalNameOverride: String? = null, placeSelectedDirectly: Collection&lt;String&gt;? = null ): ArchiveOpStats</ID>
+    <ID>LongMethod:ArchiveRatioPipelineTest.kt$ArchiveRatioPipelineTest$@Test fun `later highly compressed entry after an earlier large entry is NOT given a weakened limit`()</ID>
+    <ID>LongMethod:DocTextExtractor.kt$DocTextExtractor$private fun readText(cfb: Cfb, w: ByteArray): String</ID>
+    <ID>LongMethod:ImageGeometry.kt$CropMath$fun resizeCrop( frame: FloatRect, handle: CropHandle, pointerX: Float, pointerY: Float, bounds: FloatRect, aspect: Float?, minSize: Float = MIN_SIZE ): FloatRect</ID>
+    <ID>LongMethod:OpJournal.kt$FileOpJournal$private fun parse(f: Path): Pair&lt;OpRecord?, List&lt;OpItemRecord&gt;&gt;</ID>
+    <ID>LongMethod:OpRecovery.kt$OpRecovery$fun cleanupReplacedBackups( journal: OpJournal, backups: ReplaceBackupStore, backupPrefix: String, activeOpIds: Set&lt;String&gt; = emptySet(), serviceBusy: Boolean = false, parsePath: (String) -&gt; Path = { Paths.get(it) } ): List&lt;Path&gt;</ID>
+    <ID>LongMethod:OpRecovery.kt$OpRecovery$fun recoverRename( journal: OpJournal, opId: String, complete: Boolean, parsePath: (String) -&gt; Path = { Paths.get(it) } ): RenameRecovery</ID>
+    <ID>LongMethod:OpTransferExecutor.kt$OpTransferExecutor$internal suspend fun runCopyGroup(ctx: RunContext, groupItems: List&lt;OpItemRecord&gt;, defaultPolicy: ConflictPolicy)</ID>
+    <ID>LongMethod:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun copyOne( ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy, crossMove: Boolean )</ID>
+    <ID>LongMethod:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun mergeTreeMove(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy)</ID>
+    <ID>LongMethod:OpTreeEnumerator.kt$OpTreeEnumerator$internal fun enumerate(opId: String, kind: OpKind, sources: List&lt;Path&gt;, targetDir: Path, lazySizes: Boolean): List&lt;OpItemRecord&gt;</ID>
+    <ID>LongMethod:PdfContentInterpreter.kt$PdfContentInterpreter$fun run(data: ByteArray, resources: Any?, depth: Int, baseCtm: DoubleArray)</ID>
+    <ID>LongMethod:PdfFont.kt$PdfFontLoader$private fun parseToUnicode(data: ByteArray): CMap</ID>
+    <ID>LongMethod:CoreRegressionTest.kt$CoreRegressionTest$@Test fun `writefile rejects implausible declared size before writing`()</ID>
+    <ID>LongMethod:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$fun check(file: Path, maxEntries: Int, maxDirectoryBytes: Long = MAX_DIRECTORY_BYTES): Verdict</ID>
+    <ID>LongParameterList:ArchiveExtractor.kt$ArchiveExtractor$( archive: Path, destinationDir: Path, onProgress: (entries: Int, bytes: Long) -&gt; Unit = { _, _ -&gt; }, checkCancelled: () -&gt; Unit = {}, filter: EntryFilter = EntryFilter.ALL, finalNameOverride: String? = null, onEntryWritten: (String) -&gt; Unit = {}, placeSelectedDirectly: Collection&lt;String&gt;? = null )</ID>
+    <ID>LongParameterList:ArchiveExtractor.kt$ArchiveExtractor.Session$( input: InputStream, target: Path, expectedSize: Long, expectedCrc: Long, knownCompressedSize: Long? = null, compressedBasis: (() -&gt; Long)? = null )</ID>
+    <ID>LongParameterList:ArchiveExtractor.kt$ArchiveExtractor.Session$( val root: Path, val caseSensitive: Boolean, val onProgress: (Int, Long) -&gt; Unit, val checkCancelled: () -&gt; Unit, val filter: EntryFilter, val onEntryWritten: (String) -&gt; Unit, val archiveBytes: Long = 0L )</ID>
+    <ID>LongParameterList:ArchiveInspector.kt$ArchiveInspector$( name: String, isDirectory: Boolean, size: Long, compressedSize: Long, modifiedAt: Long, isLink: Boolean )</ID>
+    <ID>LongParameterList:ArchiveOpEngine.kt$ArchiveOpEngine$( archive: Path, targetDir: Path, charset: Charset, opId: String, split: Boolean, onProgress: (entries: Int, bytes: Long) -&gt; Unit, checkCancelled: () -&gt; Unit, filter: EntryFilter = EntryFilter.ALL, finalNameOverride: String? = null, placeSelectedDirectly: Collection&lt;String&gt;? = null )</ID>
+    <ID>LongParameterList:AtomicIO.kt$AtomicIO$( src: Path, dst: Path, replace: Boolean = false, hash: Boolean = false, onProgress: (Long) -&gt; Unit = {}, checkCancelled: () -&gt; Unit = {}, preserveModifiedTime: Boolean = false )</ID>
+    <ID>LongParameterList:AtomicIO.kt$AtomicIO$( src: Path, dst: Path, sameVolume: Boolean, replace: Boolean = false, onProgress: (Long) -&gt; Unit = {}, checkCancelled: () -&gt; Unit = {}, dropPageCache: (Path) -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:CutAlgorithms.kt$CutAlgorithms$( px: IntArray, removed: BooleanArray, queue: IntArray, n: Int, from: Int, seedColor: Int, thr2: Int, edge2: Int, tail: Int )</ID>
+    <ID>LongParameterList:CutAlgorithms.kt$CutAlgorithms$( px: IntArray, w: Int, h: Int, seeds: IntArray, seedColor: Int, tolerance: Int, edgeStop: Int )</ID>
+    <ID>LongParameterList:CutAlgorithms.kt$CutAlgorithms$(src: FloatArray, dst: FloatArray, w: Int, h: Int, r: Int, horizontal: Boolean)</ID>
+    <ID>LongParameterList:FileOpEngine.kt$FileOpEngine$( private val journal: OpJournal, private val sameVolume: (Path, Path) -&gt; Boolean = { a, b -&gt; a.fileSystem == b.fileSystem }, private val resolveConflict: suspend (ConflictRequest) -&gt; ConflictDecision = { ConflictDecision(ConflictPolicy.SKIP, true) }, private val onProgress: (FileOpProgress) -&gt; Unit = {}, private val isCancelled: () -&gt; Boolean = { false }, private val dropPageCache: (Path) -&gt; Unit = {}, private val maxEnumeratedItems: Int = DEFAULT_MAX_ENUMERATED_ITEMS, private val parsePath: (String) -&gt; Path = { Paths.get(it) }, private val replaceBackups: ReplaceBackupStore? = null, private val usableSpaceOf: (Path) -&gt; Long? = { dir -&gt; try { val v = java.io.File(dir.toString()).usableSpace if (v &gt; 0L) v else null } catch (_: Exception) { null } } )</ID>
+    <ID>LongParameterList:ImageGeometry.kt$CropMath$( frame: FloatRect, handle: CropHandle, pointerX: Float, pointerY: Float, bounds: FloatRect, aspect: Float?, minSize: Float = MIN_SIZE )</ID>
+    <ID>LongParameterList:OpJournal.kt$OpJournal$( opId: String, index: Int, state: ItemState, extra: String = "", error: String = "", dst: String = "" )</ID>
+    <ID>LongParameterList:OpJournal.kt$OpJournal$(opId: String, state: OpState, ok: Int, failed: Int, skipped: Int, message: String = "")</ID>
+    <ID>LongParameterList:OpRecovery.kt$OpRecovery$( journal: OpJournal, backups: ReplaceBackupStore, backupPrefix: String, activeOpIds: Set&lt;String&gt; = emptySet(), serviceBusy: Boolean = false, parsePath: (String) -&gt; Path = { Paths.get(it) } )</ID>
+    <ID>LongParameterList:OpTransferExecutor.kt$OpTransferExecutor$( ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy, crossMove: Boolean )</ID>
+    <ID>LongParameterList:OpTransferExecutor.kt$OpTransferExecutor$( private val journal: OpJournal, private val treeEnumerator: OpTreeEnumerator, private val maxEnumeratedItems: Int, private val dropPageCache: (Path) -&gt; Unit, private val resolveConflict: suspend (ConflictRequest) -&gt; ConflictDecision, private val parsePath: (String) -&gt; Path, private val cancelCheck: () -&gt; Unit, private val replaceBackups: ReplaceBackupStore? = null )</ID>
+    <ID>LongParameterList:OpTransferExecutor.kt$OpTransferExecutor$( src: Path, dst: Path, replaceExisting: Boolean, opId: String = "", checkCancelled: () -&gt; Unit = {}, move: (src: Path, dst: Path, replace: Boolean) -&gt; Unit = { s, d, replace -&gt; AtomicIO.moveAtomicOrFallback(s, d, replace) } )</ID>
+    <ID>LongParameterList:OpTreeEnumerator.kt$OpTreeEnumerator$( opId: String, group: Int, sourceRoot: Path, dstRoot: Path, items: ArrayList&lt;OpItemRecord&gt;, startIndex: Int, checkItemsCap: () -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:PdfContentInterpreter.kt$PdfContentInterpreter.Gs$( var ctm: DoubleArray, var font: PdfFont?, var size: Double, var leading: Double, var tc: Double, var tw: Double, var th: Double )</ID>
+    <ID>LongParameterList:PdfResourceBudget.kt$PdfResourceBudget$( val maxStreamBytes: Int = DEFAULT_MAX_STREAM_BYTES, val maxTotalStreamBytes: Long = DEFAULT_MAX_TOTAL_STREAM_BYTES, val maxFilterChain: Int = DEFAULT_MAX_FILTER_CHAIN, val maxXrefEntries: Int = DEFAULT_MAX_XREF_ENTRIES, val maxObjectsPerStream: Int = DEFAULT_MAX_OBJECTS_PER_STREAM, val maxCachedObjects: Int = DEFAULT_MAX_CACHED_OBJECTS, val maxPageContentBytes: Int = DEFAULT_MAX_PAGE_CONTENT_BYTES )</ID>
+    <ID>LongParameterList:ReplaceBackup.kt$ReplaceBackupRecovery$( rec: ReplaceBackupStore.Record, store: ReplaceBackupStore, journal: OpJournal, parsePath: (String) -&gt; Path, isNewestForTarget: Boolean, restored: MutableList&lt;String&gt;, removed: MutableList&lt;String&gt;, kept: MutableList&lt;String&gt;, errors: MutableList&lt;String&gt; )</ID>
+    <ID>LongParameterList:SplitZip.kt$SplitZip$( zip: Path, destinationDir: Path, limits: ExtractLimits, charset: java.nio.charset.Charset = Charsets.UTF_8, onProgress: (entries: Int, bytes: Long) -&gt; Unit = { _, _ -&gt; }, checkCancelled: () -&gt; Unit = {}, filter: EntryFilter = EntryFilter.ALL, finalNameOverride: String? = null )</ID>
+    <ID>LoopWithTooManyJumpStatements:ArchiveExtractor.kt$ArchiveExtractor$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ArchiveExtractor.kt$ArchiveExtractor$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ArchiveExtractor.kt$ArchiveExtractor.Session$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ArchiveInspector.kt$ArchiveInspector$while</ID>
+    <ID>LoopWithTooManyJumpStatements:CutAlgorithms.kt$CutAlgorithms$for</ID>
+    <ID>LoopWithTooManyJumpStatements:DocTextExtractor.kt$DocTextExtractor$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ExifOrientation.kt$ExifOrientation$while</ID>
+    <ID>LoopWithTooManyJumpStatements:MiniXml.kt$MiniXml$while</ID>
+    <ID>LoopWithTooManyJumpStatements:OpPathValidation.kt$OpPathValidation$while</ID>
+    <ID>LoopWithTooManyJumpStatements:OpRecovery.kt$OpRecovery$for</ID>
+    <ID>LoopWithTooManyJumpStatements:OpTransferExecutor.kt$OpTransferExecutor$for</ID>
+    <ID>LoopWithTooManyJumpStatements:PdfContentInterpreter.kt$PdfContentInterpreter$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PdfFile.kt$PdfFile$for</ID>
+    <ID>LoopWithTooManyJumpStatements:PdfFile.kt$PdfFile$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PdfFont.kt$PdfFontLoader$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PdfLexer.kt$PdfLexer$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PptxReader.kt$PptxReader$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ZipCreator.kt$ZipCreator$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ZipModel.kt$ZipModel$for</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$0.114f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$0.15f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$0.299f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$0.35f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$0.45f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$0.587f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$0.8f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$100</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$100f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$128f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$18</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$20</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$255f</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$3</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust$5</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust.Companion$20</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust.Companion$4</ID>
+    <ID>MagicNumber:Adjust.kt$Adjust.Companion$5</ID>
+    <ID>MagicNumber:AppDispatchers.kt$AppDispatchers$4</ID>
+    <ID>MagicNumber:ArchiveExtractor.kt$ArchiveExtractor$100_000</ID>
+    <ID>MagicNumber:ArchiveExtractor.kt$ArchiveExtractor$1024</ID>
+    <ID>MagicNumber:ArchiveExtractor.kt$ArchiveExtractor$64</ID>
+    <ID>MagicNumber:ArchiveExtractor.kt$ArchiveExtractor$8</ID>
+    <ID>MagicNumber:ArchiveExtractor.kt$ArchiveExtractor.Session$1024</ID>
+    <ID>MagicNumber:ArchiveExtractor.kt$ArchiveExtractor.Session$64</ID>
+    <ID>MagicNumber:ArchiveExtractor.kt$ExtractLimits$1024</ID>
+    <ID>MagicNumber:ArchiveExtractor.kt$ExtractLimits$20</ID>
+    <ID>MagicNumber:ArchiveExtractor.kt$ExtractLimits$256</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$0x37</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$0x4B</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$0x50</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$0x58</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$0x5A</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$0x7A</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$0x8B</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$3</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$4</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$5</ID>
+    <ID>MagicNumber:ArchiveFormat.kt$ArchiveFormat$6</ID>
+    <ID>MagicNumber:ArchiveInspector.kt$ArchiveInspector$1024</ID>
+    <ID>MagicNumber:ArchiveInspector.kt$ArchiveInspector$256</ID>
+    <ID>MagicNumber:ArchiveInspector.kt$ArchiveInspector$64</ID>
+    <ID>MagicNumber:ArchiveInspector.kt$ArchiveInspector.PreviewLimitInputStream$1024</ID>
+    <ID>MagicNumber:ArchiveInspector.kt$ArchiveInspector.PreviewLimitInputStream$8</ID>
+    <ID>MagicNumber:BatchRename.kt$BatchRename$3</ID>
+    <ID>MagicNumber:BatchRename.kt$RenameEngine$8</ID>
+    <ID>MagicNumber:BoundedLruCache.kt$BoundedLruCache$0.75f</ID>
+    <ID>MagicNumber:BoundedLruCache.kt$BoundedLruCache$16</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$0.02f</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$0.25f</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$0.5f</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$0.75f</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$0.85f</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$0xFF</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$100</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$100f</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$16</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$24</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$255</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$255f</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$3</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$4</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$442</ID>
+    <ID>MagicNumber:CutAlgorithms.kt$CutAlgorithms$8</ID>
+    <ID>MagicNumber:CutShapes.kt$CutShapes$3</ID>
+    <ID>MagicNumber:DocFingerprint.kt$DocFingerprint$32</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x0100</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x0200</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x07</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x09</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x0A</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x0B</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x0C</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x11</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x13</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x14</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x15</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x1A</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x1E</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x20</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x3FFFFFFF</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0x40000000</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0xA5EC</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$0xFF</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$12</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$16</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$3</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$33</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$4</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$5</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$512</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor$8</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x1E</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x20</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x2C</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x30</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x38</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x3C</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x40</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x42</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x44</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x4C</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x74</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$0x78</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$109</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$128</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$4</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$4096</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$5</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$512</ID>
+    <ID>MagicNumber:DocTextExtractor.kt$DocTextExtractor.Cfb$64</ID>
+    <ID>MagicNumber:DraftStore.kt$DraftStore$16</ID>
+    <ID>MagicNumber:DraftStore.kt$DraftStore$3</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0x0112</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0x45</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0x66</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0x69</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0x78</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0xD0</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0xD7</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0xD8</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0xDA</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0xE1</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$0xFF</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$12</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$16</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$180</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$24</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$270</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$3</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$4</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$5</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$6</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$7</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$8</ID>
+    <ID>MagicNumber:ExifOrientation.kt$ExifOrientation$90</ID>
+    <ID>MagicNumber:FileOpEngine.kt$FileOpEngine.Companion$20</ID>
+    <ID>MagicNumber:FileOpEngine.kt$FileOpEngine.Companion$8</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform$0.01f</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform$180f</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform$3</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform$4</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform$45f</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform$90f</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform.Companion$0.01f</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform.Companion$360f</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform.Companion$4</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform.Companion$45f</ID>
+    <ID>MagicNumber:ImageTransform.kt$ImageTransform.Companion$90f</ID>
+    <ID>MagicNumber:MiniXml.kt$MiniXml$10</ID>
+    <ID>MagicNumber:MiniXml.kt$MiniXml$16</ID>
+    <ID>MagicNumber:MiniXml.kt$MiniXml$3</ID>
+    <ID>MagicNumber:MiniXml.kt$MiniXml$4</ID>
+    <ID>MagicNumber:MiniXml.kt$MiniXml$9</ID>
+    <ID>MagicNumber:MiniXml.kt$XNode$4</ID>
+    <ID>MagicNumber:NameRules.kt$NameRules$16</ID>
+    <ID>MagicNumber:OpJournal.kt$FileOpJournal$10</ID>
+    <ID>MagicNumber:OpJournal.kt$FileOpJournal$3</ID>
+    <ID>MagicNumber:OpJournal.kt$FileOpJournal$4</ID>
+    <ID>MagicNumber:OpJournal.kt$FileOpJournal$5</ID>
+    <ID>MagicNumber:OpJournal.kt$FileOpJournal$6</ID>
+    <ID>MagicNumber:OpJournal.kt$FileOpJournal$7</ID>
+    <ID>MagicNumber:OpJournal.kt$FileOpJournal$8</ID>
+    <ID>MagicNumber:OpJournal.kt$FileOpJournal$9</ID>
+    <ID>MagicNumber:OpJournal.kt$Tsv$0x20</ID>
+    <ID>MagicNumber:OpJournal.kt$Tsv$0x7F</ID>
+    <ID>MagicNumber:OpJournal.kt$Tsv$16</ID>
+    <ID>MagicNumber:OpJournal.kt$Tsv$5</ID>
+    <ID>MagicNumber:OpJournal.kt$Tsv$6</ID>
+    <ID>MagicNumber:OpMessage.kt$OpMessage.Companion$3</ID>
+    <ID>MagicNumber:OpTransferExecutor.kt$OpTransferExecutor$8</ID>
+    <ID>MagicNumber:OpTreeEnumerator.kt$OpTreeEnumerator$1024</ID>
+    <ID>MagicNumber:PathRedactor.kt$PathRedactor$6</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$0.5</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$0xff</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$100.0</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$1000.0</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$256</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$3</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$3_000_000</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$4</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$5</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$512</ID>
+    <ID>MagicNumber:PdfContentInterpreter.kt$PdfContentInterpreter$6</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$0.75f</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$0xff</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$0xffffffffL</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$10</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$1024</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$11</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$12</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$16</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$20</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$2048</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$24</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$256</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$257</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$3</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$32</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$32L</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$4</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$4096</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$5</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$512</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$6</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$64L</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$7</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$8</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$84</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$85</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile$9</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile.&lt;no name provided&gt;$0.75f</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile.&lt;no name provided&gt;$16</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile.&lt;no name provided&gt;$4</ID>
+    <ID>MagicNumber:PdfFile.kt$PdfFile.&lt;no name provided&gt;$8</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFont$0xff</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFont$1000.0</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFont$32</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFont$8</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$0x09</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$0x0A</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$0xFFFF</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$0xff</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$1000.0</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$127</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$160</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$255</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$256</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$2_000_000</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$3</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$32</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$70_000</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader$8</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader.Companion$0x10FFFF</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader.Companion$0xD800</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader.Companion$0xDFFF</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader.Companion$16</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader.Companion$3</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader.Companion$5</ID>
+    <ID>MagicNumber:PdfFont.kt$PdfFontLoader.Companion$7</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer$0xff</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer$10</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer$100000</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer$12</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer$20</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer$3</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer$4</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer$64</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer$8</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer.Companion$10</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer.Companion$12</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer.Companion$13</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer.Companion$32</ID>
+    <ID>MagicNumber:PdfLexer.kt$PdfLexer.Companion$9</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfPageText$0.3</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfPageText$0.5</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfPageText$0.95</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfPageText$1.25</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfPageText$3</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument$16</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument$24</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument$3</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument$360</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument$4</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument$612.0</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument$64</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument$792.0</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.&lt;no name provided&gt;$0.75f</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.&lt;no name provided&gt;$16</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.&lt;no name provided&gt;$64</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x0131</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x0141</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x0142</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x0152</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x0153</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x0160</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x0161</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x0178</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x017D</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x017E</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x0192</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2013</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2014</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2018</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2019</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x201A</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x201C</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x201D</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x201E</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2020</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2021</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2022</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2026</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2030</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2039</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x203A</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2044</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x20AC</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2122</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x2212</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x80</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x81</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x82</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x83</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x84</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x85</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x86</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x87</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x88</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x89</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x8A</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x8B</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x8C</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x8D</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x8E</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x8F</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x90</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x91</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x92</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x93</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x94</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x95</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x96</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x97</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x98</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x99</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x9A</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x9B</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x9C</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x9D</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x9E</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0x9F</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0xA0</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0xAD</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0xFB01</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0xFB02</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0xFFFD</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$0xff</ID>
+    <ID>MagicNumber:PdfTextDocument.kt$PdfTextDocument.Companion$3</ID>
+    <ID>MagicNumber:PptxReader.kt$PptxReader$1024</ID>
+    <ID>MagicNumber:PptxReader.kt$PptxReader$16</ID>
+    <ID>MagicNumber:PptxReader.kt$PptxReader$3</ID>
+    <ID>MagicNumber:PptxReader.kt$PptxReader$4</ID>
+    <ID>MagicNumber:PptxReader.kt$PptxReader$64</ID>
+    <ID>MagicNumber:PptxReader.kt$PptxReader$8</ID>
+    <ID>MagicNumber:ReplaceBackup.kt$ReplaceBackupStore$12</ID>
+    <ID>MagicNumber:ReplaceBackup.kt$ReplaceBackupStore$3</ID>
+    <ID>MagicNumber:ReplaceBackup.kt$ReplaceBackupStore$4</ID>
+    <ID>MagicNumber:ReplaceBackup.kt$ReplaceBackupStore$5</ID>
+    <ID>MagicNumber:ReplaceBackup.kt$ReplaceBackupStore$6</ID>
+    <ID>MagicNumber:SearchEngine.kt$SearchEngine$64</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$0x03</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$0x04</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$0x07</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$0x08</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$0x4B</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$0x50</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$1024</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$3</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$4</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$64</ID>
+    <ID>MagicNumber:SplitZip.kt$SplitZip$999</ID>
+    <ID>MagicNumber:TextCodec.kt$TextCodec$3</ID>
+    <ID>MagicNumber:TextFile.kt$TextFile$8192</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$0xFF</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$0xFFFFFFFFL</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$0xFFFFL</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$10</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$12</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$16</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$28</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$30</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$32</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$4</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$40</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$48</ID>
+    <ID>MagicNumber:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$8</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel$0x1ED</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel$128</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel$16</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel$256</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel$32</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel$4</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel$64</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel$8</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel.Companion$0xFFF</ID>
+    <ID>MagicNumber:ZipModel.kt$ZipModel.Companion$16</ID>
+    <ID>MagicNumber:ZipRewriter.kt$ZipRewriter$1024</ID>
+    <ID>MagicNumber:ZipRewriter.kt$ZipRewriter$64</ID>
+    <ID>MagicNumber:ZipRewriter.kt$ZipRewriter.ZipOut$0x4000</ID>
+    <ID>MagicNumber:ZipRewriter.kt$ZipRewriter.ZipOut$0x8000</ID>
+    <ID>MagicNumber:ZipRewriter.kt$ZipRewriter.ZipOut$0xFFF</ID>
+    <ID>MaxLineLength:Adjust.kt$Adjust$floatArrayOf(1f + w, 0f, 0f, 0f, warmOffset, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f - w, 0f, -warmOffset, 0f, 0f, 0f, 1f, 0f)</ID>
+    <ID>MaxLineLength:Adjust.kt$Adjust$floatArrayOf(1f, 0f, 0f, 0f, brightOffset, 0f, 1f, 0f, 0f, brightOffset, 0f, 0f, 1f, 0f, brightOffset, 0f, 0f, 0f, 1f, 0f)</ID>
+    <ID>MaxLineLength:Adjust.kt$Adjust$floatArrayOf(con, 0f, 0f, 0f, conOffset, 0f, con, 0f, 0f, conOffset, 0f, 0f, con, 0f, conOffset, 0f, 0f, 0f, 1f, 0f)</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$ArchiveExtractor$ArchiveFormat.Kind.XZ -&gt; xzStream(raw, limits.xzMemoryLimitKb).use { session.copySingle(it, finalName) }</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$ArchiveExtractor$if (!direct &amp;&amp; Files.exists(finalPath, LinkOption.NOFOLLOW_LINKS)) throw FileAlreadyExistsException(finalPath.toString())</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$ArchiveExtractor$if (!direct) NameRules.problem(finalName, strictFat = false)?.let { throw UnsafeEntryException("invalid output name ($it): $finalName") }</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$ArchiveExtractor$if (++session.entries &gt; limits.maxEntries) throw ArchiveLimitException("too many entries (&gt; ${limits.maxEntries})")</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$ArchiveExtractor$return if (Files.isDirectory(only) &amp;&amp; only.fileName.toString().equals(finalName, ignoreCase = true)) only else tmp</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$ArchiveExtractor$val naturalName = if (isSingleFile) ArchiveFormat.singleFileName(archiveName) else ArchiveFormat.folderName(archiveName)</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$ArchiveExtractor$val session = Session(root, probeCaseSensitive(tmp), onProgress, checkCancelled, filter, onEntryWritten, archiveBytes)</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$ArchiveExtractor$while (i &lt;= 100_000 &amp;&amp; Files.exists(dest.resolve(name), LinkOption.NOFOLLOW_LINKS)) { name = "$stem ($i)$ext"; i++ }</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$ArchiveExtractor.Session$if (++entries &gt; limits.maxEntries) throw ArchiveLimitException("too many entries (&gt; ${limits.maxEntries})")</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$SafeResolve$NameRules.problem(part, strictFat = false)?.let { throw UnsafeEntryException("invalid component ($it): $entryName") }</ID>
+    <ID>MaxLineLength:ArchiveExtractor.kt$SafeResolve$if (clean.startsWith("/") || WIN_DRIVE.containsMatchIn(clean)) throw UnsafeEntryException("absolute path: $entryName")</ID>
+    <ID>MaxLineLength:ArchiveExtractorSec05Test.kt$ArchiveExtractorSec05Test$RatioGuard.exceeds(written = Long.MAX_VALUE, compressed = Long.MAX_VALUE, maxRatio = 200L, slack = 1L shl 20)</ID>
+    <ID>MaxLineLength:ArchiveOpEngine.kt$ArchiveOpEngine$ArchiveOpStats(ok = validItems.size, failed = 0, skipped = items.size - validItems.size, finalPath = created)</ID>
+    <ID>MaxLineLength:ArchiveOpEngine.kt$ArchiveOpEngine$journal.finishOp(opId, OpState.FINISHED, validItems.size, 0, items.size - validItems.size, OpMessage.ArchiveCreated.encode())</ID>
+    <ID>MaxLineLength:BatchRename.kt$BatchRename$built.forEach { (name, _, _) -&gt; counts[name.lowercase(Locale.ROOT)] = (counts[name.lowercase(Locale.ROOT)] ?: 0) + 1 }</ID>
+    <ID>MaxLineLength:BatchRename.kt$RenameEngine$Triple(s.from.toAbsolutePath().normalize(), s.temp.toAbsolutePath().normalize(), s.to.toAbsolutePath().normalize())</ID>
+    <ID>MaxLineLength:BatchRename.kt$RenameEngine$if (sources.any { !Files.exists(it, LinkOption.NOFOLLOW_LINKS) }) return IOException("rename source does not exist")</ID>
+    <ID>MaxLineLength:BatchRename.kt$RenameEngine$if (temps.any { Files.exists(it, LinkOption.NOFOLLOW_LINKS) }) return IOException("temporary rename path already exists")</ID>
+    <ID>MaxLineLength:BatchRename.kt$RenameEngine$if (temps.any { it in sources || it in targets }) return IOException("temporary path overlaps a source or final target")</ID>
+    <ID>MaxLineLength:DocTextExtractor.kt$DocTextExtractor$private val SIGNATURE = byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte(), 0xA1.toByte(), 0xB1.toByte(), 0x1A, 0xE1.toByte())</ID>
+    <ID>MaxLineLength:DocTextExtractor.kt$DocTextExtractor.Cfb$val root = entries.firstOrNull { it.type == 5 } ?: throw DocFormatException(DocFormatException.Reason.CORRUPT)</ID>
+    <ID>MaxLineLength:FileOpEngine.kt$FileOpEngine$)</ID>
+    <ID>MaxLineLength:FileOpEngine.kt$FileOpEngine$suspend</ID>
+    <ID>MaxLineLength:ImageGeometry.kt$CropMath$val dragsBottom = handle == CropHandle.BOTTOM_LEFT || handle == CropHandle.BOTTOM || handle == CropHandle.BOTTOM_RIGHT</ID>
+    <ID>MaxLineLength:ImageGeometry.kt$CropMath$val dragsRight = handle == CropHandle.TOP_RIGHT || handle == CropHandle.RIGHT || handle == CropHandle.BOTTOM_RIGHT</ID>
+    <ID>MaxLineLength:MimeTypes.kt$MimeTypes$name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT).let { if (it.isEmpty()) null else BY_EXTENSION[it] }</ID>
+    <ID>MaxLineLength:MiniXml.kt$XNode$fun isElement(qualified: String): Boolean</ID>
+    <ID>MaxLineLength:NameRules.kt$NameRules$if (name.any { it == '/' || it == '\u0000' || it.isISOControl() || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' }) return NameProblem.FORBIDDEN_CHAR</ID>
+    <ID>MaxLineLength:OpJournal.kt$FileOpJournal$override</ID>
+    <ID>MaxLineLength:OpJournal.kt$FileOpJournal$record.createdAt.toString()</ID>
+    <ID>MaxLineLength:OpJournal.kt$FileOpJournal$require(state == OpState.RUNNING || state == OpState.INTERRUPTED) { "cannot append items to a finished operation" }</ID>
+    <ID>MaxLineLength:OpJournal.kt$FileOpJournal$sources = Tsv.decode(cols.getOrElse(6) { "" }).split('\u0001').filter { it.isNotEmpty() }</ID>
+    <ID>MaxLineLength:OpJournal.kt$FileOpJournal$val line = listOf("F", state.name, System.currentTimeMillis().toString(), ok.toString(), failed.toString(), skipped.toString(), Tsv.encode(message)).joinToString("\t")</ID>
+    <ID>MaxLineLength:OpRecovery.kt$OpRecovery$error = if (toExists) OpMessage.DestinationExistsRestored.encode() else OpMessage.Cancelled.encode()</ID>
+    <ID>MaxLineLength:OpRecovery.kt$OpRecovery$journal.updateItem(opId, item.index, ItemState.SKIPPED, error = OpMessage.DestinationExists().encode())</ID>
+    <ID>MaxLineLength:OpRecovery.kt$OpRecovery$journal.updateItem(opId, item.index, ItemState.SKIPPED, error = OpMessage.SourceMissing.encode())</ID>
+    <ID>MaxLineLength:OpRecoveryCoordinator.kt$OpRecoveryCoordinator$val ctx = RunContext(record, items.size, FileOpEngine.saturatedSumCapped(items.asSequence().map { it.size }), onProgress)</ID>
+    <ID>MaxLineLength:OpTransferExecutor.kt$OpTransferExecutor$if (subItems.size &gt; maxEnumeratedItems) throw IOException("enumeration exceeded $maxEnumeratedItems items; merge refused")</ID>
+    <ID>MaxLineLength:OpTransferExecutor.kt$OpTransferExecutor$journal.updateItem(item.opId, item.index, ItemState.FAILED, error = OpMessage.MergeSubFailed(subFailed).encode())</ID>
+    <ID>MaxLineLength:OpTransferExecutor.kt$OpTransferExecutor$journal.updateItem(record.id, item.index, ItemState.DONE, dst = alternative.toString())</ID>
+    <ID>MaxLineLength:OpTransferExecutor.kt$OpTransferExecutor$private suspend</ID>
+    <ID>MaxLineLength:OpTreeEnumerator.kt$OpTreeEnumerator$internal</ID>
+    <ID>MaxLineLength:PdfContentInterpreter.kt$PdfContentInterpreter$"'" -&gt; { moveLine(0.0, -gs.leading); (operands.lastOrNull() as? PdfString)?.let { show(it.bytes, false) } }</ID>
+    <ID>MaxLineLength:PdfContentInterpreter.kt$PdfContentInterpreter$"\"" -&gt; { moveLine(0.0, -gs.leading); (operands.lastOrNull() as? PdfString)?.let { show(it.bytes, false) } }</ID>
+    <ID>MaxLineLength:PdfContentInterpreter.kt$PdfContentInterpreter$if (!first &amp;&amp; adj &lt; -SPACE_ADJUST &amp;&amp; sb.isNotEmpty() &amp;&amp; !sb.last().isWhitespace()) sb.append(' ')</ID>
+    <ID>MaxLineLength:PdfContentInterpreter.kt$PdfContentInterpreter$val data2 = try { doc.decodeStream(x) } catch (e: PdfBudgetException) { throw e } catch (e: PdfFormatException) { null }</ID>
+    <ID>MaxLineLength:PdfFile.kt$PdfFile$"LZWDecode", "LZW" -&gt; applyPredictor(lzw(data, int(parms[i]?.get("EarlyChange")) ?: 1, maxOutput), parms[i], maxOutput)</ID>
+    <ID>MaxLineLength:PdfFile.kt$PdfFile$val bytes = intArrayOf(((v shr 24) and 0xff).toInt(), ((v shr 16) and 0xff).toInt(), ((v shr 8) and 0xff).toInt(), (v and 0xff).toInt())</ID>
+    <ID>MaxLineLength:PdfFile.kt$PdfFile$val parsed = parseIndirectAt(offset, expectNum = null) as? PdfStream ?: throw PdfFormatException("xref stream expected")</ID>
+    <ID>MaxLineLength:PdfFile.kt$PdfFile$val slot = table.getOrNull(index)?.takeIf { it.first == wantedNum } ?: table.firstOrNull { it.first == wantedNum } ?: return null</ID>
+    <ID>MaxLineLength:PdfFile.kt$PdfFile$while (bitCnt &lt; bits &amp;&amp; idx &lt; data.size) { bitBuf = (bitBuf shl 8) or (data[idx++].toInt() and 0xff); bitCnt += 8 }</ID>
+    <ID>MaxLineLength:PdfFile.kt$PdfFile.&lt;no name provided&gt;$override fun removeEldestEntry(eldest: MutableMap.MutableEntry&lt;Int, Pair&lt;List&lt;Pair&lt;Int, Int&gt;&gt;, ByteBuffer&gt;&gt;?)</ID>
+    <ID>MaxLineLength:PdfFont.kt$PdfFontLoader$is PdfString -&gt; if (v.bytes.size &gt;= 2) String(v.bytes, Charsets.UTF_16BE) else if (v.bytes.size == 1) String(v.bytes, Charsets.ISO_8859_1) else null</ID>
+    <ID>MaxLineLength:PdfFont.kt$PdfFontLoader.Companion$"space" to " "</ID>
+    <ID>MaxLineLength:PdfFont.kt$PdfFontLoader.Companion$name.substring(1).toIntOrNull(16)?.takeIf { validCode(it) }?.let { return String(Character.toChars(it)) }</ID>
+    <ID>MaxLineLength:PdfLexer.kt$PdfLexer$if (c == '&gt;'.code &amp;&amp; pos &lt; limit &amp;&amp; at(pos) == '&gt;'.code) { pos++; PdfKeyword("&gt;&gt;") } else PdfKeyword(c.toChar().toString())</ID>
+    <ID>MaxLineLength:PdfLexer.kt$PdfLexer$while (n &lt; 3 &amp;&amp; pos &lt; limit &amp;&amp; at(pos) in '0'.code..'7'.code) { v = v * 8 + (at(pos) - '0'.code); pos++; n++ }</ID>
+    <ID>MaxLineLength:PdfLexer.kt$PdfLexer$while (p &lt; limit &amp;&amp; at(p) in '0'.code..'9'.code &amp;&amp; gen &lt; 100000) { gen = gen * 10 + (at(p) - '0'.code); p++ }</ID>
+    <ID>MaxLineLength:PdfTextDocument.kt$PdfPageText$class</ID>
+    <ID>MaxLineLength:PdfTextDocument.kt$PdfTextDocument$return PdfPageText(interp.text(), interp.runs, box, ((file.int(node.rotate) ?: 0) % 360 + 360) % 360, interp.skippedUnmapped)</ID>
+    <ID>MaxLineLength:PdfTextDocument.kt$PdfTextDocument$val f = if (num == null) inlineFontCache.getOrPut(d) { PdfFontLoader(file).load(d) } else PdfFontLoader(file).load(d)</ID>
+    <ID>MaxLineLength:PdfTextDocument.kt$PdfTextDocument.Companion$if (b.size &gt;= 2 &amp;&amp; b[0] == 0xFE.toByte() &amp;&amp; b[1] == 0xFF.toByte()) return String(b, 2, b.size - 2, Charsets.UTF_16BE)</ID>
+    <ID>MaxLineLength:PdfTextDocument.kt$PdfTextDocument.Companion$if (b.size &gt;= 2 &amp;&amp; b[0] == 0xFF.toByte() &amp;&amp; b[1] == 0xFE.toByte()) return String(b, 2, b.size - 2, Charsets.UTF_16LE)</ID>
+    <ID>MaxLineLength:PdfTextDocument.kt$PdfTextDocument.Companion$if (b.size &gt;= 3 &amp;&amp; b[0] == 0xEF.toByte() &amp;&amp; b[1] == 0xBB.toByte() &amp;&amp; b[2] == 0xBF.toByte()) return String(b, 3, b.size - 3, Charsets.UTF_8)</ID>
+    <ID>MaxLineLength:PdfTextDocument.kt$PdfTextDocument.Companion$internal fun open(bytes: ByteArray, budget: PdfResourceBudget): PdfTextDocument</ID>
+    <ID>MaxLineLength:PdfTextDocument.kt$PdfTextDocument.Companion$private</ID>
+    <ID>MaxLineLength:CoreRegressionTest.kt$CoreRegressionTest$for (b in crc.value.toString(16).padStart(8, '0').chunked(2).map { it.toInt(16).toByte() }) out.write(byteArrayOf(b))</ID>
+    <ID>MaxLineLength:CoreRegressionTest.kt$CoreRegressionTest$w("3 0 obj\n&lt;&lt; /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources &lt;&lt; /Font &lt;&lt; /F1 5 0 R &gt;&gt; &gt;&gt; /Contents 4 0 R &gt;&gt;\nendobj\n")</ID>
+    <ID>MaxLineLength:PptxReader.kt$PptxReader$"title", "ctrTitle" -&gt; if (title.isEmpty()) title = paras.joinToString(" ") { it.text.trim() }</ID>
+    <ID>MaxLineLength:PptxReader.kt$PptxReader$file.inputStream().use { s -&gt; var k = 0; while (k &lt; 4) { val r = s.read(head, k, 4 - k); if (r &lt; 0) break; k += r }; k }</ID>
+    <ID>MaxLineLength:PptxReader.kt$PptxReader$if</ID>
+    <ID>MaxLineLength:ReplaceBackup.kt$ReplaceBackupStore$listOf("V1", Tsv.encode(rec.opId), Tsv.encode(rec.original), Tsv.encode(rec.backup), rec.createdAt.toString())</ID>
+    <ID>MaxLineLength:SpacePreflightTest.kt$SpacePreflightTest$"need MAX-1 + 1 MiB overflows to a tiny number if unsaturated — must still be insufficient even at MAX avail"</ID>
+    <ID>MaxLineLength:SplitZip.kt$SplitZip$tryOrNull { Files.readAttributes(part, java.nio.file.attribute.BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS).size() }</ID>
+    <ID>MaxLineLength:TempCleanupTest.kt$TempCleanupTest$listOf(OpItemRecord("opE", 0, OpItemKind.FILE, ItemState.PENDING, "e.txt", work.resolve("e.txt").toString()))</ID>
+    <ID>MaxLineLength:TextFile.kt$TextFile$return DecodedText(TextCodec.decodeLenient(bytes, Charsets.ISO_8859_1), Charsets.ISO_8859_1, ByteArray(0), true)</ID>
+    <ID>MaxLineLength:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$if (le32(header, 0) != CEN_SIG) return Verdict.Inconsistent("central header signature broken at offset $pos")</ID>
+    <ID>MaxLineLength:ZipCreator.kt$ZipCreator$if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) throw ZipCreateException(OpMessage.DestinationExists(destination.toString()).encode())</ID>
+    <ID>MaxLineLength:ZipCreator.kt$ZipCreator$tryOrNull { Files.readAttributes(file, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS).size() } ?: 0L</ID>
+    <ID>MaxLineLength:ZipModel.kt$ZipModel$if (folder.isNotEmpty() &amp;&amp; map[folder]?.isDirectory != true) throw ZipEditException(ZipEditException.Reason.MISSING, folder)</ID>
+    <ID>MaxLineLength:ZipModel.kt$ZipModel$out += CollectedEntry("$prefix$base", false, runCatching { Files.size(child) }.getOrDefault(0L), lastModifiedOf(child), posixModeOf(child), child)</ID>
+    <ID>MaxLineLength:ZipModel.kt$ZipModel$size = Files.size(file)</ID>
+    <ID>MaxLineLength:ZipModel.kt$ZipModel$val info = map[entry]?.takeIf { !it.isDirectory } ?: throw ZipEditException(ZipEditException.Reason.MISSING, entry)</ID>
+    <ID>MaxLineLength:ZipModel.kt$ZipModel.Companion$fun</ID>
+    <ID>MaxLineLength:ZipModel.kt$ZipModel.Companion$if (map.keys.any { !it.endsWith("/") &amp;&amp; map.containsKey("$it/") }) return ZipLoad(null, "file-folder-clash")</ID>
+    <ID>MaxLineLength:ZipRewriter.kt$ZipRewriter$if (names.size != expected.size || expected.any { it.name !in names }) throw IOException("verification failed")</ID>
+    <ID>MaxLineLength:ZipRewriter.kt$ZipRewriter$if (usable &gt; 0 &amp;&amp; usable &lt; Files.size(archive) + extra + SPACE_MARGIN) throw IOException("not enough free space to save")</ID>
+    <ID>MaxLineLength:ZipRewriter.kt$ZipRewriter$throw IOException("entry names cannot be represented in ${model.charset.name()}; save refused to avoid corrupting filenames")</ID>
+    <ID>MaxLineLength:ZipRewriter.kt$ZipRewriter$val allowed = compressed + EXTRACT_ONE_SLACK_BYTES + EXTRACT_ONE_RATIO * (compressed + 64 * 1024)</ID>
+    <ID>MaxLineLength:ZipRewriter.kt$ZipRewriter$val extra = entries.sumOf { (it.source as? ZipSource.External)?.let { s -&gt; runCatching { Files.size(s.path) }.getOrDefault(0L) } ?: 0L }</ID>
+    <ID>NestedBlockDepth:ArchiveExtractor.kt$ArchiveExtractor$fun extract( archive: Path, destinationDir: Path, onProgress: (entries: Int, bytes: Long) -&gt; Unit = { _, _ -&gt; }, checkCancelled: () -&gt; Unit = {}, filter: EntryFilter = EntryFilter.ALL, finalNameOverride: String? = null, onEntryWritten: (String) -&gt; Unit = {}, placeSelectedDirectly: Collection&lt;String&gt;? = null ): ExtractReport</ID>
+    <ID>NestedBlockDepth:ArchiveExtractor.kt$ArchiveExtractor$private fun extractZipCentral(archive: Path, session: Session, raw: InputStream)</ID>
+    <ID>NestedBlockDepth:ArchiveExtractor.kt$ArchiveExtractor$private fun extractZipStreaming(raw: InputStream, session: Session)</ID>
+    <ID>NestedBlockDepth:ArchiveInspector.kt$ArchiveInspector$private fun listTar( open: InputStream, charset: Charset, maxEntries: Int, maxStreamBytes: Long ): ArchiveListing</ID>
+    <ID>NestedBlockDepth:AtomicIO.kt$AtomicIO$fun copyAtomic( src: Path, dst: Path, replace: Boolean = false, hash: Boolean = false, onProgress: (Long) -&gt; Unit = {}, checkCancelled: () -&gt; Unit = {}, preserveModifiedTime: Boolean = false ): CopyResult</ID>
+    <ID>NestedBlockDepth:DocTextExtractor.kt$DocTextExtractor$private fun readText(cfb: Cfb, w: ByteArray): String</ID>
+    <ID>NestedBlockDepth:DraftStore.kt$DraftStore$fun prune(maxAgeMillis: Long): Int</ID>
+    <ID>NestedBlockDepth:MiniXml.kt$MiniXml$fun parse(src: String): XNode</ID>
+    <ID>NestedBlockDepth:OpJournal.kt$Tsv$fun decode(value: String): String</ID>
+    <ID>NestedBlockDepth:OpRecovery.kt$OpRecovery$fun cleanupReplacedBackups( journal: OpJournal, backups: ReplaceBackupStore, backupPrefix: String, activeOpIds: Set&lt;String&gt; = emptySet(), serviceBusy: Boolean = false, parsePath: (String) -&gt; Path = { Paths.get(it) } ): List&lt;Path&gt;</ID>
+    <ID>NestedBlockDepth:OpRecovery.kt$OpRecovery$fun cleanupTemps( journal: OpJournal, op: OpRecord, parsePath: (String) -&gt; Path = { Paths.get(it) }, minAgeMs: Long = 0L ): Int</ID>
+    <ID>NestedBlockDepth:OpRecovery.kt$OpRecovery$fun recoverRename( journal: OpJournal, opId: String, complete: Boolean, parsePath: (String) -&gt; Path = { Paths.get(it) } ): RenameRecovery</ID>
+    <ID>NestedBlockDepth:OpRecoveryCoordinator.kt$OpRecoveryCoordinator$internal suspend fun run(record: OpRecord, items: List&lt;OpItemRecord&gt;, defaultPolicy: ConflictPolicy): FileOpStats</ID>
+    <ID>NestedBlockDepth:OpTransferExecutor.kt$OpTransferExecutor$internal suspend fun runCopyGroup(ctx: RunContext, groupItems: List&lt;OpItemRecord&gt;, defaultPolicy: ConflictPolicy)</ID>
+    <ID>NestedBlockDepth:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun copyOne( ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy, crossMove: Boolean )</ID>
+    <ID>NestedBlockDepth:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun mergeTreeMove(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy)</ID>
+    <ID>NestedBlockDepth:PdfContentInterpreter.kt$PdfContentInterpreter$fun run(data: ByteArray, resources: Any?, depth: Int, baseCtm: DoubleArray)</ID>
+    <ID>NestedBlockDepth:PdfFile.kt$PdfFile$private fun applyPredictor(data: ByteArray, parms: Map&lt;String, Any?&gt;?, maxOutput: Int): ByteArray</ID>
+    <ID>NestedBlockDepth:PdfFile.kt$PdfFile$private fun readXrefChain(first: Int)</ID>
+    <ID>NestedBlockDepth:PdfFile.kt$PdfFile$private fun scanEndstream(from: Int): Int</ID>
+    <ID>NestedBlockDepth:PdfFont.kt$PdfFontLoader$private fun buildSimpleTable(d: Map&lt;String, Any?&gt;): Array&lt;String?&gt;</ID>
+    <ID>NestedBlockDepth:PdfFont.kt$PdfFontLoader$private fun cidWidths(d: Map&lt;String, Any?&gt;): ((Int) -&gt; Double)?</ID>
+    <ID>NestedBlockDepth:PdfFont.kt$PdfFontLoader$private fun parseToUnicode(data: ByteArray): CMap</ID>
+    <ID>NestedBlockDepth:PdfLexer.kt$PdfLexer$private fun readLiteralString(): PdfString</ID>
+    <ID>NestedBlockDepth:PptxReader.kt$PptxReader$fun parse(file: File): Presentation</ID>
+    <ID>NestedBlockDepth:PptxReader.kt$PptxReader$fun parseSlide(xml: String, number: Int): Slide</ID>
+    <ID>NestedBlockDepth:SplitZip.kt$SplitZip$private fun mergeParts(parts: List&lt;Path&gt;, out: OutputStream, checkCancelled: () -&gt; Unit)</ID>
+    <ID>NestedBlockDepth:SplitZip.kt$SplitZip$private fun startsWithZipStructure(firstPart: Path): Boolean</ID>
+    <ID>NestedBlockDepth:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$fun check(file: Path, maxEntries: Int, maxDirectoryBytes: Long = MAX_DIRECTORY_BYTES): Verdict</ID>
+    <ID>NestedBlockDepth:ZipCreator.kt$ZipCreator$fun create( sources: List&lt;Path&gt;, destination: Path, onProgress: (ZipCreateProgress) -&gt; Unit = {}, isCancelled: () -&gt; Boolean = { false } ): Path</ID>
+    <ID>NestedBlockDepth:ZipModel.kt$ZipModel$private fun collectTree(top: String, root: Path, limit: Int): List&lt;CollectedEntry&gt;</ID>
+    <ID>NestedBlockDepth:ZipModel.kt$ZipModel.Companion$fun load(archive: Path, maxEntries: Int = DEFAULT_MAX_ENTRIES, charset: java.nio.charset.Charset = Charsets.UTF_8): ZipLoad</ID>
+    <ID>NestedBlockDepth:ZipRewriter.kt$ZipRewriter$fun extractOne(archive: Path, originalName: String, dest: Path)</ID>
+    <ID>NestedBlockDepth:ZipRewriter.kt$ZipRewriter$fun write(model: ZipModel, isCancelled: () -&gt; Boolean = { false })</ID>
+    <ID>NestedBlockDepth:ZipRewriter.kt$ZipRewriter$private fun verify(temp: Path, expected: List&lt;ZipEntryInfo&gt;)</ID>
+    <ID>ReturnCount:ArchiveExtractor.kt$RatioGuard$fun saturatedAdd(a: Long, b: Long): Long</ID>
+    <ID>ReturnCount:ArchiveExtractor.kt$SafeResolve$fun isRootMarker(entryName: String): Boolean</ID>
+    <ID>ReturnCount:ArchiveInspector.kt$ArchiveInspector.PreviewLimitInputStream$override fun read(buffer: ByteArray, offset: Int, length: Int): Int</ID>
+    <ID>ReturnCount:BatchRename.kt$BatchRename$fun parseStart(text: String): Long?</ID>
+    <ID>ReturnCount:BatchRename.kt$BatchRename$fun parseZeros(text: String): Int?</ID>
+    <ID>ReturnCount:BatchRename.kt$BatchRename$fun plan( inputs: List&lt;RenameInput&gt;, spec: BatchRenameSpec, existingNames: Collection&lt;String&gt; = emptyList(), strictFat: Boolean = true ): RenamePlan</ID>
+    <ID>ReturnCount:BatchRename.kt$RenameEngine$private fun validatePlan(steps: List&lt;RenameStep&gt;): Exception?</ID>
+    <ID>ReturnCount:CutAlgorithms.kt$CutAlgorithms$private fun visit( px: IntArray, removed: BooleanArray, queue: IntArray, n: Int, from: Int, seedColor: Int, thr2: Int, edge2: Int, tail: Int ): Int</ID>
+    <ID>ReturnCount:DocTextExtractor.kt$DocTextExtractor$private fun append(out: StringBuilder, fields: ArrayList&lt;Boolean&gt;, ch: Char)</ID>
+    <ID>ReturnCount:DocTextExtractor.kt$DocTextExtractor.Cfb$fun stream(name: String): ByteArray?</ID>
+    <ID>ReturnCount:ExifOrientation.kt$ExifOrientation$fun read(input: java.io.InputStream): Int</ID>
+    <ID>ReturnCount:ExifOrientation.kt$ExifOrientation$internal fun orientationFromExif(payload: ByteArray): Int</ID>
+    <ID>ReturnCount:FileOpEngine.kt$FileOpEngine.Companion$internal fun requiredBytes( kind: OpKind, items: List&lt;OpItemRecord&gt;, needsCopyByGroup: (Int) -&gt; Boolean ): Long?</ID>
+    <ID>ReturnCount:FolderSort.kt$FolderSort.Companion$fun decode(raw: String?): FolderSort?</ID>
+    <ID>ReturnCount:ImageGeometry.kt$FloatRect$fun clampedKeepingAspect( boundsWidth: Float, boundsHeight: Float, aspect: Float? ): Pair&lt;FloatRect, Float&gt;</ID>
+    <ID>ReturnCount:ImageGeometry.kt$FloatRect$fun clampedKeepingSizeWithScale(boundsWidth: Float, boundsHeight: Float): Pair&lt;FloatRect, Float&gt;</ID>
+    <ID>ReturnCount:NameRules.kt$NameRules$fun problem(name: String, strictFat: Boolean = true): NameProblem?</ID>
+    <ID>ReturnCount:NameRules.kt$NameRules$fun uniqueName( base: String, maxTries: Int = 100_000, stripExtension: Boolean = true, clashes: (String) -&gt; Boolean ): String</ID>
+    <ID>ReturnCount:NameRules.kt$NameRules$private fun fitNameBytes(stem: String, ext: String): String</ID>
+    <ID>ReturnCount:OpRecovery.kt$OpRecovery$fun cleanupReplacedBackups( journal: OpJournal, backups: ReplaceBackupStore, backupPrefix: String, activeOpIds: Set&lt;String&gt; = emptySet(), serviceBusy: Boolean = false, parsePath: (String) -&gt; Path = { Paths.get(it) } ): List&lt;Path&gt;</ID>
+    <ID>ReturnCount:OpRecovery.kt$OpRecovery$fun recoverRename( journal: OpJournal, opId: String, complete: Boolean, parsePath: (String) -&gt; Path = { Paths.get(it) } ): RenameRecovery</ID>
+    <ID>ReturnCount:OpTransferExecutor.kt$OpTransferExecutor$internal suspend fun runTreeMove(ctx: RunContext, item: OpItemRecord, defaultPolicy: ConflictPolicy)</ID>
+    <ID>ReturnCount:OpTransferExecutor.kt$OpTransferExecutor$private fun isUnderSymlinkAncestor(dir: Path): Boolean</ID>
+    <ID>ReturnCount:OpTransferExecutor.kt$OpTransferExecutor$private fun moveAlreadyCompleted(item: OpItemRecord, src: Path, dst: Path): Boolean</ID>
+    <ID>ReturnCount:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun copyOne( ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy, crossMove: Boolean )</ID>
+    <ID>ReturnCount:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun decide( ctx: RunContext, request: ConflictRequest, defaultPolicy: ConflictPolicy ): ConflictPolicy</ID>
+    <ID>ReturnCount:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun mergeMoveFile(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy)</ID>
+    <ID>ReturnCount:OpTreeEnumerator.kt$OpTreeEnumerator$internal fun treeSize(root: Path): Long</ID>
+    <ID>ReturnCount:PdfContentInterpreter.kt$PdfContentInterpreter$private fun nums(ops: List&lt;Any?&gt;, n: Int): DoubleArray?</ID>
+    <ID>ReturnCount:PdfFile.kt$PdfFile$fun decode(s: PdfStream, maxOutput: Int = budget.maxStreamBytes): ByteArray</ID>
+    <ID>ReturnCount:PdfFile.kt$PdfFile$fun obj(num: Int): Any?</ID>
+    <ID>ReturnCount:PdfFile.kt$PdfFile$private fun applyPredictor(data: ByteArray, parms: Map&lt;String, Any?&gt;?, maxOutput: Int): ByteArray</ID>
+    <ID>ReturnCount:PdfFile.kt$PdfFile$private fun endstreamFollows(at: Int): Boolean</ID>
+    <ID>ReturnCount:PdfFile.kt$PdfFile$private fun objectFromStream(stmNum: Int, index: Int, wantedNum: Int): Any?</ID>
+    <ID>ReturnCount:PdfFont.kt$PdfFontLoader$fun load(d: Map&lt;String, Any?&gt;): PdfFont</ID>
+    <ID>ReturnCount:PdfFont.kt$PdfFontLoader$private fun cidWidths(d: Map&lt;String, Any?&gt;): ((Int) -&gt; Double)?</ID>
+    <ID>ReturnCount:PdfFont.kt$PdfFontLoader$private fun simpleWidths(d: Map&lt;String, Any?&gt;): ((Int) -&gt; Double)?</ID>
+    <ID>ReturnCount:PdfFont.kt$PdfFontLoader.Companion$fun glyphToString(name: String): String?</ID>
+    <ID>ReturnCount:PdfLexer.kt$PdfLexer$fun startsWith(word: String): Boolean</ID>
+    <ID>ReturnCount:PdfLexer.kt$PdfLexer$private fun readNumberOrRef(): Any?</ID>
+    <ID>ReturnCount:PdfTextDocument.kt$PdfPageText$fun lineBand(offset: Int): DoubleArray?</ID>
+    <ID>ReturnCount:PdfTextDocument.kt$PdfPageText$fun lineRange(yFrac: Double): IntArray?</ID>
+    <ID>ReturnCount:PdfTextDocument.kt$PdfTextDocument$fun visit(ref: Any?, res: Any?, mb: Any?, cb: Any?, rot: Any?, depth: Int)</ID>
+    <ID>ReturnCount:PdfTextDocument.kt$PdfTextDocument$internal fun fontFor(entry: Any?): PdfFont</ID>
+    <ID>ReturnCount:PdfTextDocument.kt$PdfTextDocument$private fun walkOutline(first: Any?, level: Int, out: MutableList&lt;PdfOutlineEntry&gt;, seen: MutableSet&lt;Int&gt;)</ID>
+    <ID>ReturnCount:PdfTextDocument.kt$PdfTextDocument.Companion$internal fun decodeTextString(b: ByteArray): String</ID>
+    <ID>ReturnCount:PptxReader.kt$PptxReader$private fun slideNotes(zip: ZipFile, slidePart: String, budget: Budget): String</ID>
+    <ID>ReturnCount:SafeRename.kt$SafeRename$private fun isCaseOnlyChange(source: Path, target: Path): Boolean</ID>
+    <ID>ReturnCount:SearchEngine.kt$SearchEngine.&lt;no name provided&gt;$override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult</ID>
+    <ID>ReturnCount:SearchEngine.kt$SearchEngine.&lt;no name provided&gt;$override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult</ID>
+    <ID>ReturnCount:SplitZip.kt$SplitZip$fun check(zip: Path): SplitZipCheck</ID>
+    <ID>ReturnCount:SplitZip.kt$SplitZip$private fun partIndex(part: Path): Int</ID>
+    <ID>ReturnCount:TextFile.kt$TextFile$fun decode(bytes: ByteArray): DecodedText</ID>
+    <ID>ReturnCount:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$fun check(file: Path, maxEntries: Int, maxDirectoryBytes: Long = MAX_DIRECTORY_BYTES): Verdict</ID>
+    <ID>ReturnCount:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$private fun scanCentralHeaders( raf: RandomAccessFile, cdOffset: Long, cdSize: Long, maxEntries: Int, declared: Long ): Verdict?</ID>
+    <ID>ReturnCount:ZipModel.kt$ZipModel.Companion$fun load(archive: Path, maxEntries: Int = DEFAULT_MAX_ENTRIES, charset: java.nio.charset.Charset = Charsets.UTF_8): ZipLoad</ID>
+    <ID>SpreadOperator:AtomicIO.kt$AtomicIO$(src, dst, *options)</ID>
+    <ID>SwallowedException:ArchiveExtractor.kt$ArchiveExtractor$e: FileAlreadyExistsException</ID>
+    <ID>SwallowedException:ArchiveExtractor.kt$ArchiveExtractor$e: IOException</ID>
+    <ID>SwallowedException:ArchiveInspector.kt$ArchiveInspector$e: UnsafeEntryException</ID>
+    <ID>SwallowedException:ArchiveRatioPipelineTest.kt$ArchiveRatioPipelineTest$e: ArchiveLimitException</ID>
+    <ID>SwallowedException:ArchiveRatioPipelineTest.kt$ArchiveRatioPipelineTest$e: java.io.IOException</ID>
+    <ID>SwallowedException:ArchiveRatioPipelineTest.kt$ArchiveRatioPipelineTest$e: org.openfilemanager.core.OperationCancelledException</ID>
+    <ID>SwallowedException:BatchRename.kt$RenameEngine$e: Exception</ID>
+    <ID>SwallowedException:DocTextExtractor.kt$DocTextExtractor$e: Exception</ID>
+    <ID>SwallowedException:FileOpEngine.kt$e: Exception</ID>
+    <ID>SwallowedException:OpJournal.kt$FileOpJournal$e: Exception</ID>
+    <ID>SwallowedException:OpJournal.kt$FileOpJournal$e: IllegalArgumentException</ID>
+    <ID>SwallowedException:OpTransferExecutor.kt$OpTransferExecutor$e: Exception</ID>
+    <ID>SwallowedException:OpTransferExecutor.kt$OpTransferExecutor$e: SourceNotDeletedException</ID>
+    <ID>SwallowedException:PdfContentInterpreter.kt$PdfContentInterpreter$e: PdfFormatException</ID>
+    <ID>SwallowedException:PdfFile.kt$PdfFile$e: IllegalStateException</ID>
+    <ID>SwallowedException:PdfFile.kt$PdfFile$e: PdfFormatException</ID>
+    <ID>SwallowedException:PdfFile.kt$PdfFile$e: java.io.IOException</ID>
+    <ID>SwallowedException:PdfFile.kt$PdfFile$e: java.util.zip.DataFormatException</ID>
+    <ID>SwallowedException:PdfFont.kt$PdfFontLoader$e: PdfFormatException</ID>
+    <ID>SwallowedException:CoreRegressionTest.kt$CoreRegressionTest$e: ArchiveLimitException</ID>
+    <ID>SwallowedException:CoreRegressionTest.kt$CoreRegressionTest$e: Exception</ID>
+    <ID>SwallowedException:PptxReader.kt$PptxReader$e: Exception</ID>
+    <ID>SwallowedException:ReplaceBackupMultiRecordTest.kt$ReplaceBackupMultiRecordTest$e: Exception</ID>
+    <ID>SwallowedException:SplitZip.kt$SplitZip$e: IOException</ID>
+    <ID>ThrowsCount:ArchiveExtractor.kt$ArchiveExtractor$private fun extractZipCentral(archive: Path, session: Session, raw: InputStream)</ID>
+    <ID>ThrowsCount:ArchiveExtractor.kt$ArchiveExtractor.Session$fun writeFile( input: InputStream, target: Path, expectedSize: Long, expectedCrc: Long, knownCompressedSize: Long? = null, compressedBasis: (() -&gt; Long)? = null )</ID>
+    <ID>ThrowsCount:ArchiveExtractor.kt$SafeResolve$fun resolve(root: Path, entryName: String, maxDepth: Int = 64): Path</ID>
+    <ID>ThrowsCount:ArchiveInspector.kt$ArchiveInspector$private fun listZip(archive: Path, charset: Charset, maxEntries: Int): ArchiveListing</ID>
+    <ID>ThrowsCount:AtomicIO.kt$AtomicIO$fun copyAtomic( src: Path, dst: Path, replace: Boolean = false, hash: Boolean = false, onProgress: (Long) -&gt; Unit = {}, checkCancelled: () -&gt; Unit = {}, preserveModifiedTime: Boolean = false ): CopyResult</ID>
+    <ID>ThrowsCount:AtomicIO.kt$AtomicIO$fun moveVerified( src: Path, dst: Path, sameVolume: Boolean, replace: Boolean = false, onProgress: (Long) -&gt; Unit = {}, checkCancelled: () -&gt; Unit = {}, dropPageCache: (Path) -&gt; Unit = {} )</ID>
+    <ID>ThrowsCount:DocTextExtractor.kt$DocTextExtractor$fun extract(data: ByteArray): String</ID>
+    <ID>ThrowsCount:DocTextExtractor.kt$DocTextExtractor$private fun readText(cfb: Cfb, w: ByteArray): String</ID>
+    <ID>ThrowsCount:FileOpEngine.kt$FileOpEngine$private suspend fun batch( kind: OpKind, sources: List&lt;Path&gt;, targetDir: Path, policy: ConflictPolicy, opId: String ): FileOpStats</ID>
+    <ID>ThrowsCount:OpRecoveryCoordinator.kt$OpRecoveryCoordinator$suspend fun resume(opId: String, policy: ConflictPolicy): FileOpStats</ID>
+    <ID>ThrowsCount:OpTransferExecutor.kt$OpTransferExecutor$internal suspend fun runCopyGroup(ctx: RunContext, groupItems: List&lt;OpItemRecord&gt;, defaultPolicy: ConflictPolicy)</ID>
+    <ID>ThrowsCount:OpTransferExecutor.kt$OpTransferExecutor$private suspend fun mergeTreeMove(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy)</ID>
+    <ID>ThrowsCount:PdfFile.kt$PdfFile$private fun decodeUncached(s: PdfStream, maxOutput: Int): ByteArray</ID>
+    <ID>ThrowsCount:PdfFile.kt$PdfFile$private fun parseIndirectAt(offset: Int, expectNum: Int?): Any?</ID>
+    <ID>ThrowsCount:PdfFile.kt$PdfFile$private fun readXrefStream(offset: Int): Map&lt;String, Any?&gt;</ID>
+    <ID>ThrowsCount:PdfFile.kt$PdfFile$private fun readXrefTable(lx: PdfLexer): Map&lt;String, Any?&gt;</ID>
+    <ID>ThrowsCount:PptxReader.kt$PptxReader$fun parse(file: File): Presentation</ID>
+    <ID>ThrowsCount:PptxReader.kt$PptxReader$fun parse(zip: ZipFile): Presentation</ID>
+    <ID>ThrowsCount:SafeRename.kt$SafeRename$@Throws(IOException::class, IllegalArgumentException::class) fun rename(source: Path, newName: String, strictFat: Boolean = true): Path</ID>
+    <ID>ThrowsCount:SplitZip.kt$SplitZip$fun extract( zip: Path, destinationDir: Path, limits: ExtractLimits, charset: java.nio.charset.Charset = Charsets.UTF_8, onProgress: (entries: Int, bytes: Long) -&gt; Unit = { _, _ -&gt; }, checkCancelled: () -&gt; Unit = {}, filter: EntryFilter = EntryFilter.ALL, finalNameOverride: String? = null ): ExtractReport</ID>
+    <ID>ThrowsCount:ZipCreator.kt$ZipCreator$fun create( sources: List&lt;Path&gt;, destination: Path, onProgress: (ZipCreateProgress) -&gt; Unit = {}, isCancelled: () -&gt; Boolean = { false } ): Path</ID>
+    <ID>ThrowsCount:ZipCreator.kt$ZipCreator$private fun writeStored( zip: ZipArchiveOutputStream, entry: ZipPlanEntry, zipEntry: ZipArchiveEntry, isCancelled: () -&gt; Boolean, onBytes: (Long) -&gt; Unit )</ID>
+    <ID>ThrowsCount:ZipModel.kt$ZipModel$@Synchronized fun add(folder: String, path: Path): String</ID>
+    <ID>ThrowsCount:ZipModel.kt$ZipModel$@Synchronized fun mkdir(parent: String, name: String): String</ID>
+    <ID>ThrowsCount:ZipModel.kt$ZipModel$@Synchronized fun rename(name: String, newBase: String): String</ID>
+    <ID>ThrowsCount:ZipModel.kt$ZipModel$@Synchronized fun renameBatch(renames: List&lt;Pair&lt;String, String&gt;&gt;): Int</ID>
+    <ID>ThrowsCount:ZipModel.kt$ZipModel$@Synchronized fun transfer(names: Collection&lt;String&gt;, destFolder: String, copy: Boolean): List&lt;String&gt;</ID>
+    <ID>ThrowsCount:ZipRewriter.kt$ZipRewriter$fun extractOne(archive: Path, originalName: String, dest: Path)</ID>
+    <ID>ThrowsCount:ZipRewriter.kt$ZipRewriter$fun write(model: ZipModel, isCancelled: () -&gt; Boolean = { false })</ID>
+    <ID>ThrowsCount:ZipRewriter.kt$ZipRewriter$internal fun overwriteWithBackup(temp: Path, archive: Path, entries: List&lt;ZipEntryInfo&gt;)</ID>
+    <ID>ThrowsCount:ZipRewriter.kt$ZipRewriter$private fun verify(temp: Path, expected: List&lt;ZipEntryInfo&gt;)</ID>
+    <ID>TooGenericExceptionCaught:ArchiveExtractor.kt$ArchiveExtractor$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:ArchiveOpEngine.kt$ArchiveOpEngine$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AtomicIO.kt$AtomicIO$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:BatchRename.kt$RenameEngine$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DocTextExtractor.kt$DocTextExtractor$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:FileOpEngine.kt$FileOpEngine$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:FileOpEngine.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:OpDeleteExecutor.kt$OpDeleteExecutor$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:OpJournal.kt$FileOpJournal$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:OpJournal.kt$FileOpJournal$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:OpRecoveryCoordinator.kt$OpRecoveryCoordinator$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:OpTransferExecutor.kt$OpTransferExecutor$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:OpTransferExecutor.kt$OpTransferExecutor$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:PdfFile.kt$PdfFile$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:PdfTextDocument.kt$PdfTextDocument.Companion$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:PptxReader.kt$PptxReader$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReplaceBackup.kt$ReplaceBackupStore$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:SafeRename.kt$SafeRename$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:ZipCentralDirectoryCheck.kt$ZipCentralDirectoryCheck$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ZipCreator.kt$ZipCreator$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:ZipRewriter.kt$ZipRewriter$restore: Throwable</ID>
+    <ID>TooGenericExceptionCaught:ZipRewriter.kt$ZipRewriter$t: Throwable</ID>
+    <ID>TooManyFunctions:AtomicIO.kt$AtomicIO</ID>
+    <ID>TooManyFunctions:CutAlgorithms.kt$CutAlgorithms</ID>
+    <ID>TooManyFunctions:OpJournal.kt$FileOpJournal : OpJournal</ID>
+    <ID>TooManyFunctions:OpTransferExecutor.kt$OpTransferExecutor</ID>
+    <ID>TooManyFunctions:PdfFile.kt$PdfFile</ID>
+    <ID>TooManyFunctions:PdfLexer.kt$PdfLexer</ID>
+    <ID>TooManyFunctions:PdfTextDocument.kt$PdfTextDocument : Closeable</ID>
+    <ID>TooManyFunctions:PptxReader.kt$PptxReader</ID>
+    <ID>TooManyFunctions:ReplaceBackup.kt$ReplaceBackupStore</ID>
+    <ID>TooManyFunctions:ZipModel.kt$ZipModel</ID>
+    <ID>UnusedParameter:Affine2.kt$Affine2.Companion$width: Float</ID>
+    <ID>UnusedParameter:ImageGeometry.kt$CropMath$oldHeight: Float</ID>
+    <ID>UnusedParameter:ImageGeometry.kt$CropMath$oldWidth: Float</ID>
+    <ID>UnusedParameter:OpJournal.kt$FileOpJournal$opId: String</ID>
+    <ID>UnusedPrivateProperty:CoreRegressionTest.kt$CoreRegressionTest$val rec = journal.op(opId)!!</ID>
+    <ID>UnusedPrivateProperty:CoreRegressionTest.kt$CoreRegressionTest$val store = java.io.File(dst.toFile().canonicalPath)</ID>
+    <ID>UnusedPrivateProperty:ReplaceBackupMultiRecordTest.kt$ReplaceBackupMultiRecordTest$val o1 = ReplaceBackupRecovery.reconcile(backups, journal)</ID>
+    <ID>UnusedPrivateProperty:ReplaceBackupMultiRecordTest.kt$ReplaceBackupMultiRecordTest$val o2 = ReplaceBackupRecovery.reconcile(backups, journal)</ID>
+    <ID>UnusedPrivateProperty:ReplaceBackupMultiRecordTest.kt$ReplaceBackupMultiRecordTest$val o3 = ReplaceBackupRecovery.reconcile(backups, journal)</ID>
+    <ID>UnusedPrivateProperty:ReplaceBackupMultiRecordTest.kt$ReplaceBackupMultiRecordTest$val stats = runBlocking { engine.copy(listOf(src.resolve("a.txt"), src.resolve("b.txt")), dst, ConflictPolicy.REPLACE, opId = "opF") }</ID>
+    <ID>UnusedPrivateProperty:ReplaceBackupMultiRecordTest.kt$ReplaceBackupMultiRecordTest$val storeDirFile = root.resolve("blocker")</ID>
+    <ID>UseRequire:SafeRename.kt$SafeRename$throw IllegalArgumentException("invalid name: $problem")</ID>
+    <ID>UseRequire:SafeRename.kt$SafeRename$throw IllegalArgumentException("name must be a single path component")</ID>
+    <ID>VariableNaming:PdfContentInterpreter.kt$PdfContentInterpreter$private val MAX_GS_STACK = 256</ID>
+  </CurrentIssues>
+</SmellBaseline>

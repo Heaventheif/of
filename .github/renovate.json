@@ -1,0 +1,27 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "schedule": ["before 6am on Monday"],
+  "labels": ["dependencies"],
+  "commitMessagePrefix": "deps: ",
+  "prConcurrentLimit": 5,
+  "rangeStrategy": "bump",
+  "packageRules": [
+    {
+      "description": "Bump the Gradle version catalog together; never widen ranges.",
+      "matchManagers": ["gradle"],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "AndroidX/media3 majors need migration work: only patch and minor updates are grouped.",
+      "matchPackagePatterns": ["^androidx\\.", "^com\\.android\\."],
+      "matchUpdateTypes": ["patch", "minor"],
+      "groupName": "androidx patch/minor"
+    },
+    {
+      "description": "Keep GitHub Actions pinned to digests; Renovate updates the digest and comment.",
+      "matchManagers": ["github-actions"],
+      "pinDigests": true
+    }
+  ]
+}

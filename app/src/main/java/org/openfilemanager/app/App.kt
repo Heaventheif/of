@@ -12,11 +12,13 @@ import org.openfilemanager.app.ui.components.ApkIconKeyer
 import org.openfilemanager.app.ui.components.AudioArt
 import org.openfilemanager.app.ui.components.AudioArtFactory
 import org.openfilemanager.app.ui.components.AudioArtKeyer
+import org.openfilemanager.ops.PendingRequestStore
+import org.openfilemanager.app.platform.AppLog
+import org.openfilemanager.imageedit.engine.CutEngine
+import org.openfilemanager.app.settings.applyLanguage
 
-/** فئة التطبيق: تُثبَّت قبل أي نشاط — - [AppLog.install]: سجل أخطاء محلي معمى المسارات + معالج الانهيارات. */
 class App : Application() {
 
-    /** Manual DI container: created early so activities and services can grab it via [appContainer]. */
     lateinit var container: AppContainer
         private set
 
@@ -27,28 +29,38 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        org.openfilemanager.app.imageedit.engine.EditorFonts.init(this)
         AppLog.install(this)
         container.settings.preload()
         installImageLoader()
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "app-token-prune").apply { isDaemon = true }
+        }.apply {
+            execute {
+                val failures = runCatching { PendingRequestStore.purgeOlderThan(filesDir, PLAYLIST_TOKEN_MAX_AGE_MS) }
+                    .getOrDefault(1)
+                if (failures > 0) {
+                    AppLog.e("app", "playlist token cleanup reported $failures failure(s)", null)
+                }
+            }
+            shutdown()
+        }
         if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             enableStrictMode()
         }
     }
 
-    /**
-     * ضغط الذاكرة: حين يطلب النظام تقليص الاستهلاك (تطبيق آخر في المقدمة،
-     * ذاكرة منخفضة) يُفرَّغ كاش صور Coil في الذاكرة وأقسام المحرّك الأثقل. الكاش على
-     * القرص يبقى فتعود الصور المصغّرة سريعاً دون إعادة فك ضغط كل شيء.
-     */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level < android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) return
+        if (level < TRIM_MEMORY_RUNNING_LOW_LEGACY) return
         runCatching { Coil.imageLoader(this).memoryCache?.trimMemory(level) }
-        org.openfilemanager.app.imageedit.engine.CutEngine.trimMemory()
+        org.openfilemanager.imageedit.engine.CutEngine.trimMemory()
     }
 
-    /** محمّل الصور مرة واحدة لكل عملية بسياق التطبيق لا النشاط. */
+    private companion object {
+        const val TRIM_MEMORY_RUNNING_LOW_LEGACY = 10
+        const val PLAYLIST_TOKEN_MAX_AGE_MS = 24L * 3600 * 1000
+    }
+
     private fun installImageLoader() {
         Coil.setImageLoader(
             ImageLoader.Builder(this).components {

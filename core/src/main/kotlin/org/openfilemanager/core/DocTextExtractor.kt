@@ -2,15 +2,10 @@ package org.openfilemanager.core
 
 import java.io.File
 
-/** Why a legacy .doc could not be read. */
 class DocFormatException(val reason: Reason) : Exception(reason.name) {
     enum class Reason { NOT_OLE, ENCRYPTED, UNSUPPORTED, TOO_LARGE, CORRUPT }
 }
 
-/**
- * Minimal text-only reader for legacy Word 97-2003 (.doc) files.
- * Parses the OLE2 container, the FIB and the piece table; no formatting, images or tables.
- */
 object DocTextExtractor {
     private const val MAX_FILE = 24L * 1024 * 1024
     private const val MAX_CHARS = 5_000_000
@@ -18,7 +13,12 @@ object DocTextExtractor {
 
     fun extract(file: File): String {
         if (file.length() > MAX_FILE) throw DocFormatException(DocFormatException.Reason.TOO_LARGE)
-        return extract(file.readBytes())
+        val data = try {
+            file.readBytes()
+        } catch (e: Exception) {
+            throw DocFormatException(DocFormatException.Reason.CORRUPT)
+        }
+        return extract(data)
     }
 
     fun extract(data: ByteArray): String {
@@ -31,25 +31,23 @@ object DocTextExtractor {
             return readText(cfb, word)
         } catch (e: DocFormatException) {
             throw e
-        } catch (e: Exception) { // out-of-range reads on damaged files
+        } catch (e: Exception) {
             throw DocFormatException(DocFormatException.Reason.CORRUPT)
         }
     }
 
-    // ---- Word binary format ----
-
     private fun readText(cfb: Cfb, w: ByteArray): String {
-        if (u16(w, 0) != 0xA5EC) throw DocFormatException(DocFormatException.Reason.UNSUPPORTED) // Word 95 and older
+        if (u16(w, 0) != 0xA5EC) throw DocFormatException(DocFormatException.Reason.UNSUPPORTED)
         val flags = u16(w, 0x0A)
         if (flags and 0x0100 != 0) throw DocFormatException(DocFormatException.Reason.ENCRYPTED)
         val table = cfb.stream(if (flags and 0x0200 != 0) "1Table" else "0Table")
             ?: throw DocFormatException(DocFormatException.Reason.CORRUPT)
 
         var pos = 0x20
-        pos += 2 + u16(w, pos) * 2                      // csw + fibRgW
+        pos += 2 + u16(w, pos) * 2
         val cslw = u16(w, pos)
         val lwStart = pos + 2
-        val ccpText = u32(w, lwStart + 3 * 4)           // main document character count
+        val ccpText = u32(w, lwStart + 3 * 4)
         pos = lwStart + cslw * 4
         val cbRgFcLcb = u16(w, pos)
         if (cbRgFcLcb <= 33) throw DocFormatException(DocFormatException.Reason.UNSUPPORTED)
@@ -57,18 +55,24 @@ object DocTextExtractor {
         val lcbClx = u32(w, pos + 2 + 33 * 8 + 4)
         if (lcbClx <= 0) throw DocFormatException(DocFormatException.Reason.CORRUPT)
 
-        // Clx: skip Prc entries (0x01), then the Pcdt (0x02) holding the piece table.
         var c = fcClx
-        while (table[c].toInt() == 0x01) c += 3 + u16(table, c + 1)
+        if (c < 0 || c >= table.size) throw DocFormatException(DocFormatException.Reason.CORRUPT)
+        while (table[c].toInt() == 0x01) {
+            c += 3 + u16(table, c + 1)
+            if (c < 0 || c >= table.size) throw DocFormatException(DocFormatException.Reason.CORRUPT)
+        }
         if (table[c].toInt() != 0x02) throw DocFormatException(DocFormatException.Reason.CORRUPT)
         val lcb = u32(table, c + 1)
         val plc = c + 5
         val n = (lcb - 4) / 12
-        if (n <= 0) throw DocFormatException(DocFormatException.Reason.CORRUPT)
+        if (n <= 0 || plc + (n + 1) * 4 + n * 8 > table.size) {
+            throw DocFormatException(DocFormatException.Reason.CORRUPT)
+        }
 
         val out = StringBuilder()
-        val fields = ArrayList<Boolean>() // true while inside a field's code part
+        val fields = ArrayList<Boolean>()
         for (i in 0 until n) {
+            if (out.length > MAX_CHARS) break
             val cpStart = u32(table, plc + i * 4)
             val cpEnd = minOf(u32(table, plc + (i + 1) * 4), ccpText)
             if (cpStart >= ccpText || cpEnd <= cpStart) continue
@@ -78,12 +82,23 @@ object DocTextExtractor {
             val count = cpEnd - cpStart
             if (compressed) {
                 val start = fc / 2
+                if (start < 0 || count < 0 || start + count > w.size) {
+                    throw DocFormatException(DocFormatException.Reason.CORRUPT)
+                }
                 val text = String(w, start, count, charset("windows-1252"))
-                for (ch in text) append(out, fields, ch)
+                for (ch in text) {
+                    append(out, fields, ch)
+                    if (out.length > MAX_CHARS) break
+                }
             } else {
-                for (k in 0 until count) append(out, fields, u16(w, fc + k * 2).toChar())
+                if (fc < 0 || count < 0 || fc + count * 2 > w.size) {
+                    throw DocFormatException(DocFormatException.Reason.CORRUPT)
+                }
+                for (k in 0 until count) {
+                    append(out, fields, u16(w, fc + k * 2).toChar())
+                    if (out.length > MAX_CHARS) break
+                }
             }
-            if (out.length > MAX_CHARS) break
         }
         return out.toString().trim()
     }
@@ -94,10 +109,10 @@ object DocTextExtractor {
             0x14 -> { if (fields.isNotEmpty()) fields[fields.size - 1] = false; return }
             0x15 -> { if (fields.isNotEmpty()) fields.removeAt(fields.size - 1); return }
         }
-        if (fields.any { it }) return // field instruction text (e.g. HYPERLINK ...)
+        if (fields.any { it }) return
         when (ch.code) {
             0x0D, 0x0B, 0x0C -> out.append('\n')
-            0x07 -> if (out.isNotEmpty() && out.last() == '\t') out[out.length - 1] = '\n' else out.append('\t') // cell end / row end
+            0x07 -> if (out.isNotEmpty() && out.last() == '\t') out[out.length - 1] = '\n' else out.append('\t')
             0x09, 0x0A -> out.append(ch)
             0x1E -> out.append('-')
             in 0x00..0x1F -> Unit
@@ -107,8 +122,6 @@ object DocTextExtractor {
 
     private fun u16(b: ByteArray, o: Int) = (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8)
     private fun u32(b: ByteArray, o: Int): Int = u16(b, o) or (u16(b, o + 2) shl 16)
-
-    // ---- OLE2 / CFB container ----
 
     private class Cfb(private val d: ByteArray) {
         private val sectorSize = 1 shl u16(d, 0x1E)
@@ -123,20 +136,26 @@ object DocTextExtractor {
 
         init {
             if (sectorSize != 512 && sectorSize != 4096) throw DocFormatException(DocFormatException.Reason.CORRUPT)
-            // FAT sector list: 109 header entries, then the DIFAT chain
-            val fatSectors = ArrayList<Int>()
             val numFat = u32(d, 0x2C)
+            if (numFat < 0 || numFat > d.size / sectorSize) throw DocFormatException(DocFormatException.Reason.CORRUPT)
+            val fatSectors = ArrayList<Int>()
+            val seenFatSectors = HashSet<Int>()
+            fun addFatSector(s: Int) {
+                if (!seenFatSectors.add(s)) throw DocFormatException(DocFormatException.Reason.CORRUPT)
+                fatSectors.add(s)
+            }
             for (i in 0 until 109) {
                 val s = u32(d, 0x4C + i * 4)
-                if (s >= 0 && fatSectors.size < numFat) fatSectors.add(s)
+                if (s >= 0 && fatSectors.size < numFat) addFatSector(s)
             }
             var difat = u32(d, 0x44)
-            var guard = 0
-            while (difat >= 0 && fatSectors.size < numFat && guard++ < 100_000) {
+            val seenDifat = HashSet<Int>()
+            while (difat >= 0 && fatSectors.size < numFat) {
+                if (!seenDifat.add(difat)) throw DocFormatException(DocFormatException.Reason.CORRUPT)
                 val off = sectorOffset(difat)
                 for (i in 0 until sectorSize / 4 - 1) {
                     val s = u32(d, off + i * 4)
-                    if (s >= 0 && fatSectors.size < numFat) fatSectors.add(s)
+                    if (s >= 0 && fatSectors.size < numFat) addFatSector(s)
                 }
                 difat = u32(d, off + sectorSize - 4)
             }
@@ -146,7 +165,6 @@ object DocTextExtractor {
                 val off = sectorOffset(s)
                 for (i in 0 until per) fat[idx * per + i] = u32(d, off + i * 4)
             }
-            // directory
             val dirBytes = readChain(u32(d, 0x30))
             val entries = ArrayList<Entry>()
             var p = 0
@@ -174,9 +192,10 @@ object DocTextExtractor {
 
         private fun readChain(start: Int): ByteArray {
             val out = java.io.ByteArrayOutputStream()
+            val visited = HashSet<Int>()
             var s = start
-            var guard = 0
-            while (s >= 0 && s < fat.size && guard++ <= fat.size) {
+            while (s >= 0 && s < fat.size) {
+                if (!visited.add(s)) throw DocFormatException(DocFormatException.Reason.CORRUPT)
                 val off = sectorOffset(s)
                 if (off + sectorSize > d.size) { out.write(d, off, (d.size - off).coerceAtLeast(0)); break }
                 out.write(d, off, sectorSize)
@@ -187,9 +206,10 @@ object DocTextExtractor {
 
         private fun readMini(start: Int, size: Int): ByteArray {
             val out = java.io.ByteArrayOutputStream()
+            val visited = HashSet<Int>()
             var s = start
-            var guard = 0
-            while (s >= 0 && s < miniFat.size && guard++ <= miniFat.size) {
+            while (s >= 0 && s < miniFat.size) {
+                if (!visited.add(s)) throw DocFormatException(DocFormatException.Reason.CORRUPT)
                 val off = s * miniSectorSize
                 if (off + miniSectorSize > miniStream.size) break
                 out.write(miniStream, off, miniSectorSize)

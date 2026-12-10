@@ -4,7 +4,6 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** منسّق الاسترداد/السجل (مستخرج من [FileOpEngine] بلا تغيير سلوك): استئناف عملية انقطعت بإعادة لعب العناصر بحالتها المسجلة — المنجز (DONE) والمتخطى. */
 internal class OpRecoveryCoordinator(
     private val journal: OpJournal,
     private val transferExecutor: OpTransferExecutor,
@@ -13,29 +12,31 @@ internal class OpRecoveryCoordinator(
     private val parsePath: (String) -> Path,
     private val cancelCheck: () -> Unit
 ) {
-    /** استئناف عملية انقطعت (موت العملية أو مهلة الخدمة): يعيد العناصر غير المنجزة فقط. */
     suspend fun resume(opId: String, policy: ConflictPolicy): FileOpStats {
-        val record = journal.op(opId) ?: throw IOException(CoreOpCode.message(CoreOpCode.NO_OPERATION, opId))
+        val record = journal.op(opId) ?: throw IOException(OpMessage.NoOperation(opId).encode())
         if (record.state != OpState.RUNNING && record.state != OpState.INTERRUPTED) {
-            throw IOException(CoreOpCode.OP_ALREADY_FINISHED)
+            throw IOException(OpMessage.OpAlreadyFinished.encode())
         }
         val items = journal.items(opId)
-        if (items.isEmpty()) throw IOException(CoreOpCode.message(CoreOpCode.OP_EMPTY, opId))
-        if (record.kind == OpKind.RENAME) throw IOException(CoreOpCode.RENAME_RECOVERED_BY_ENGINE)
+        if (items.isEmpty()) throw IOException(OpMessage.OpEmpty(opId).encode())
+        if (record.kind == OpKind.RENAME) throw IOException(OpMessage.RenameRecoveredByEngine.encode())
+        val effectivePolicy = record.conflictPolicy
+            .takeIf { it.isNotEmpty() }
+            ?.let { runCatching { ConflictPolicy.valueOf(it) }.getOrNull() }
+            ?: policy
         return try {
-            run(record, items, policy)
+            run(record, items, effectivePolicy)
         } catch (e: OperationCancelledException) {
-            journal.finishOp(opId, OpState.CANCELLED, 0, 0, 0, CoreOpCode.CANCELLED)
+            journal.finishOp(opId, OpState.CANCELLED, 0, 0, 0, OpMessage.Cancelled.encode())
             throw e
         } catch (e: Exception) {
-            journal.finishOp(opId, OpState.FAILED, 0, 0, 0, e.message ?: CoreOpCode.RESUME_FAILED)
+            journal.finishOp(opId, OpState.INTERRUPTED, 0, 0, 0, e.message ?: OpMessage.ResumeFailed.encode())
             throw e
         }
     }
 
-    /** تشغيل الدفعة كاملة: إعادة لعب الحالات، التنفيذ بالمجموعات، ثم الإنهاء على السجل (ملخص + تقليم). */
     internal suspend fun run(record: OpRecord, items: List<OpItemRecord>, defaultPolicy: ConflictPolicy): FileOpStats {
-        val ctx = RunContext(record, items.size, items.sumOf { it.size }, onProgress)
+        val ctx = RunContext(record, items.size, FileOpEngine.saturatedSumCapped(items.asSequence().map { it.size }), onProgress)
 
         items.forEach { item ->
             when (item.state) {
@@ -45,15 +46,18 @@ internal class OpRecoveryCoordinator(
             }
         }
 
-        // تجميع بالقيمة لا بالتجاور: عناصر الدمج المسجلة في السجل (فهارس أعلى
-        // من نطاق التعداد) تأتي في نهاية قائمة العناصر بعد مجموعات لاحقة،
-        // ومعنى group ثابت: كل مصدر مستوى أعلى ومحتواه مجموعة واحدة.
         val groups = LinkedHashMap<Int, MutableList<OpItemRecord>>()
         items.forEach { groups.getOrPut(it.group) { ArrayList() }.add(it) }
         for (groupItems in groups.values) {
             cancelCheck()
             groupItems.sortBy { it.index }
             val root = groupItems.first()
+
+            if (record.kind == OpKind.MOVE && root.itemKind == OpItemKind.DIR_CREATE) {
+                groupItems.forEach { item ->
+                    if (item.itemKind == OpItemKind.DIR_CREATE) ctx.emptiedSourceDirs += item.src
+                }
+            }
 
             val groupNeedsWork = groupItems.any { it.state != ItemState.DONE && it.state != ItemState.SKIPPED }
             if (groupNeedsWork) {
@@ -82,14 +86,12 @@ internal class OpRecoveryCoordinator(
     }
 
     private fun summaryMessage(kind: OpKind, stats: FileOpStats): String {
-        // الملخص يخزّن رمز العملية والإحصائيات كرسالة رمزية:
-        // "OP_SUMMARY\u001FCOPY\u001F1\u001F0\u001F0" — تُترجم في طبقة التطبيق.
         val label = when (kind) {
-            OpKind.COPY -> CoreOpCode.KIND_COPY
-            OpKind.MOVE -> CoreOpCode.KIND_MOVE
-            OpKind.DELETE -> CoreOpCode.KIND_DELETE
-            else -> CoreOpCode.KIND_OPERATION
+            OpKind.COPY -> OpMessage.KindLabel.COPY
+            OpKind.MOVE -> OpMessage.KindLabel.MOVE
+            OpKind.DELETE -> OpMessage.KindLabel.DELETE
+            else -> OpMessage.KindLabel.OPERATION
         }
-        return CoreOpCode.message(CoreOpCode.OP_SUMMARY, label, stats.ok, stats.failed, stats.skipped)
+        return OpMessage.OpSummary(label, stats.ok, stats.failed, stats.skipped).encode()
     }
 }

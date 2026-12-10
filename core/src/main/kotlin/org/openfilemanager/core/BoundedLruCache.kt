@@ -1,9 +1,9 @@
 package org.openfilemanager.core
 
-/** كاش LRU بسقف وزن (بايت عادة): أي كاش خاص بحجم أقصى بالبايت، يُنظَّف عند onTrimMemory. */
 class BoundedLruCache<K : Any, V : Any>(
     private val maxWeight: Long,
-    private val weigher: (key: K, value: V) -> Long
+    private val weigher: (key: K, value: V) -> Long,
+    private val onEvict: ((key: K, value: V) -> Unit)? = null
 ) {
     init {
         require(maxWeight > 0) { "maxWeight must be positive: $maxWeight" }
@@ -12,49 +12,75 @@ class BoundedLruCache<K : Any, V : Any>(
     private val map = LinkedHashMap<K, V>(16, 0.75f, true)
     private var totalWeight = 0L
 
-    /** الوزن الحالي للمحفوظات. */
     val weight: Long get() = synchronized(this) { totalWeight }
 
-    /** عدد الإدخالات. */
     val size: Int get() = synchronized(this) { map.size }
 
-    fun put(key: K, value: V): Unit = synchronized(this) {
-        map.remove(key)?.let { old -> totalWeight -= weigher(key, old) }
-        totalWeight += weigher(key, value)
-        map[key] = value
-        evictOverLimit()
+    fun put(key: K, value: V) {
+        val evicted = synchronized(this) {
+            val out = ArrayList<Pair<K, V>>(2)
+            map.remove(key)?.let { old ->
+                totalWeight -= weigher(key, old)
+                out.add(key to old)
+            }
+            totalWeight += weigher(key, value)
+            map[key] = value
+            evictOverLimit(out)
+            out
+        }
+        notifyEvicted(evicted)
     }
 
-    /** الوصول يجدّد الحداثة (LRU) ويُعاد الإدخال أو null. */
     operator fun get(key: K): V? = synchronized(this) { map[key] }
 
-    fun remove(key: K): Unit = synchronized(this) {
-        map.remove(key)?.let { old -> totalWeight -= weigher(key, old) }
-    }
-
-    fun clear(): Unit = synchronized(this) {
-        map.clear()
-        totalWeight = 0L
-    }
-
-    /** يطرد الأقدم استخداماً حتى ينزل الوزن إلى [targetWeight] (onTrimMemory). */
-    fun trim(targetWeight: Long): Unit = synchronized(this) {
-        if (targetWeight < 0) return
-        val iterator = map.entries.iterator()
-        while (totalWeight > targetWeight && iterator.hasNext()) {
-            val entry = iterator.next()
-            totalWeight -= weigher(entry.key, entry.value)
-            iterator.remove()
+    fun remove(key: K) {
+        val evicted = synchronized(this) {
+            map.remove(key)?.let { old ->
+                totalWeight -= weigher(key, old)
+                listOf(key to old)
+            } ?: emptyList()
         }
+        notifyEvicted(evicted)
     }
 
-    /** الطرد الداخلي فوق السقف بعد كل إضافة. */
-    private fun evictOverLimit() {
+    fun clear() {
+        val evicted = synchronized(this) {
+            val out = map.map { it.key to it.value }
+            map.clear()
+            totalWeight = 0L
+            out
+        }
+        notifyEvicted(evicted)
+    }
+
+    fun trim(targetWeight: Long) {
+        if (targetWeight < 0) return
+        val evicted = synchronized(this) {
+            val out = ArrayList<Pair<K, V>>()
+            val iterator = map.entries.iterator()
+            while (totalWeight > targetWeight && iterator.hasNext()) {
+                val entry = iterator.next()
+                totalWeight -= weigher(entry.key, entry.value)
+                out.add(entry.key to entry.value)
+                iterator.remove()
+            }
+            out
+        }
+        notifyEvicted(evicted)
+    }
+
+    private fun evictOverLimit(out: MutableList<Pair<K, V>>) {
         val iterator = map.entries.iterator()
         while (totalWeight > maxWeight && iterator.hasNext()) {
             val entry = iterator.next()
             totalWeight -= weigher(entry.key, entry.value)
+            out.add(entry.key to entry.value)
             iterator.remove()
         }
+    }
+
+    private fun notifyEvicted(entries: List<Pair<K, V>>) {
+        val cb = onEvict ?: return
+        for ((k, v) in entries) cb(k, v)
     }
 }

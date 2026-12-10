@@ -6,7 +6,6 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.util.UUID
 
-/** عدّادات تنفيذ الدفعة (كانت Counters داخل [FileOpEngine]) — مشتركة مع المستخرجات. */
 internal class Counters {
     var ok = 0
     var failed = 0
@@ -14,7 +13,6 @@ internal class Counters {
     var bytesDone = 0L
 }
 
-/** سياق تشغيل دفعة واحدة (مستخرج من [FileOpEngine] بلا تغيير سلوك): عدّادات، قرار تعارض مخزّن (تطبيق على الكل)، أسماء بديلة مأخوذة، ومجلدات المصدر. */
 internal class RunContext(
     val record: OpRecord,
     val itemCount: Int,
@@ -25,13 +23,16 @@ internal class RunContext(
     var cachedDecision: ConflictDecision? = null
     val takenNames = HashMap<String, MutableSet<String>>()
     val emptiedSourceDirs = ArrayList<String>()
+    val skippedDstPrefixes = ArrayList<String>()
+
+    fun destinationBlocked(rel: String): Boolean =
+        skippedDstPrefixes.any { rel == it || rel.startsWith("$it/") }
 
     fun progress(itemIndex: Int, current: String, bytesDoneOverride: Long? = null) {
         onProgress(FileOpProgress(itemIndex, itemCount, bytesDoneOverride ?: c.bytesDone, bytesTotal, current))
     }
 }
 
-/** منفّذ النقل/النسخ (مستخرج من [FileOpEngine] بلا تغيير سلوك): نقل شجرة داخل الوحدة (إعادة تسمية ذرية بقرار تعارض، أو دمج فوق مجلد موجود بنقاط تفتيش في. */
 internal class OpTransferExecutor(
     private val journal: OpJournal,
     private val treeEnumerator: OpTreeEnumerator,
@@ -39,21 +40,52 @@ internal class OpTransferExecutor(
     private val dropPageCache: (Path) -> Unit,
     private val resolveConflict: suspend (ConflictRequest) -> ConflictDecision,
     private val parsePath: (String) -> Path,
-    private val cancelCheck: () -> Unit
+    private val cancelCheck: () -> Unit,
+    private val replaceBackups: ReplaceBackupStore? = null
 ) {
-    /** نقل شجرة داخل الوحدة نفسها: إعادة تسمية ذرية واحدة (مع قرار التعارض إن وُجد هدف). */
+    /**
+     * Test seam propagated from FileOpEngine.moveStep: when set, replace
+     * flows use this move instead of AtomicIO. Production leaves it null.
+     */
+    @Volatile
+    internal var moveOverride: ((src: Path, dst: Path, replace: Boolean) -> Unit)? = null
+
+    private fun effectiveMove(): (Path, Path, Boolean) -> Unit =
+        moveOverride ?: { s, d, r -> AtomicIO.moveAtomicOrFallback(s, d, r) }
+    private fun moveAlreadyCompleted(item: OpItemRecord, src: Path, dst: Path): Boolean {
+        if (item.state != ItemState.RUNNING) return false
+        if (Files.exists(src, LinkOption.NOFOLLOW_LINKS)) return false
+        if (!Files.exists(dst, LinkOption.NOFOLLOW_LINKS)) return false
+        if (item.itemKind == OpItemKind.TREE_MOVE) {
+            if (!Files.isDirectory(dst, LinkOption.NOFOLLOW_LINKS)) return false
+        } else if (item.itemKind == OpItemKind.FILE && item.size > 0) {
+            try {
+                if (Files.size(dst) != item.size) return false
+            } catch (_: java.io.IOException) {
+                return false
+            }
+        }
+        return true
+    }
+
     internal suspend fun runTreeMove(ctx: RunContext, item: OpItemRecord, defaultPolicy: ConflictPolicy) {
         val src = parsePath(item.src)
         val dst = parsePath(item.dst)
         ctx.progress(item.index, src.fileName.toString())
         if (src == dst) {
-            journal.skipItem(ctx, item, CoreOpCode.SAME_PATH)
+            journal.skipItem(ctx, item, OpMessage.SamePath.encode())
+            return
+        }
+        if (moveAlreadyCompleted(item, src, dst)) {
+            journal.updateItem(ctx.record.id, item.index, ItemState.DONE)
+            ctx.c.ok++
+            ctx.c.bytesDone += item.size
             return
         }
         val srcIsDir = Files.isDirectory(src, LinkOption.NOFOLLOW_LINKS)
         val dstIsDir = Files.exists(dst, LinkOption.NOFOLLOW_LINKS) && Files.isDirectory(dst, LinkOption.NOFOLLOW_LINKS)
         if (srcIsDir && dstIsDir && defaultPolicy == ConflictPolicy.REPLACE) {
-            mergeTreeMove(ctx, item, src, dst)
+            mergeTreeMove(ctx, item, src, dst, defaultPolicy)
             return
         }
         var effectiveDst = dst
@@ -62,13 +94,10 @@ internal class OpTransferExecutor(
             when (decide(ctx, ConflictRequest(src, dst, srcIsDir), defaultPolicy)) {
                 ConflictPolicy.REPLACE -> {
                     if (srcIsDir && dstIsDir) {
-                        // «استبدال» مجلد بمجلد (من الحوار أيضاً لا من السياسة الافتراضية
-                        // فقط) = دمج؛ التبديل الكامل كان يحذف محتوى الوجهة غير المتعارض.
-                        mergeTreeMove(ctx, item, src, dst)
+                        mergeTreeMove(ctx, item, src, dst, defaultPolicy)
                         return
                     }
                     if (dstIsDir) {
-                        // A directory is never a replaceable "file": refuse instead of wiping the tree.
                         journal.failItem(ctx, item, "refusing to replace a directory with a file")
                         return
                     }
@@ -76,43 +105,42 @@ internal class OpTransferExecutor(
                 }
                 ConflictPolicy.KEEP_BOTH -> effectiveDst = uniqueName(dst, ctx)
                 ConflictPolicy.SKIP -> {
-                    journal.skipItem(ctx, item, CoreOpCode.DESTINATION_EXISTS)
+                    journal.skipItem(ctx, item, OpMessage.DestinationExists().encode())
                     return
                 }
-                ConflictPolicy.ASK -> return
+                ConflictPolicy.ASK -> {
+                    journal.skipItem(ctx, item, OpMessage.DestinationExists().encode())
+                    return
+                }
             }
         }
         journal.markRunning(ctx, item)
         try {
             effectiveDst.parent?.let { Files.createDirectories(it) }
-            moveReplacing(src, effectiveDst, replaceExisting, checkCancelled = cancelCheck)
+            moveReplacing(src, effectiveDst, replaceExisting, item.opId, cancelCheck, effectiveMove())
             journal.updateItem(ctx.record.id, item.index, ItemState.DONE, dst = effectiveDst.toString())
             ctx.c.ok++
             ctx.c.bytesDone += item.size
         } catch (e: OperationCancelledException) {
             throw e
         } catch (e: Exception) {
-            journal.failItem(ctx, item, e.message ?: CoreOpCode.TRANSFER_FAILED)
+            journal.failItem(ctx, item, e.message ?: OpMessage.TransferFailed.encode())
         }
     }
 
-    /** دمج نقل شجرة داخل الوحدة فوق مجلد هدف موجود. */
-    private suspend fun mergeTreeMove(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path) {
+    private suspend fun mergeTreeMove(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy) {
         journal.markRunning(ctx, item)
-        val recordedBySrc = journal.items(item.opId)
+        val existingItems = journal.items(item.opId)
+        val recordedBySrc = existingItems
             .filter { it.group == item.group && it.index >= MERGE_SUB_INDEX_BASE }
             .associateBy { it.src }
-        // عناصر المجموعة: جذر DIR_CREATE (نستكمل المجلد الموجود) ثم متحتوياته.
         val subItems = ArrayList<OpItemRecord>()
         subItems += item.copy(itemKind = OpItemKind.DIR_CREATE, dst = dst.toString(), extra = "")
         treeEnumerator.enumerateTree(item.opId, item.group, src, dst, subItems, 0) {
             if (subItems.size > maxEnumeratedItems) throw IOException("enumeration exceeded $maxEnumeratedItems items; merge refused")
         }
-        // الموائمة: المطابق بـ src يبقى بفهرسه وحالته (فهرس السجل هو الهوية)،
-        // والجديد يأخذ أعلى فهرس في العملية كلها +1 — لا تصادم مع عناصر startOp
-        // ولا مع نقاط تفتيش دمج مجموعة أخرى في العملية نفسها.
         var nextIndex = maxOf(
-            journal.items(item.opId).maxOfOrNull { it.index } ?: -1,
+            existingItems.maxOfOrNull { it.index } ?: -1,
             MERGE_SUB_INDEX_BASE - 1
         ) + 1
         val toRecord = ArrayList<OpItemRecord>()
@@ -120,6 +148,9 @@ internal class OpTransferExecutor(
             val fresh = subItems[i]
             val recorded = recordedBySrc[fresh.src]
             if (recorded == null) {
+                if (nextIndex == Int.MAX_VALUE) {
+                    throw IOException("merge item index exhausted; operation refused")
+                }
                 val checkpointed = fresh.copy(index = nextIndex++)
                 subItems[i] = checkpointed
                 toRecord += checkpointed
@@ -127,21 +158,14 @@ internal class OpTransferExecutor(
                 subItems[i] = recorded
             }
         }
-        // التسجيل قبل التنفيذ: انقطاع أثناء إلحاق السطر يعني «لم تُسجَّل» —
-        // يُعاد تسجيلها وتنفيذها عند الاستئناف، وما أُتم قبل الانقطاع مسجل.
         journal.addItems(item.opId, toRecord)
         val freshNow = HashSet<String>().apply { toRecord.forEach { add(it.src) } }
         ctx.emptiedSourceDirs += src.toString()
-        // PARTIAL: حُفظ حساب العدّادات القديم عمداً (الجذر وكل مجلد وملف عنصر ok منفصل)
-        // لأن اختبارات MoveSemanticsTest تثبّته | MISSING: توحيد العدّ ليكون عنصراً واحداً
-        // لكل TREE_MOVE كبقية المسارات يحتاج تعديل تلك الاختبارات معاً.
         val failedBefore = ctx.c.failed
         var rootOk = false
         for (sub in subItems) {
             cancelCheck()
             if (sub === subItems.first()) {
-                // الجذر: الهدف موجود ومجلد — دمج لا حذف. المسجل منجَزاً من
-                // تشغيل سابق يُعدّ فقط (الهدف موجود بموجب شرط الدمج أصلاً).
                 if (sub.state == ItemState.DONE) {
                     rootOk = true
                     continue
@@ -154,8 +178,6 @@ internal class OpTransferExecutor(
             }
             if (!rootOk) continue
             if (sub.state == ItemState.DONE || sub.state == ItemState.SKIPPED) {
-                // منجز أو متخطى في تشغيل سابق (أو رابط رمزي مسجل): لا إعادة تنفيذ.
-                // مجلداته المصدرية تظل ضمن تنظيف المصادر المفرَّغة عند النقل.
                 if (sub.itemKind == OpItemKind.DIR_CREATE) ctx.emptiedSourceDirs += sub.src
                 if (sub.state == ItemState.SKIPPED && sub.src in freshNow) ctx.c.skipped++
                 continue
@@ -169,17 +191,16 @@ internal class OpTransferExecutor(
                             journal.updateItem(item.opId, sub.index, ItemState.DONE)
                             ctx.c.ok++
                         } else {
-                            // مجلد يحل محل ملف موجود: يُزاح الملف بالاستبدال.
                             journal.updateItem(item.opId, sub.index, ItemState.RUNNING)
                             try {
-                                AtomicIO.deleteTree(subDst)
+                                AtomicIO.deleteTree(subDst, cancelCheck)
                                 Files.createDirectories(subDst)
                                 journal.updateItem(item.opId, sub.index, ItemState.DONE)
                                 ctx.c.ok++
                             } catch (e: OperationCancelledException) {
                                 throw e
                             } catch (e: Exception) {
-                                journal.failItem(ctx, sub, e.message ?: CoreOpCode.DELETE_FAILED)
+                                journal.failItem(ctx, sub, e.message ?: OpMessage.DeleteFailed.encode())
                             }
                         }
                     } else {
@@ -199,68 +220,97 @@ internal class OpTransferExecutor(
 
                 OpItemKind.FILE -> {
                     val subDst = if (sub.extra.isEmpty()) dst else dst.resolve(sub.extra)
-                    mergeMoveFile(ctx, sub, subSrc, subDst)
+                    mergeMoveFile(ctx, sub, subSrc, subDst, defaultPolicy)
                 }
 
                 else -> {}
             }
         }
-        // العنصر الأصلي يُعلَّم بعد انتهاء الحلقة كلها فقط (قبلها كان يُعلَّم DONE بعد إنشاء الجذر فيعدّ الاستئناف المجموعة منتهية وتبقى ملفات غير منقولة).
         val subFailed = ctx.c.failed - failedBefore
         if (subFailed > 0) {
-            journal.updateItem(item.opId, item.index, ItemState.FAILED, error = CoreOpCode.message(CoreOpCode.MERGE_SUB_FAILED, subFailed))
+            journal.updateItem(item.opId, item.index, ItemState.FAILED, error = OpMessage.MergeSubFailed(subFailed).encode())
         } else {
             journal.updateItem(item.opId, item.index, ItemState.DONE, dst = dst.toString())
         }
     }
 
-    /** نقل ملف واحد داخل الدمج: إعادة تسمية ذرية، والتعارض استبدال للملف وحده. */
-    private suspend fun mergeMoveFile(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path) {
+    private suspend fun mergeMoveFile(ctx: RunContext, item: OpItemRecord, src: Path, dst: Path, defaultPolicy: ConflictPolicy) {
         if (src == dst) {
-            journal.skipItem(ctx, item, CoreOpCode.SAME_FILE)
+            journal.skipItem(ctx, item, OpMessage.SameFile.encode())
             return
+        }
+        if (item.state == ItemState.RUNNING) {
+            val recordedDst = item.dst.takeIf { it.isNotEmpty() && it != src.toString() } ?: dst.toString()
+            if (moveAlreadyCompleted(item, src, parsePath(recordedDst))) {
+                journal.updateItem(item.opId, item.index, ItemState.DONE, dst = recordedDst)
+                ctx.c.ok++
+                ctx.c.bytesDone += item.size
+                return
+            }
+        }
+        var effectiveDst = dst
+        var replaceExisting = false
+        if (Files.exists(dst, LinkOption.NOFOLLOW_LINKS)) {
+            when (decide(ctx, ConflictRequest(src, dst, false), defaultPolicy)) {
+                ConflictPolicy.REPLACE -> {
+                    if (Files.isDirectory(dst, LinkOption.NOFOLLOW_LINKS)) {
+                        journal.failItem(ctx, item, "refusing to replace a directory with a file")
+                        return
+                    }
+                    replaceExisting = true
+                }
+                ConflictPolicy.KEEP_BOTH -> effectiveDst = uniqueName(dst, ctx)
+                ConflictPolicy.SKIP -> {
+                    journal.skipItem(ctx, item, OpMessage.DestinationExists().encode())
+                    return
+                }
+                ConflictPolicy.ASK -> {
+                    journal.skipItem(ctx, item, OpMessage.DestinationExists().encode())
+                    return
+                }
+            }
         }
         journal.markRunning(ctx, item)
         try {
-            dst.parent?.let { Files.createDirectories(it) }
+            effectiveDst.parent?.let { Files.createDirectories(it) }
             moveReplacing(
                 src,
-                dst,
-                replaceExisting = Files.exists(dst, LinkOption.NOFOLLOW_LINKS),
-                checkCancelled = cancelCheck
+                effectiveDst,
+                replaceExisting,
+                opId = item.opId,
+                checkCancelled = cancelCheck,
+                move = effectiveMove()
             )
-            journal.updateItem(item.opId, item.index, ItemState.DONE)
+            journal.updateItem(item.opId, item.index, ItemState.DONE, dst = effectiveDst.toString())
             ctx.c.ok++
             ctx.c.bytesDone += item.size
         } catch (e: OperationCancelledException) {
             throw e
         } catch (e: Exception) {
-            journal.failItem(ctx, item, e.message ?: CoreOpCode.TRANSFER_FAILED)
+            journal.failItem(ctx, item, e.message ?: OpMessage.TransferFailed.encode())
         }
     }
 
-    /** نقل ذري؛ عند [replaceExisting] يُزاح الهدف القديم إلى اسم مؤقت أولاً ولا يُحذف إلا بعد نجاح النقل، وإن فشل النقل يعود الهدف القديم كما كان. */
     internal fun moveReplacing(
         src: Path,
         dst: Path,
         replaceExisting: Boolean,
+        opId: String = "",
         checkCancelled: () -> Unit = {},
         move: (src: Path, dst: Path, replace: Boolean) -> Unit =
             { s, d, replace -> AtomicIO.moveAtomicOrFallback(s, d, replace) }
     ) {
-        // نقل الوحدة الواحدة لا يمر عبر AtomicIO.moveVerified؛ لذلك يجب أن
-        // يفحص الإلغاء هنا عند نقطة الالتزام أيضاً، لا عند بداية المجموعة فقط.
         checkCancelled()
         if (!replaceExisting) {
             AtomicIO.moveNoReplace(src, dst)
             return
         }
+        val backups = replaceBackups?.takeIf { opId.isNotEmpty() }
         val backup = dst.resolveSibling(".fm-replaced-" + UUID.randomUUID().toString().take(8))
-        // إزاحة الهدف القديم (fallback نقل عادي إن لم يدعم النظام النقل الذري).
-        // وسائط موضعية: الوسائط المسماة على دوال من نوع وظيفي غير مسموحة في K2.
+        val backupId = backups?.prepare(opId, dst, backup)
         move(dst, backup, false)
+        if (backupId != null) backups!!.markBackedUp(backupId)
         try {
-            // إذا وصل الإلغاء بعد إزاحة الهدف القديم، أعده كما كان قبل الخروج.
             checkCancelled()
             move(src, dst, false)
         } catch (t: Throwable) {
@@ -269,25 +319,24 @@ internal class OpTransferExecutor(
                 t.addSuppressed(IOException("Rollback failed; original content kept at: $backup"))
                 throw IOException("Replace failed and rollback failed; original content kept at: $backup", t)
             }
+            if (backupId != null) backups!!.remove(opId, backup)
             throw t
         }
-        // لا حذف للنسخة الاحتياطية (محتوى الهدف القديم) قبل دوام إعادة التسمية
-        // الجديدة على الوسيط: انقطاع بعد حذف الاحتياطي وقبل دوام rename كان
-        // يفقد المحتوى القديم والجديد معاً (انظر AtomicIO.fsyncDirectory).
         AtomicIO.fsyncDirectory(dst.parent)
         tryOrNull { AtomicIO.deleteTree(backup) }
+        if (backupId != null && !Files.exists(backup, LinkOption.NOFOLLOW_LINKS)) {
+            backups!!.remove(opId, backup)
+        }
     }
 
-    /** فشل تحضير مجموعة (حذف عائق الوجهة): تُعلَّم عناصرها الباقية فاشلة بدل إسقاط الدفعة كلها. */
     private fun failGroup(ctx: RunContext, groupItems: List<OpItemRecord>, e: Exception) {
         groupItems.forEach {
             if (it.state != ItemState.DONE && it.state != ItemState.SKIPPED) {
-                journal.failItem(ctx, it, e.message ?: CoreOpCode.DELETE_FAILED)
+                journal.failItem(ctx, it, e.message ?: OpMessage.DeleteFailed.encode())
             }
         }
     }
 
-    /** مجموعة نسخ (أو نقل بين وحدتين): جذر DIR_CREATE أو ملف مستقل ثم محتواه. */
     internal suspend fun runCopyGroup(ctx: RunContext, groupItems: List<OpItemRecord>, defaultPolicy: ConflictPolicy) {
         val record = ctx.record
         val root = groupItems.first()
@@ -301,7 +350,7 @@ internal class OpTransferExecutor(
                 ConflictPolicy.REPLACE -> {
                     journal.markRunning(ctx, root)
                     try {
-                        AtomicIO.deleteTree(rootDst)
+                        replaceWithBackup(ctx, rootDst)
                     } catch (e: OperationCancelledException) {
                         throw e
                     } catch (e: Exception) {
@@ -314,30 +363,37 @@ internal class OpTransferExecutor(
                     journal.updateItem(record.id, root.index, ItemState.PENDING, dst = rootDst.toString())
                 }
                 ConflictPolicy.SKIP -> skipWholeGroup = true
-                ConflictPolicy.ASK -> {}
+                ConflictPolicy.ASK -> skipWholeGroup = true
             }
         }
 
         if (skipWholeGroup) {
             groupItems.forEach {
                 if (it.state != ItemState.SKIPPED && it.state != ItemState.DONE) {
-                    journal.skipItem(ctx, it, CoreOpCode.SKIP_GROUP)
+                    journal.skipItem(ctx, it, OpMessage.SkipGroup.encode())
                 }
             }
             return
         }
 
+        for (item in groupItems) {
+            if (item.itemKind != OpItemKind.DIR_CREATE || item.state != ItemState.DONE) continue
+            val rel = item.extra
+            if (rel.isEmpty()) continue
+            val dst = if (item.dst != rootDst.resolve(rel).toString()) parsePath(item.dst) else rootDst.resolve(rel)
+            if (Files.exists(dst, LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(dst, LinkOption.NOFOLLOW_LINKS)) {
+                ctx.skippedDstPrefixes += rel
+            }
+        }
+
         val crossMove = record.kind == OpKind.MOVE
         if (crossMove && root.itemKind == OpItemKind.DIR_CREATE) {
-            // كل مجلدات المصدر (الجذر والمتداخلة) تُحذف بعد إفراغها: إضافة الجذر وحده كانت تترك الهيكل المجلدي المتداخل فارغاً — Files.deleteIfExists على الجذر…
             groupItems.forEach { item ->
                 if (item.itemKind == OpItemKind.DIR_CREATE) ctx.emptiedSourceDirs += item.src
             }
         }
 
         val subtreeOverrides = ArrayList<Pair<String, Path>>()
-        // On resume, rebuild KEEP_BOTH overrides from the journal: a completed folder
-        // whose persisted dst differs from the planned dst was redirected earlier.
         for (item in groupItems) {
             if (item.itemKind != OpItemKind.DIR_CREATE || item.state != ItemState.DONE || item.extra.isEmpty()) continue
             if (item.dst != rootDst.resolve(item.extra).toString()) {
@@ -345,8 +401,6 @@ internal class OpTransferExecutor(
             }
         }
 
-        // أعمق تجاوز «إبقاء الاثنين» يطابق المسار النسبي؛ يُستبدل بادئته بالمجلد البديل
-        // (لا يُلصق المسار النسبي كاملاً تحته فيتكرر اسم المجلد).
         fun destinationOf(rel: String): Path {
             val override = subtreeOverrides
                 .filter { rel == it.first || rel.startsWith(it.first + "/") }
@@ -363,6 +417,10 @@ internal class OpTransferExecutor(
             when (item.itemKind) {
                 OpItemKind.DIR_CREATE -> {
                     val rel = item.extra
+                    if (ctx.destinationBlocked(rel)) {
+                        journal.skipItem(ctx, item, OpMessage.SkipGroup.encode())
+                        continue
+                    }
                     val dst = destinationOf(rel)
                     if (Files.exists(dst, LinkOption.NOFOLLOW_LINKS)) {
                         if (!Files.isDirectory(dst, LinkOption.NOFOLLOW_LINKS)) {
@@ -370,21 +428,19 @@ internal class OpTransferExecutor(
                                 ConflictPolicy.REPLACE -> {
                                     journal.markRunning(ctx, item)
                                     try {
-                                        AtomicIO.deleteTree(dst)
+                                        replaceWithBackup(ctx, dst)
                                         Files.createDirectories(dst)
                                         journal.updateItem(record.id, item.index, ItemState.DONE)
                                         ctx.c.ok++
                                     } catch (e: OperationCancelledException) {
                                         throw e
                                     } catch (e: Exception) {
-                                        journal.failItem(ctx, item, e.message ?: CoreOpCode.DELETE_FAILED)
+                                        journal.failItem(ctx, item, e.message ?: OpMessage.DeleteFailed.encode())
                                     }
                                 }
                                 ConflictPolicy.KEEP_BOTH -> {
                                     val alternative = uniqueName(dst, ctx)
                                     subtreeOverrides += rel to alternative
-                                    // Create the directory before recording DONE so a persisted
-                                    // alternate path always exists.
                                     try {
                                         Files.createDirectories(alternative)
                                         journal.updateItem(record.id, item.index, ItemState.DONE, dst = alternative.toString())
@@ -395,7 +451,8 @@ internal class OpTransferExecutor(
                                     }
                                 }
                                 else -> {
-                                    journal.skipItem(ctx, item, CoreOpCode.DESTINATION_IS_FILE)
+                                    ctx.skippedDstPrefixes += rel
+                                    journal.skipItem(ctx, item, OpMessage.DestinationIsFile.encode())
                                 }
                             }
                         }
@@ -414,6 +471,10 @@ internal class OpTransferExecutor(
                 }
 
                 OpItemKind.FILE -> {
+                    if (groupItems.size > 1 && ctx.destinationBlocked(item.extra)) {
+                        journal.skipItem(ctx, item, OpMessage.SkipGroup.encode())
+                        continue
+                    }
                     val dst = if (groupItems.size == 1) {
                         parsePath(item.dst)
                     } else {
@@ -427,7 +488,6 @@ internal class OpTransferExecutor(
         }
     }
 
-    /** نسخ/نقل ملف واحد بقرار التعارض (ملف مستقل أو داخل شجرة). */
     private suspend fun copyOne(
         ctx: RunContext,
         item: OpItemRecord,
@@ -442,9 +502,19 @@ internal class OpTransferExecutor(
             ctx.progress(item.index, src.fileName.toString(), baseBytes + delta)
         }
 
+        if (ctx.record.kind == OpKind.MOVE && item.state == ItemState.RUNNING &&
+            !Files.exists(src, LinkOption.NOFOLLOW_LINKS)
+        ) {
+            val recordedDst = item.dst.takeIf { it.isNotEmpty() } ?: dst.toString()
+            if (recordedDst != src.toString() && Files.exists(parsePath(recordedDst), LinkOption.NOFOLLOW_LINKS)) {
+                journal.updateItem(record.id, item.index, ItemState.DONE)
+                ctx.c.ok++
+                ctx.c.bytesDone += item.size
+                return
+            }
+        }
+
         if (src == dst) {
-            // النسخ داخل المجلد نفسه: نسخة باسم بديل «اسم (1).امتداد» كما في
-            // مديري الملفات؛ النقل داخل المجلد نفسه لا معنى له فيبقى تخطياً (4.5).
             if (ctx.record.kind == OpKind.COPY) {
                 val alternative = uniqueName(dst, ctx)
                 journal.updateItem(record.id, item.index, ItemState.RUNNING, dst = alternative.toString())
@@ -456,10 +526,10 @@ internal class OpTransferExecutor(
                 } catch (e: OperationCancelledException) {
                     throw e
                 } catch (e: Exception) {
-                    journal.failItem(ctx, item, e.message ?: CoreOpCode.COPY_FAILED)
+                    journal.failItem(ctx, item, e.message ?: OpMessage.CopyFailed.encode())
                 }
             } else {
-                journal.skipItem(ctx, item, CoreOpCode.SAME_FILE)
+                journal.skipItem(ctx, item, OpMessage.SameFile.encode())
             }
             return
         }
@@ -471,16 +541,27 @@ internal class OpTransferExecutor(
                 ConflictPolicy.REPLACE -> replace = true
                 ConflictPolicy.KEEP_BOTH -> effectiveDst = uniqueName(dst, ctx)
                 ConflictPolicy.SKIP -> {
-                    journal.skipItem(ctx, item, CoreOpCode.DESTINATION_EXISTS)
+                    journal.skipItem(ctx, item, OpMessage.DestinationExists().encode())
                     return
                 }
-                ConflictPolicy.ASK -> return
+                ConflictPolicy.ASK -> {
+                    journal.skipItem(ctx, item, OpMessage.DestinationExists().encode())
+                    return
+                }
             }
         }
 
         journal.markRunning(ctx, item)
         try {
-            effectiveDst.parent?.let { Files.createDirectories(it) }
+            effectiveDst.parent?.let { parent ->
+                if (!Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) ||
+                    isUnderSymlinkAncestor(parent)
+                ) {
+                    journal.failItem(ctx, item, OpMessage.DestinationIsFile.encode())
+                    return
+                }
+                Files.createDirectories(parent)
+            }
             if (crossMove) {
                 AtomicIO.moveVerified(
                     src, effectiveDst, sameVolume = false, replace = replace,
@@ -496,15 +577,47 @@ internal class OpTransferExecutor(
                     preserveModifiedTime = true
                 )
             }
-            journal.updateItem(record.id, item.index, ItemState.DONE)
+            journal.updateItem(record.id, item.index, ItemState.DONE, dst = effectiveDst.toString())
             ctx.c.ok++
             ctx.c.bytesDone += item.size
         } catch (e: OperationCancelledException) {
             throw e
+        } catch (e: SourceNotDeletedException) {
+            journal.failItem(ctx, item, OpMessage.SourceNotDeleted.encode())
         } catch (e: Exception) {
-            journal.failItem(ctx, item, e.message ?: CoreOpCode.COPY_FAILED)
-            ctx.c.bytesDone += item.size
+            journal.failItem(ctx, item, e.message ?: OpMessage.CopyFailed.encode())
         }
+    }
+
+    private fun replaceWithBackup(ctx: RunContext, dst: Path) {
+        val backups = replaceBackups
+        if (backups == null) {
+            AtomicIO.deleteTree(dst, cancelCheck)
+            return
+        }
+        val backup = dst.resolveSibling(".fm-replaced-" + UUID.randomUUID().toString().take(8))
+        val backupId = backups.prepare(ctx.record.id, dst, backup)
+        AtomicIO.moveNoReplace(dst, backup)
+        backups.markBackedUp(backupId)
+        try {
+            AtomicIO.deleteTree(backup, cancelCheck)
+        } catch (e: OperationCancelledException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        if (!Files.exists(backup, LinkOption.NOFOLLOW_LINKS)) {
+            backups.remove(ctx.record.id, backup)
+        }
+    }
+
+    private fun isUnderSymlinkAncestor(dir: Path): Boolean {
+        var cur = dir
+        while (cur.fileName != null || cur.nameCount > 1) {
+            if (Files.isSymbolicLink(cur)) return true
+            cur = cur.parent ?: return false
+        }
+        return false
     }
 
     private suspend fun decide(
@@ -519,22 +632,19 @@ internal class OpTransferExecutor(
         return decision.policy
     }
 
-    /** اسم بديل «اسم (1).امتداد» لا يتعارض مع موجود ولا مع ما أُنشئ في الدفعة نفسها. */
     private fun uniqueName(dst: Path, ctx: RunContext): Path {
         val parent = dst.parent ?: return dst
         val key = parent.toString()
         val taken = ctx.takenNames.getOrPut(key) { HashSet<String>() }
-        taken.add(dst.fileName.toString().lowercase())
-        // توحيد منطق الاسم الفريد عبر NameRules.uniqueName — كان مكرراً.
+        taken.add(dst.fileName.toString().lowercase(java.util.Locale.ROOT))
         val unique = NameRules.uniqueName(dst.fileName.toString()) { candidate ->
             Files.exists(parent.resolve(candidate), LinkOption.NOFOLLOW_LINKS) ||
-                !taken.add(candidate.lowercase())
+                !taken.add(candidate.lowercase(java.util.Locale.ROOT))
         }
         return parent.resolve(unique)
     }
 
     companion object {
-        /** نطاق فهارس نقاط تفتيش الدمج. */
         private const val MERGE_SUB_INDEX_BASE = Int.MAX_VALUE / 2
     }
 }

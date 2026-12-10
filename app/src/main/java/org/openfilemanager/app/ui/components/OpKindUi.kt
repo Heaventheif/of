@@ -1,9 +1,9 @@
 package org.openfilemanager.app.ui.components
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.History
@@ -24,7 +24,7 @@ fun kindLabelRes(kind: OpKind?): Int = when (kind) {
 
 fun kindIcon(kind: OpKind?): ImageVector = when (kind) {
     OpKind.COPY -> Icons.Outlined.ContentCopy
-    OpKind.MOVE -> Icons.Outlined.DriveFileMove
+    OpKind.MOVE -> Icons.AutoMirrored.Outlined.DriveFileMove
     OpKind.DELETE -> Icons.Outlined.Delete
     OpKind.RENAME -> Icons.Outlined.DriveFileRenameOutline
     OpKind.COMPRESS -> Icons.Outlined.FolderZip

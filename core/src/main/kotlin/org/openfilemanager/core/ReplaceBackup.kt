@@ -7,37 +7,74 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/** سجل دائم للنسخ الاحتياطية التي تحتوي بيانات المستخدم عند استبدال مجلد الوجهة أثناء استخراج أرشيف بسياسة REPLACE. */
 class ReplaceBackupStore(private val dir: Path) {
 
-    /** أمر استبدال مسجّل: الأصل [original] نُقل إلى [backup] بانتظار نتيجة الاستخراج. */
     data class Record(
         val opId: String,
         val original: String,
         val backup: String,
-        val createdAt: Long
+        val createdAt: Long,
+        val backupId: String = "",
+        val state: String = STATE_BACKED_UP
     )
 
     init {
         Files.createDirectories(dir)
     }
 
-    private fun file(opId: String): Path {
+    private fun v2File(opId: String, backupId: String): Path {
+        require(opId.all { it.isLetterOrDigit() || it == '-' }) { "bad op id" }
+        require(backupId.all { it.isLetterOrDigit() || it == '-' }) { "bad backup id" }
+        return dir.resolve("replace-$opId-$backupId.tsv")
+    }
+
+    private fun v1File(opId: String): Path {
         require(opId.all { it.isLetterOrDigit() || it == '-' }) { "bad op id" }
         return dir.resolve("replace-$opId.tsv")
     }
 
-    /**
-     * تسجيل الأمر قبل نقل الأصل. الكتابة ذرية ومُدوَّمة (force) حتى تنجو
-     * من موت العملية وانقطاع الطاقة مباشرة بعد العودة.
-     */
-    fun record(opId: String, original: Path, backup: Path) {
-        val f = file(opId)
-        if (Files.exists(f)) throw java.nio.file.FileAlreadyExistsException(f.toString())
-        val line = listOf(
-            "V1", Tsv.encode(opId), Tsv.encode(original.toString()),
-            Tsv.encode(backup.toString()), System.currentTimeMillis().toString()
-        ).joinToString("\t") + "\n"
+    fun prepare(opId: String, original: Path, backup: Path, createdAt: Long = System.currentTimeMillis()): String {
+        val backupId = java.util.UUID.randomUUID().toString().take(12)
+        writeRecord(
+            Record(
+                opId = opId, original = original.toString(), backup = backup.toString(),
+                createdAt = createdAt, backupId = backupId, state = STATE_PREPARED
+            )
+        )
+        return backupId
+    }
+
+    fun markBackedUp(backupId: String) {
+        val rec = findByBackupId(backupId) ?: return
+        if (rec.state == STATE_BACKED_UP) return
+        writeRecord(rec.copy(state = STATE_BACKED_UP), overwrite = true)
+    }
+
+    private fun findByBackupId(backupId: String): Record? =
+        all().firstOrNull { it.backupId == backupId && it.backupId.isNotEmpty() }
+
+    fun record(opId: String, original: Path, backup: Path): Record {
+        val rec = Record(
+            opId = opId, original = original.toString(), backup = backup.toString(),
+            createdAt = System.currentTimeMillis(),
+            backupId = java.util.UUID.randomUUID().toString().take(12),
+            state = STATE_BACKED_UP
+        )
+        writeRecord(rec)
+        return rec
+    }
+
+    private fun writeRecord(rec: Record, overwrite: Boolean = false) {
+        val target = if (rec.backupId.isEmpty()) v1File(rec.opId) else v2File(rec.opId, rec.backupId)
+        if (!overwrite && Files.exists(target)) throw java.nio.file.FileAlreadyExistsException(target.toString())
+        val line = if (rec.backupId.isEmpty()) {
+            listOf("V1", Tsv.encode(rec.opId), Tsv.encode(rec.original), Tsv.encode(rec.backup), rec.createdAt.toString())
+        } else {
+            listOf(
+                "V2", Tsv.encode(rec.opId), Tsv.encode(rec.backupId), Tsv.encode(rec.original),
+                Tsv.encode(rec.backup), rec.createdAt.toString(), rec.state
+            )
+        }.joinToString("\t") + "\n"
         val tmp = dir.resolve(".fm-journal-${java.util.UUID.randomUUID()}.tmp")
         try {
             java.nio.channels.FileChannel.open(
@@ -46,7 +83,15 @@ class ReplaceBackupStore(private val dir: Path) {
                 ch.write(java.nio.ByteBuffer.wrap(line.toByteArray(StandardCharsets.UTF_8)))
                 ch.force(true)
             }
-            Files.move(tmp, f)
+            if (overwrite) {
+                java.nio.file.Files.move(
+                    tmp, target,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE
+                )
+            } else {
+                Files.move(tmp, target)
+            }
             AtomicIO.fsyncDirectory(dir)
         } catch (t: Throwable) {
             runCatching { Files.deleteIfExists(tmp) }
@@ -54,57 +99,75 @@ class ReplaceBackupStore(private val dir: Path) {
         }
     }
 
-    fun get(opId: String): Record? {
-        val f = file(opId)
-        if (!Files.exists(f)) return null
-        return parse(f)
-    }
+    fun recordsFor(opId: String): List<Record> = all().filter { it.opId == opId }
+
+    fun get(opId: String): Record? = recordsFor(opId).firstOrNull()
 
     fun all(): List<Record> {
         if (!Files.isDirectory(dir)) return emptyList()
+        val records = ArrayList<Record>()
         Files.newDirectoryStream(dir, "replace-*.tsv").use { stream ->
-            return stream.mapNotNull { parse(it) }
+            for (f in stream) {
+                parse(f)?.let { records.add(it) }
+            }
         }
+        return records.sortedWith(compareBy({ it.createdAt }, { it.backup }))
     }
 
-    /** إنهاء أمر الاستبدال: يُستدعى فقط بعد حسم مصير النسخة الاحتياطية. */
-    fun remove(opId: String) {
-        runCatching { Files.deleteIfExists(file(opId)) }
+    fun remove(rec: Record) {
+        val f = fileOf(rec) ?: return
+        runCatching { Files.deleteIfExists(f) }
         AtomicIO.fsyncDirectory(dir)
+    }
+
+    fun remove(opId: String, backup: Path) {
+        val rec = recordsFor(opId).firstOrNull { it.backup == backup.toString() } ?: return
+        remove(rec)
+    }
+
+    private fun fileOf(rec: Record): Path? = when {
+        rec.backupId.isNotEmpty() ->
+            runCatching { v2File(rec.opId, rec.backupId) }.getOrNull()?.takeIf { Files.exists(it) }
+        else ->
+            runCatching { v1File(rec.opId) }.getOrNull()?.takeIf { Files.exists(it) }
     }
 
     private fun parse(f: Path): Record? = runCatching {
         val cols = String(Files.readAllBytes(f), StandardCharsets.UTF_8).trimEnd('\n').split('\t')
-        if (cols.getOrNull(0) != "V1") return@runCatching null
-        Record(
-            opId = Tsv.decode(cols[1]),
-            original = Tsv.decode(cols.getOrElse(2) { "" }),
-            backup = Tsv.decode(cols.getOrElse(3) { "" }),
-            createdAt = cols.getOrElse(4) { "0" }.toLongOrNull() ?: 0
-        )
+        when (cols.getOrNull(0)) {
+            "V1" -> Record(
+                opId = Tsv.decode(cols[1]),
+                original = Tsv.decode(cols.getOrElse(2) { "" }),
+                backup = Tsv.decode(cols.getOrElse(3) { "" }),
+                createdAt = cols.getOrElse(4) { "0" }.toLongOrNull() ?: 0
+            )
+            "V2" -> Record(
+                opId = Tsv.decode(cols[1]),
+                backupId = Tsv.decode(cols.getOrElse(2) { "" }),
+                original = Tsv.decode(cols.getOrElse(3) { "" }),
+                backup = Tsv.decode(cols.getOrElse(4) { "" }),
+                createdAt = cols.getOrElse(5) { "0" }.toLongOrNull() ?: 0,
+                state = cols.getOrElse(6) { STATE_BACKED_UP }.ifEmpty { STATE_BACKED_UP }
+            )
+            else -> null
+        }
     }.getOrNull()
+
+    companion object {
+        const val STATE_PREPARED = "PREPARED"
+        const val STATE_BACKED_UP = "BACKED_UP"
+    }
 }
 
-/** تسوية أوامر الاستبدال المعلّقة عند الإقلاع. */
 object ReplaceBackupRecovery {
 
-    /** نتيجة التسوية لكل الأوامر (للسجل وعرض المستخدم). */
     data class Outcome(
-        /** أوامر استُعيد أصلها من النسخة الاحتياطية (فشل/انقطاع الاستخراج). */
         val restored: List<String>,
-        /** أوامر حُذفت نسختها الاحتياطية بعد ثبوت نجاح البديل المنشور. */
         val removed: List<String>,
-        /** أوامر تعذر حسمها بأمان: النسخة الاحتياطية محفوظة كما هي. */
         val kept: List<String>,
-        /** أوصاف المشكلات (مسارات مختصرة عبر PathRedactor عند الطباعة). */
         val errors: List<String>
     )
 
-    /**
-     * @param activeOpIds عمليات تُنفَّذ الآن في هذه العملية الحية: تُترك
-     * لخدمتها ولا يُمس لها شيء.
-     * @param parsePath يفك مسارات السجل (الاختبارات تحقن ما تحتاجه).
-     */
     fun reconcile(
         store: ReplaceBackupStore,
         journal: OpJournal,
@@ -116,10 +179,21 @@ object ReplaceBackupRecovery {
         val kept = ArrayList<String>()
         val errors = ArrayList<String>()
 
-        for (rec in store.all()) {
+        val recs = store.all()
+        val newestPerTarget = HashMap<String, ReplaceBackupStore.Record>()
+        for (rec in recs) {
+            if (rec.opId in activeOpIds) continue
+            newestPerTarget["${rec.opId}\u0001${rec.original}"] = rec
+        }
+
+        for (rec in recs) {
             if (rec.opId in activeOpIds) continue
             try {
-                reconcileOne(rec, store, journal, parsePath, restored, removed, kept, errors)
+                reconcileOne(
+                    rec, store, journal, parsePath,
+                    isNewestForTarget = newestPerTarget["${rec.opId}\u0001${rec.original}"] === rec,
+                    restored, removed, kept, errors
+                )
             } catch (e: IOException) {
                 kept += rec.opId
                 errors += "${rec.opId}: ${e.message}"
@@ -133,6 +207,7 @@ object ReplaceBackupRecovery {
         store: ReplaceBackupStore,
         journal: OpJournal,
         parsePath: (String) -> Path,
+        isNewestForTarget: Boolean,
         restored: MutableList<String>,
         removed: MutableList<String>,
         kept: MutableList<String>,
@@ -145,49 +220,43 @@ object ReplaceBackupRecovery {
         val op = runCatching { journal.op(rec.opId) }.getOrNull()
 
         if (!backupExists) {
-            // النقل إلى النسخة الاحتياطية لم يحدث (سُجّل الأمر ثم ماتت العملية
-            // قبل move)، أو حُسم الأمر في تشغيل سابق ولم يُحذف السجل.
-            if (!originalExists) errors += CoreOpCode.BOTH_SOURCE_AND_BACKUP_MISSING
-            store.remove(rec.opId)
+            if (!originalExists) errors += OpMessage.BothSourceAndBackupMissing.encode()
+            store.remove(rec)
             return
         }
 
         when {
             op == null -> {
-                // لا سجل عملية. إن كانت الوجهة غائبة فالاستخراج لم ينشر بديلاً قط (النشر يسبق دائماً إنهاء السجل، والسجل يُنشأ قبل أي كتابة): إرجاع الأصل آمن.
                 if (originalExists) {
-                    keep(rec, kept, errors, CoreOpCode.NO_EXTRACT_LOG)
-                } else {
+                    keep(rec, kept, errors, OpMessage.NoExtractLog.encode())
+                } else if (isNewestForTarget) {
                     AtomicIO.moveNoReplace(backup, original)
-                    store.remove(rec.opId)
+                    store.remove(rec)
                     restored += rec.opId
+                } else {
+                    keep(rec, kept, errors, SUPERSEDED_BACKUP)
                 }
             }
 
             op.state == OpState.FINISHED -> {
-                // الاستخراج اكتمل ونُشر البديل (النشر يسبق سطر الإنهاء):
-                // الأصل الموجود الآن هو المحتوى الجديد، فالنسخة القديمة
-                // حُسم أمرها ويُحذفها بأمان.
                 if (originalExists) {
                     AtomicIO.deleteTree(backup)
-                    store.remove(rec.opId)
+                    store.remove(rec)
                     removed += rec.opId
                 } else {
-                    keep(rec, kept, errors, CoreOpCode.FINISHED_DEST_MISSING)
+                    keep(rec, kept, errors, OpMessage.FinishedDestMissing.encode())
                 }
             }
 
             else -> {
-                // RUNNING/INTERRUPTED/CANCELLED/FAILED: الاستخراج لم يكتمل
-                // ولا بديل منشوراً — الأصل يجب أن يعود من النسخة الاحتياطية.
                 if (originalExists) {
-                    // وجهة موجودة مع عملية غير مكتملة: لا نكتب فوقها ولا
-                    // نحذف النسخة — القرار للمستخدم ببيانات كاملة أمامه.
-                    keep(rec, kept, errors, CoreOpCode.DEST_EXISTS_INCOMPLETE)
-                } else {
+                    keep(rec, kept, errors, OpMessage.DestExistsIncomplete.encode())
+                } else if (isNewestForTarget) {
                     AtomicIO.moveNoReplace(backup, original)
-                    store.remove(rec.opId)
+                    store.remove(rec)
                     restored += rec.opId
+                } else {
+                    keep(rec, kept, errors, SUPERSEDED_BACKUP)
                 }
             }
         }
@@ -200,32 +269,9 @@ object ReplaceBackupRecovery {
         why: String
     ) {
         kept += rec.opId
-        errors += CoreOpCode.BACKUP_PRESERVED
+        errors += OpMessage.BackupPreserved.encode()
+        errors += "$why: ${rec.backup}"
     }
 
-    /** النسخ الاحتياطية اليتيمة: ملفات `.fm-replace-backup-*` بلا أمر مسجّل (من نسخ أقدم أو سجل تالف). */
-    fun orphanReplaceBackups(
-        parents: Set<Path>,
-        knownBackups: Set<Path>,
-        nowMillis: Long = System.currentTimeMillis(),
-        minAgeMs: Long = 0L
-    ): List<Path> {
-        val orphans = ArrayList<Path>()
-        for (parent in parents) {
-            if (!Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(parent)) continue
-            Files.newDirectoryStream(parent, "$REPLACE_BACKUP_PREFIX*").use { stream ->
-                for (p in stream) {
-                    if (p in knownBackups) continue
-                    if (minAgeMs > 0 && runCatching {
-                            Files.getLastModifiedTime(p).toMillis() > nowMillis - minAgeMs
-                        }.getOrDefault(false)) continue
-                    orphans.add(p)
-                }
-            }
-        }
-        return orphans
-    }
-
-    /** بادئة النسخ الاحتياطية للاستبدال — بيانات مستخدم لا ملف مؤقت. */
-    const val REPLACE_BACKUP_PREFIX = ".fm-replace-backup-"
+    private const val SUPERSEDED_BACKUP = "superseded backup of the same destination preserved"
 }

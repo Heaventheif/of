@@ -5,11 +5,6 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 
-/**
- * Walks a page content stream and collects the shown text. Glyph advances come from the font's width tables
- * where present, so word gaps are measured (a gap wider than ~0.2 em is a space) instead of guessed; fonts
- * without width tables fall back to "a repositioning means a word break".
- */
 internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
 
     val runs = ArrayList<PdfTextRun>()
@@ -18,14 +13,10 @@ internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
 
     private val sb = StringBuilder()
     private val MAX_GS_STACK = 256
-    private var budget = 3_000_000 // operators per page: stops pathological streams
+    private var budget = 3_000_000
 
-    /** (ميزانية) بايتات XObjects النمطية (Do) المفكوكة في هذه الصفحة: حلقة
-     *  Do متكررة كانت تفك تياراً 64 م.ب في كل رمز — ميزانية الرموز وحدها لم
-     *  تُقيّد البايتات. التجاوز يوقف المعترض بأدب (نص جزئي) لا باستثناء. */
     private var formDecodeBytes = 0
 
-    // Where the previous string ended (user space); NaN end = unknown (font had no widths).
     private var haveLast = false
     private var endX = 0.0
     private var endY = 0.0
@@ -65,8 +56,6 @@ internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
         fun show(raw: ByteArray, continuation: Boolean) {
             val f = gs.font
             if (f == null || !f.usable) { if (raw.isNotEmpty()) skippedUnmapped = true; return }
-            // (ميزانية) سقف أحرف الصفحة يسري هنا أيضاً: مسار الالتحاق TJ كان
-            // يُلحق النص مباشرة بلا فحص فيتجاوز MAX_CHARS بمصفوفة واحدة ضخمة.
             if (sb.length > MAX_CHARS) return
             val s = f.decode(raw)
             val c = combined()
@@ -97,7 +86,6 @@ internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
             if (v !is PdfKeyword) { operands.add(v); if (operands.size > 512) operands.clear(); continue }
             when (v.v) {
                 "q" -> {
-                    // Bound the saved-state stack; stop politely (partial text) like the other budgets.
                     if (stack.size >= MAX_GS_STACK) break
                     stack.add(gs.copy())
                 }
@@ -128,8 +116,6 @@ internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
                     val arr = operands.lastOrNull() as? List<Any?>
                     if (arr != null) {
                         var first = true
-                        // (ميزانية) عناصر المصفوفة عملٌ لكل عنصر: كانت المصفوفة
-                        // رمزاً واحداً لميزانية الرموز فتُفرَّغ بلا عد.
                         budget -= arr.size
                         for (e in arr) {
                             when (e) {
@@ -150,7 +136,7 @@ internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
                     if (x != null && (x.dict["Subtype"] as? PdfName)?.v == "Form") {
                         val m = doc.numbers(x.dict["Matrix"])?.takeIf { it.size == 6 }?.toDoubleArray()
                         val inner = doc.dictOf(x.dict["Resources"]) ?: resources
-                        val data2 = runCatching { doc.decodeStream(x) }.getOrNull()
+                        val data2 = try { doc.decodeStream(x) } catch (e: PdfBudgetException) { throw e } catch (e: PdfFormatException) { null }
                         if (data2 != null) {
                             formDecodeBytes += data2.size
                             if (formDecodeBytes > MAX_FORM_DECODE_BYTES) return
@@ -164,7 +150,6 @@ internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
         }
     }
 
-    /** [c] = text-to-user-space matrix at the start of the string. */
     private fun emit(s: String, c: DoubleArray, size: Double) {
         if (sb.length > MAX_CHARS) return
         val x = c[4]
@@ -193,7 +178,6 @@ internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
     }
 
     private fun skipInlineImage(lx: PdfLexer) {
-        // BI <dict entries> ID <binary> EI
         while (true) {
             val v = lx.readValue() ?: return
             if (v is PdfKeyword && v.v == "ID") break
@@ -217,7 +201,6 @@ internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
         return out
     }
 
-    /** a × b for PDF matrices [a b c d e f] (row vectors: result applies a first, then b). */
     private fun mul(a: DoubleArray, b: DoubleArray): DoubleArray = doubleArrayOf(
         a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3],
         a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
@@ -225,13 +208,10 @@ internal class PdfContentInterpreter(private val doc: PdfTextDocument) {
     )
 
     private companion object {
-        /** TJ adjustment (thousandths of an em) beyond which a gap is a word space. */
         const val SPACE_ADJUST = 200.0
-        /** Gap (in em) between measured end of the previous string and the next start that counts as a space. */
         const val SPACE_EM = 0.2
         const val MAX_CHARS = 600_000
 
-        /** (ميزانية) سقف فك XObjects النمطية لكل صفحة (نفس سقف محتوى الصفحة). */
         const val MAX_FORM_DECODE_BYTES = 32 shl 20
     }
 }
