@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_ascending">تصاعدي</string>
+    <string name="ui_cancel">إلغاء</string>
+    <string name="ui_descending">تنازلي</string>
+    <string name="ui_ok">موافق</string>
+    <string name="ui_sort_by">ترتيب حسب</string>
+    <string name="ui_sort_modified">تاريخ التعديل</string>
+    <string name="ui_sort_name">الاسم</string>
+    <string name="ui_sort_size">الحجم</string>
+    <string name="ui_sort_type">النوع</string>
+    <string name="ui_back">رجوع</string>
+    <string name="ui_delete">حذف</string>
+    <string name="ui_more">المزيد</string>
+    <string name="ui_next_match">التطابق التالي</string>
+    <string name="ui_open_with">فتح بواسطة</string>
+    <string name="ui_prev_match">التطابق السابق</string>
+    <string name="ui_save">حفظ</string>
+    <string name="ui_search">بحث</string>
+    <string name="ui_search_in_file">بحث في الملف</string>
+    <string name="ui_undo">تراجع</string>
+</resources>

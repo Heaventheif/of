@@ -1,0 +1,67 @@
+name: Signed release APK
+
+# The keystore is created ONCE on your own device, never in CI (a new key on
+# every build would make Android refuse to update the installed app):
+#
+#   keytool -genkeypair -keystore release.p12 -storetype PKCS12 \
+#     -keyalg RSA -keysize 2048 -validity 10000 -alias <KEY_ALIAS>
+#   base64 -w 0 release.p12     # -> secret KEYSTORE_BASE64
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Restore and check the keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Secret $name is empty or missing"; exit 1; fi
+          done
+          # app/build.gradle.kts reads <project root>/release.keystore
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > release.keystore
+          # Fails fast on a wrong store password or alias
+          keytool -list -keystore release.keystore -storetype PKCS12 \
+            -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS"
+
+      - name: Build signed release APK
+        env:
+          OFM_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          OFM_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          OFM_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Verify the APK signature
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: OpenFileManager-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Delete the keystore
+        if: always()
+        run: rm -f release.keystore

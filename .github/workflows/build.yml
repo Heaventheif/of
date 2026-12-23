@@ -1,0 +1,25 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Test, lint (detekt) and assemble (debug)
+        run: ./gradlew test detekt assembleDebug
+      - name: Android lint (debug variants)
+        run: ./gradlew lintDebug
+      - name: Assemble unsigned release (catches R8/ProGuard regressions)
+        run: ./gradlew assembleRelease -PofmAllowUnsignedRelease=true

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Primary shared storage: user files can live anywhere on it, so the
+         external root itself is required for share/open intents. -->
+    <external-path name="shared_storage" path="." />
+    <!-- Removable volumes (and their emulated mirror) for user files. -->
+    <root-path name="removable_storage" path="storage/" />
+    <!-- Root exposed in limited (no MANAGE_EXTERNAL_STORAGE) mode. -->
+    <files-path name="app_files" path="share/" />
+    <!-- Content staged from other apps (IncomingFiles) before being opened.
+         Must be the full staging directory: FileProvider matches roots by
+         string prefix and strips one separator, so "incoming_" (a prefix of
+         the real dir names) corrupted every staged URI. -->
+    <cache-path name="incoming" path="incoming/" />
+    <!-- Archive entries extracted for viewing/opening with other apps. -->
+    <cache-path name="zip_view" path="zip_view/" />
+</paths>
