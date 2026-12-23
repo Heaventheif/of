@@ -17,6 +17,15 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+      # Uploads from phones or the web editor drop the executable bit.
+      - name: Make the Gradle wrapper executable
+        run: chmod +x gradlew
+
+      # Maven Central rate-limits shared CI runners (HTTP 429). settings.gradle.kts
+      # tries every URL in mirrors.local before the default repositories.
+      - name: Use Google's Maven Central mirror
+        run: echo "https://maven-central.storage-download.googleapis.com/maven2/" > mirrors.local
+
       # The unit tests live outside the source tree; `gradlew test` alone runs
       # nothing. The runner stages Tests/suites, runs them and restores the tree.
       - name: Unit tests (all modules)

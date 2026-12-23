@@ -28,6 +28,11 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      # Maven Central rate-limits shared CI runners (HTTP 429). settings.gradle.kts
+      # tries every URL in mirrors.local before the default repositories.
+      - name: Use Google's Maven Central mirror
+        run: echo "https://maven-central.storage-download.googleapis.com/maven2/" > mirrors.local
+
       - name: Restore and check the keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
