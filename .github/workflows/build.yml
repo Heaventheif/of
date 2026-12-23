@@ -17,8 +17,21 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: Test, lint (detekt) and assemble (debug)
-        run: ./gradlew test detekt assembleDebug
+      # The unit tests live outside the source tree; `gradlew test` alone runs
+      # nothing. The runner stages Tests/suites, runs them and restores the tree.
+      - name: Unit tests (all modules)
+        run: bash Tests/run-tests.sh . --all
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-reports
+          path: '**/build/reports/tests/'
+          if-no-files-found: ignore
+      - name: Assemble (debug)
+        run: ./gradlew assembleDebug
+      - name: Static analysis (detekt)
+        run: ./gradlew detekt
       - name: Android lint (debug variants)
         run: ./gradlew lintDebug
       - name: Assemble unsigned release (catches R8/ProGuard regressions)

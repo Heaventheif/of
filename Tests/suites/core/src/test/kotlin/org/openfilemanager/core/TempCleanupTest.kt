@@ -34,7 +34,7 @@ class TempCleanupTest {
     }
 
     @Test
-    fun `orphaned batch-rename temps are cleaned for recoverable op`() {
+    fun `batch-rename temps hold user data and are never cleaned`() {
         val root = tempDir()
         val work = Files.createDirectories(root.resolve("work"))
         val journal = FileOpJournal(root.resolve("journal"))
@@ -47,13 +47,13 @@ class TempCleanupTest {
 
         val removed = OpRecovery.cleanupTemps(journal, journal.op("opR")!!)
 
-        assertEquals(1, removed)
-        assertFalse(Files.exists(renTemp))
+        assertEquals(0, removed)
+        assertTrue(Files.exists(renTemp), ".fm-ren-* may be the only copy of a user file")
         assertTrue(Files.exists(userFile))
     }
 
     @Test
-    fun `orphaned fm-ren-case and fm-view temps are cleaned for recoverable op`() {
+    fun `fm-view temps are cleaned but fm-ren-case files are preserved`() {
         val root = tempDir()
         val work = Files.createDirectories(root.resolve("work"))
         val journal = FileOpJournal(root.resolve("journal"))
@@ -67,8 +67,8 @@ class TempCleanupTest {
 
         val removed = OpRecovery.cleanupTemps(journal, journal.op("opA")!!)
 
-        assertEquals(2, removed, "both .fm-ren-case-* and .fm-view-* orphans must be removed")
-        assertFalse(Files.exists(renCase))
+        assertEquals(1, removed, "only the .fm-view-* orphan must be removed")
+        assertTrue(Files.exists(renCase), ".fm-ren-case-* holds a user file")
         assertFalse(Files.exists(view))
         assertTrue(Files.exists(userFile), "regular user files must never be touched")
     }
@@ -320,7 +320,7 @@ class TempCleanupTest {
             journal, "opI", OpState.INTERRUPTED,
             Triple(work.resolve("a.txt").toString(), work.resolve("b.txt").toString(), ItemState.PENDING)
         )
-        val tmp = Files.createFile(work.resolve(".fm-ren-case-x"))
+        val tmp = Files.createFile(work.resolve(".fm-view-x"))
 
         val first = OpRecovery.cleanupTemps(journal, journal.op("opI")!!)
         val second = OpRecovery.cleanupTemps(journal, journal.op("opI")!!)
