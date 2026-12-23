@@ -26,6 +26,17 @@ jobs:
       - name: Use Google's Maven Central mirror
         run: echo "https://maven-central.storage-download.googleapis.com/maven2/" > mirrors.local
 
+      # gradle.properties keeps a 1 GB heap for low-memory devices; R8 and lint
+      # need more. The user-home file overrides it on the runner only.
+      - name: Raise Gradle memory for CI
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat >> "$HOME/.gradle/gradle.properties" <<'PROPS'
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+          kotlin.daemon.jvmargs=-Xmx1536m
+          org.gradle.workers.max=2
+          PROPS
+
       # The unit tests live outside the source tree; `gradlew test` alone runs
       # nothing. The runner stages Tests/suites, runs them and restores the tree.
       - name: Unit tests (all modules)
