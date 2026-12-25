@@ -116,6 +116,7 @@ object SplitZip {
         finalNameOverride: String? = null,
         placeSelectedDirectly: Collection<String>? = null,
         conflictPolicy: ConflictPolicy = ConflictPolicy.KEEP_BOTH,
+        placeConflictResolver: ConflictResolver? = null,
         replaceBackups: ReplaceBackupStore? = null,
         replaceOpId: String = ""
     ): ExtractReport {
@@ -141,7 +142,8 @@ object SplitZip {
                 merged, destinationDir, onProgress, checkCancelled, filter,
                 finalNameOverride = finalNameOverride,
                 placeSelectedDirectly = placeSelectedDirectly,
-                conflictPolicy = conflictPolicy
+                conflictPolicy = conflictPolicy,
+                placeConflictResolver = placeConflictResolver
             )
         } finally {
             runCatching { AtomicIO.deleteTree(staging) }

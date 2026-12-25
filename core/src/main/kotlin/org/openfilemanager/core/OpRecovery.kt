@@ -13,6 +13,9 @@ data class RenameRecovery(
     val errors: List<String>
 )
 
+// Recovery concerns stay together: one owner for journal-driven repair of
+// interrupted operations, so the suppression keeps the single entry point clear.
+@Suppress("TooManyFunctions")
 object OpRecovery {
 
     fun recoverableOps(
@@ -218,7 +221,7 @@ object OpRecovery {
      * that is not where it should end up is first parked under its temp name,
      * so chains and swaps (1 -> 2, 2 -> 3) never block each other.
      */
-    @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth")
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "ReturnCount")
     fun recoverRename(
         journal: OpJournal,
         opId: String,
@@ -310,7 +313,10 @@ object OpRecovery {
             try {
                 AtomicIO.moveNoReplace(entry.temp, fallback)
                 if (complete && entry.start == RenamePosition.SOURCE) {
-                    journal.updateItem(opId, entry.index, ItemState.SKIPPED, error = OpMessage.DestinationExists().encode())
+                    journal.updateItem(
+                        opId, entry.index, ItemState.SKIPPED,
+                        error = OpMessage.DestinationExists().encode()
+                    )
                     leftAsIs++
                 } else {
                     journal.updateItem(

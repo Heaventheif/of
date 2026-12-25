@@ -50,7 +50,7 @@ object MusicPlaybackLauncher {
                         .putExtra(MusicPlaybackService.EXTRA_TOKEN, storedToken)
                         .putExtra(MusicPlaybackService.EXTRA_AUTH, MusicPlaybackService.commandAuthToken())
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    intent.clipData = audioClipData(appContext, uris)
+                    intent.clipData = audioClipData(appContext, uris, index)
                     appContext.startForegroundService(intent)
                 } catch (e: Exception) {
                     storedToken?.let { PendingRequestStore.deleteViewerPlaylist(appContext.filesDir, it) }
@@ -75,7 +75,7 @@ object MusicPlaybackLauncher {
                 .setAction(MusicPlaybackService.ACTION_START)
                 .putExtra(MusicPlaybackService.EXTRA_INDEX, index)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            intent.clipData = audioClipData(context, uris)
+            intent.clipData = audioClipData(context, uris, index)
             intent.putExtra(MusicPlaybackService.EXTRA_URIS, ArrayList(uris))
             intent.putExtra(MusicPlaybackService.EXTRA_AUTH, MusicPlaybackService.commandAuthToken())
             context.startForegroundService(intent)
@@ -87,11 +87,14 @@ object MusicPlaybackLauncher {
     }
 
     /**
-     * Grants the service read access to every content URI in the playlist
-     * (bounded), not just the first entry. Local paths need no grant.
+     * Grants the service read access to the playable window of content
+     * URIs, starting at the selected track: with more URIs than the binder
+     * cap allows, the tracks most likely to play next (the selected one
+     * first, then the following ones) must be granted, not the first ones.
+     * Local paths need no grant.
      */
-    private fun audioClipData(context: Context, uris: List<String>): android.content.ClipData? {
-        val contentUris = uris.asSequence()
+    private fun audioClipData(context: Context, uris: List<String>, selectedIndex: Int): android.content.ClipData? {
+        val contentUris = clipGrantWindow(uris, selectedIndex)
             .filter { it.startsWith("content:") }
             .mapNotNull { runCatching { it.toUri() }.getOrNull() }
             .take(CLIP_DATA_MAX_URIS)
@@ -101,6 +104,18 @@ object MusicPlaybackLauncher {
             .also { clip -> contentUris.drop(1).forEach { clip.addItem(android.content.ClipData.Item(it)) } }
     }
 
+    /**
+     * The ClipData grant window of [uris] for playback starting at
+     * [selectedIndex]: the [CLIP_DATA_MAX_URIS] entries starting with the
+     * selected track, so a deep selection (e.g. 150 of 200) keeps its grant
+     * instead of being cut off by the first-64 window.
+     */
+    internal fun clipGrantWindow(uris: List<String>, selectedIndex: Int): List<String> {
+        if (uris.isEmpty()) return emptyList()
+        val start = selectedIndex.coerceIn(0, uris.size - 1)
+        val end = minOf(uris.size, start + CLIP_DATA_MAX_URIS)
+        return uris.subList(start, end)
+    }
 
     /**
      * Explicit stopped-state report instead of silently blanking the screens:

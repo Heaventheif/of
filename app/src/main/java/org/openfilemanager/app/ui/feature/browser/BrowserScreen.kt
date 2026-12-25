@@ -1,97 +1,99 @@
 package org.openfilemanager.app.ui.feature.browser
 
-import org.openfilemanager.app.ui.components.ActionBar
-import org.openfilemanager.app.ui.components.ActionBarItem
-import org.openfilemanager.app.ui.components.MiniPlayer
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.PushPin
+import org.openfilemanager.ui.BidiText
+import androidx.compose.material.icons.outlined.Unarchive
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
+import org.openfilemanager.ui.components.DialogMessage
+import androidx.compose.foundation.layout.Arrangement
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TextSnippet
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.automirrored.outlined.NoteAdd
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.automirrored.outlined.TextSnippet
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.CreateNewFolder
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.AudioFile
-import androidx.compose.material.icons.outlined.VideoFile
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
-import org.openfilemanager.app.ui.components.FileDetailsDialog
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import java.io.File
 import org.openfilemanager.app.R
+import org.openfilemanager.app.media.MusicPlaybackLauncher
+import org.openfilemanager.app.platform.installApk
+import org.openfilemanager.app.platform.openWithSystem
+import org.openfilemanager.app.platform.shareFiles
 import org.openfilemanager.app.ui.common.BrowserDialog
 import org.openfilemanager.app.ui.common.FileItem
 import org.openfilemanager.app.ui.common.Location
 import org.openfilemanager.app.ui.common.OpenAsKind
+import org.openfilemanager.app.ui.components.ActionBar
+import org.openfilemanager.app.ui.components.ActionBarItem
 import org.openfilemanager.app.ui.components.EmptyState
+import org.openfilemanager.app.ui.components.FileDetailsDialog
 import org.openfilemanager.app.ui.components.FileGridCell
 import org.openfilemanager.app.ui.components.FileRow
-import org.openfilemanager.app.platform.installApk
-import org.openfilemanager.app.platform.openWithSystem
-import org.openfilemanager.app.platform.shareFiles
+import org.openfilemanager.app.ui.components.MiniPlayer
 import org.openfilemanager.core.FileKind
 import org.openfilemanager.core.FileKinds
 import org.openfilemanager.reader.ReaderRouting
@@ -99,14 +101,26 @@ import org.openfilemanager.ui.common.LocalOpenDrawer
 import org.openfilemanager.ui.common.LocalSnack
 import org.openfilemanager.ui.components.ActionSheet
 import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.OfmCircularProgress
 import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.OfmDivider
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmIconButtonVariant
+import org.openfilemanager.ui.components.OfmLinearProgress
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
 import org.openfilemanager.ui.components.SheetAction
 import org.openfilemanager.ui.components.SortSheet
+import org.openfilemanager.ui.layout.LightHairline
+import org.openfilemanager.ui.layout.OfmPullToRefresh
+import org.openfilemanager.ui.layout.OfmScaffold
+import org.openfilemanager.ui.layout.OfmTopBar as UiOfmTopBar
 import org.openfilemanager.ui.theme.Dim
+import org.openfilemanager.ui.theme.OfmTheme
 import org.openfilemanager.ui.theme.Spacing
-import org.openfilemanager.app.media.MusicPlaybackLauncher
+import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserScreen(
     vm: BrowserViewModel,
@@ -133,8 +147,6 @@ fun BrowserScreen(
 
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
-    val scrollPositions = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
-    val scrollOrder = remember { ArrayDeque<String>() }
     val locationKey = when (val l = s.location) {
         is Location.Dir -> "d:${l.dir.absolutePath}"
         is Location.Archive -> "a:${l.file.absolutePath}::${l.inner}"
@@ -143,36 +155,28 @@ fun BrowserScreen(
     val restorePolicy = remember { ScrollRestorePolicy() }
     LaunchedEffect(locationKey, s.loading, s.items.size) {
         if (!restorePolicy.shouldRestore(locationKey, s.loading, s.items.size)) return@LaunchedEffect
-        val saved = scrollPositions[locationKey]
+        val saved = vm.scrollPositionOf(locationKey)
         if (saved != null) {
             if (useGrid) gridState.scrollToItem(saved) else listState.scrollToItem(saved)
         } else {
             listState.scrollToItem(0); gridState.scrollToItem(0)
         }
     }
-    val last = remember { androidx.compose.runtime.mutableStateOf(locationKey) }
     LaunchedEffect(locationKey, useGrid) {
         // Observe the scroll index continuously while the location is shown.
         // The old one-shot read captured a stale index while the list was still
         // loading; only persist a settled index for a loaded, non-empty list.
-        snapshotFlow {
-            snapshotStateOr(listState, gridState, useGrid)
-        }.collect { idx ->
+        snapshotFlow { firstVisibleIndex(listState, gridState, useGrid) }.collect { idx ->
             val cur = vm.state.value
             if (!cur.loading && cur.items.isNotEmpty()) {
-                if (locationKey !in scrollPositions) scrollOrder.addLast(locationKey)
-                scrollPositions[locationKey] = idx
-                while (scrollOrder.size > MAX_REMEMBERED_SCROLL_POSITIONS) {
-                    scrollPositions.remove(scrollOrder.removeFirst())
-                }
-                last.value = locationKey
+                vm.rememberScrollPosition(locationKey, idx)
             }
         }
     }
     val scrolledDown by remember(useGrid) {
-        androidx.compose.runtime.derivedStateOf { if (useGrid) gridState.firstVisibleItemIndex > 24 else listState.firstVisibleItemIndex > 24 }
+        derivedStateOf { firstVisibleIndex(listState, gridState, useGrid) > SCROLL_TOP_THRESHOLD }
     }
-    val uiScope = androidx.compose.runtime.rememberCoroutineScope()
+    val uiScope = rememberCoroutineScope()
 
     val shown = s.visible
     val loc = s.location
@@ -224,91 +228,69 @@ fun BrowserScreen(
         }
     }
 
-    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
+    OfmScaffold(
         topBar = {
             when {
-                s.selecting -> TopAppBar(
-                    title = { Text(stringResource(R.string.ui_selected_count, s.selection.size)) },
-                    navigationIcon = { IconButton(vm::clearSelection) { Icon(Icons.Outlined.Close, stringResource(R.string.ui_cancel)) } },
-                    actions = {
-                        if (pickMultiple != null) TextButton({
-                            onPick(shown.filter { it.id in s.selection && !it.isDir }.mapNotNull { it.path })
-                        }) { Text(stringResource(R.string.ui_pick_done)) }
-                        IconButton(vm::selectAll) { Icon(Icons.Outlined.SelectAll, stringResource(R.string.ui_select_all)) }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                    scrollBehavior = scroll
-                )
-                s.query != null -> TopAppBar(
-                    title = { SearchField(s.query ?: "", vm::setQuery) },
-                    navigationIcon = { IconButton({ vm.setQuery(null) }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) } },
-                    scrollBehavior = scroll
-                )
-                else -> TopAppBar(
-                    title = {
-                        Text(
-                            when (loc) {
-                                is Location.Dir -> if (vm.rootOf(loc.dir) == loc.dir) {
-                                    // Inside the incoming staging sandbox the crumb root is the
-                                    // staging dir itself, not "internal storage".
-                                    if (vm.isJailed(loc.dir)) loc.dir.name else rootLabel
-                                } else loc.dir.name
-                                is Location.Archive -> loc.file.name
-                            },
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                    },
+                s.selecting -> UiOfmTopBar(
+                    title = stringResource(R.string.ui_selected_count, s.selection.size),
+                    containerColor = OfmTheme.colors.surfaceSelected,
                     navigationIcon = {
-                        IconButton({ if (!vm.navigateUp()) onLeave() }) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back))
+                        OfmIconButton(vm::clearSelection) {
+                            OfmIcon(Icons.Outlined.Close, stringResource(R.string.ui_cancel))
+                        }
+                    },
+                    actions = {
+                        if (pickMultiple != null) OfmTextButton({
+                            onPick(shown.filter { it.id in s.selection && !it.isDir }.mapNotNull { it.path })
+                        }) { OfmText(stringResource(R.string.ui_pick_done)) }
+                        OfmIconButton(vm::selectAll) {
+                            OfmIcon(Icons.Outlined.SelectAll, stringResource(R.string.ui_select_all))
+                        }
+                    }
+                )
+                s.query != null -> SearchTopBar(s.query ?: "", vm::setQuery) { vm.setQuery(null) }
+                else -> UiOfmTopBar(
+                    title = BidiText.wrap(when (loc) {
+                        is Location.Dir -> if (vm.rootOf(loc.dir) == loc.dir) {
+                            // Inside the incoming staging sandbox the crumb root is the
+                            // staging dir itself, not "internal storage".
+                            if (vm.isJailed(loc.dir)) loc.dir.name else rootLabel
+                        } else loc.dir.name
+                        is Location.Archive -> loc.file.name
+                    }),
+                    navigationIcon = {
+                        OfmIconButton({ if (!vm.navigateUp()) onLeave() }) {
+                            OfmIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back))
                         }
                     },
                     actions = {
                         if (archiveFile != null && s.archiveEditable && s.archiveDirty) {
-                            IconButton({ vm.saveArchive() }) {
-                                Icon(Icons.Outlined.Save, stringResource(R.string.ui_save), tint = MaterialTheme.colorScheme.primary)
+                            OfmIconButton({ vm.saveArchive() }) {
+                                OfmIcon(Icons.Outlined.Save, stringResource(R.string.ui_save), tint = OfmTheme.colors.accent)
                             }
                         }
-                        IconButton({ vm.setQuery("") }) { Icon(Icons.Outlined.Search, stringResource(R.string.ui_search)) }
-                        IconButton(LocalOpenDrawer.current) { Icon(Icons.Outlined.Menu, stringResource(R.string.drawer_menu)) }
-                    },
-                    scrollBehavior = scroll
+                        OfmIconButton({ vm.setQuery("") }) {
+                            OfmIcon(Icons.Outlined.Search, stringResource(R.string.ui_search))
+                        }
+                        OfmIconButton(LocalOpenDrawer.current) {
+                            OfmIcon(Icons.Outlined.Menu, stringResource(R.string.drawer_menu))
+                        }
+                    }
                 )
             }
         },
         bottomBar = {
             when {
                 pickMultiple != null -> Unit
-                s.selecting && archiveFile != null && s.archiveEditable -> ActionBar(
-                    listOf(
-                        ActionBarItem(Icons.Outlined.ContentCopy, stringResource(R.string.ui_copy)) { vm.copySelection(false) },
-                        ActionBarItem(Icons.AutoMirrored.Outlined.DriveFileMove, stringResource(R.string.ui_move)) { vm.copySelection(true) },
-                        ActionBarItem(Icons.Outlined.Delete, stringResource(R.string.ui_delete), destructive = true) { vm.openDialog(BrowserDialog.ConfirmDelete) },
-                        ActionBarItem(Icons.Outlined.MoreVert, stringResource(R.string.ui_more)) { vm.openDialog(BrowserDialog.SelectionMore) }
-                    )
+                s.selecting && archiveFile != null && s.archiveEditable -> SelectionActionBar(
+                    vm, shown, s.selection, allowRename = false
                 )
                 s.selecting && archiveFile != null -> ActionBar(
                     listOf(ActionBarItem(Icons.Outlined.Archive, stringResource(R.string.ui_extract_selected)) {
                         vm.extractHere(archiveFile, vm.selectedArchiveEntries())
                     })
                 )
-                s.selecting -> ActionBar(
-                    listOf(
-                        ActionBarItem(Icons.Outlined.ContentCopy, stringResource(R.string.ui_copy)) { vm.copySelection(false) },
-                        ActionBarItem(Icons.AutoMirrored.Outlined.DriveFileMove, stringResource(R.string.ui_move)) { vm.copySelection(true) },
-                        ActionBarItem(Icons.Outlined.Edit, stringResource(R.string.ui_rename)) {
-                            val chosen = shown.filter { it.id in s.selection }
-                            val single = chosen.singleOrNull()
-                            if (single != null) vm.openDialog(BrowserDialog.Name(R.string.ui_rename, single.name, single))
-                            else if (chosen.size > 1) vm.openDialog(BrowserDialog.BulkRename)
-                        },
-                        ActionBarItem(Icons.Outlined.Delete, stringResource(R.string.ui_delete), destructive = true) { vm.openDialog(BrowserDialog.ConfirmDelete) },
-                        ActionBarItem(Icons.Outlined.MoreVert, stringResource(R.string.ui_more)) { vm.openDialog(BrowserDialog.SelectionMore) }
-                    )
-                )
+                s.selecting -> SelectionActionBar(vm, shown, s.selection, allowRename = true)
                 s.clipboard != null && (loc is Location.Dir || (loc is Location.Archive && s.archiveEditable)) -> PasteBar(
                     count = s.clipboard?.paths?.size ?: 0, move = s.clipboard?.move ?: false,
                     onPaste = vm::paste, onCancel = vm::cancelClipboard
@@ -323,91 +305,96 @@ fun BrowserScreen(
                     is Location.Dir -> {
                         val crumbRoot = vm.rootOf(loc.dir)
                         val crumbRootLabel = if (vm.isJailed(loc.dir)) crumbRoot.name else rootLabel
-                        dirCrumbs(loc.dir, crumbRoot, crumbRootLabel, vm::openDir)
+                        // The jail (staging) root crumb is display-only: opening it
+                        // would list every other import batch.
+                        dirCrumbs(
+                            loc.dir, crumbRoot, crumbRootLabel, vm::openDir,
+                            rootClickable = !vm.isJailed(loc.dir)
+                        )
                     }
                     is Location.Archive -> archiveCrumbs(loc.file, loc.inner, vm::openArchive, vm::openInner)
                 }
             )
-            val ops = opsCenter
-            val opProgress by ops.progress.collectAsStateWithLifecycle()
-            opProgress?.let { p -> OpsProgressStrip(p) { ops.requestCancelQueue(); ops.requestStopOp(p.opId) } }
-            if (s.saving) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter))
+            val opProgress by opsCenter.progress.collectAsStateWithLifecycle()
+            opProgress?.let { p ->
+                OpsProgressStrip(p) { opsCenter.requestCancelQueue(); opsCenter.requestStopOp(p.opId) }
+            }
+            if (s.saving) OfmLinearProgress(progress = null, modifier = Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter))
             if (archiveFile != null && !s.selecting) {
                 when {
                     s.archiveDirty -> Row(Modifier.fillMaxWidth().padding(start = Dim.Gutter, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.ui_unsaved), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f)
+                        OfmText(
+                            stringResource(R.string.ui_unsaved), style = OfmTheme.typography.body,
+                            color = OfmTheme.colors.accent, modifier = Modifier.weight(1f)
                         )
-                        TextButton({ vm.saveArchive() }) { Text(stringResource(R.string.ui_save)) }
+                        OfmTextButton({ vm.saveArchive() }) { OfmText(stringResource(R.string.ui_save)) }
                     }
-                    !s.archiveEditable && !s.loading -> Text(
-                        stringResource(R.string.ui_archive_readonly), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Dim.Gutter, vertical = Spacing.xs)
+                    !s.archiveEditable && !s.loading -> NoticeLine(
+                        stringResource(R.string.ui_archive_readonly), OfmTheme.colors.textSecondary
                     )
                 }
-                Row(Modifier.fillMaxWidth().padding(start = Spacing.xs, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton({ vm.extractHere(archiveFile, null) }) { Text(stringResource(R.string.ui_extract_all)) }
-                    if (s.archiveDirty) TextButton({ vm.openDialog(BrowserDialog.ConfirmDiscard) }) {
-                        Text(stringResource(R.string.ui_discard_changes), color = MaterialTheme.colorScheme.error)
+                Row(
+                    Modifier.fillMaxWidth().background(OfmTheme.colors.surfaceRaised).padding(horizontal = Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OfmTextButton({ vm.extractHere(archiveFile, null) }) {
+                        OfmIcon(Icons.Outlined.Unarchive, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(Spacing.xs))
+                        OfmText(stringResource(R.string.ui_extract_all))
+                    }
+                    if (s.archiveDirty) OfmTextButton({ vm.openDialog(BrowserDialog.ConfirmDiscard) }) {
+                        OfmText(stringResource(R.string.ui_discard_changes), color = OfmTheme.colors.danger)
                     }
                 }
+                OfmDivider(color = OfmTheme.colors.borderDecorative)
             }
             Row(
                 Modifier.fillMaxWidth().padding(start = Dim.Gutter, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    stringResource(R.string.ui_items_count, shown.size), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f)
+                OfmText(
+                    stringResource(R.string.ui_items_count, shown.size), style = OfmTheme.typography.body,
+                    color = OfmTheme.colors.textSecondary, modifier = Modifier.weight(1f)
                 )
-                if (canCreate) IconButton({ vm.openDialog(BrowserDialog.Create) }, Modifier.size(Dim.TouchTarget).semantics { role = Role.Button }) {
-                    Icon(Icons.Outlined.Add, stringResource(R.string.ui_create_new))
+                if (canCreate) OfmIconButton({ vm.openDialog(BrowserDialog.Create) }, Modifier.size(Dim.TouchTarget).semantics { role = Role.Button }) {
+                    OfmIcon(Icons.Outlined.Add, stringResource(R.string.ui_create_new))
                 }
-                IconButton({ vm.openDialog(BrowserDialog.Sort) }, Modifier.size(Dim.TouchTarget).semantics { role = Role.Button }) {
-                    Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.ui_sort_by))
+                OfmIconButton({ vm.openDialog(BrowserDialog.Sort) }, Modifier.size(Dim.TouchTarget).semantics { role = Role.Button }) {
+                    OfmIcon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.ui_sort_by))
                 }
             }
-            if (s.searchBusy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter), trackColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+            if (s.searchBusy) OfmLinearProgress(
+                progress = null,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter),
+                trackColor = OfmTheme.colors.surfaceRaised
+            )
             if (s.searchTruncated) {
-                Text(
-                    stringResource(R.string.ui_search_truncated), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Dim.Gutter, vertical = Spacing.xs)
-                )
+                NoticeLine(stringResource(R.string.ui_search_truncated), OfmTheme.colors.textSecondary)
             }
             if (s.searchErrors > 0) {
-                Text(
-                    stringResource(R.string.ui_search_errors, s.searchErrors), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Dim.Gutter, vertical = Spacing.xs)
-                )
+                NoticeLine(stringResource(R.string.ui_search_errors, s.searchErrors), OfmTheme.colors.textSecondary)
             }
-            if (s.archiveTruncated) {
-                Text(
-                    stringResource(R.string.ui_archive_truncated), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = Dim.Gutter, vertical = Spacing.xs)
-                )
-            }
-            if (s.dirTruncated) {
-                Text(
-                    stringResource(R.string.ui_dir_truncated), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Dim.Gutter, vertical = Spacing.xs)
-                )
-            }
+            if (s.archiveTruncated) NoticeLine(stringResource(R.string.ui_archive_truncated), OfmTheme.colors.danger)
+            if (s.dirTruncated) NoticeLine(stringResource(R.string.ui_dir_truncated), OfmTheme.colors.textSecondary)
             Box(Modifier.weight(1f).fillMaxWidth()) {
-            PullToRefreshBox(
+            OfmPullToRefresh(
                 isRefreshing = refreshing || (s.loading && s.items.isNotEmpty()),
                 onRefresh = { vm.pullRefresh() },
                 modifier = Modifier.fillMaxSize()
             ) {
                 when {
-                    s.loading && s.items.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    s.loading && s.items.isEmpty() -> OfmCircularProgress(Modifier.align(Alignment.Center))
                     shown.isEmpty() -> EmptyState(
                         if (s.query.isNullOrBlank()) Icons.Outlined.FolderOpen else Icons.Outlined.SearchOff,
                         stringResource(if (s.query.isNullOrBlank()) R.string.ui_empty_folder else R.string.ui_no_results),
                         Modifier.align(Alignment.Center)
                     )
                     s.grid -> LazyVerticalGrid(
-                        GridCells.Adaptive(Dim.GridCell), state = gridState, contentPadding = PaddingValues(start = Spacing.sm, end = Spacing.sm, top = Spacing.sm, bottom = Spacing.lg),
+                        GridCells.Adaptive(Dim.GridCell), state = gridState, contentPadding = PaddingValues(
+                            start = Dim.Gutter, end = Dim.Gutter, top = Spacing.sm, bottom = Spacing.lg
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(shown, key = { it.id }) { item ->
@@ -417,33 +404,23 @@ fun BrowserScreen(
                     else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.lg)) {
                         items(shown.size, key = { shown[it].id }) { i ->
                             val item = shown[i]
-                            Column(Modifier.animateItem()) {
-                                FileRow(
-                                    item, item.id in s.selection, s.selecting,
-                                    onClick = { open(item) }, onLongClick = { vm.longSelect(item.id) },
-                                    onMore = { },
-                                    showMore = false
-                                )
-                                HorizontalDivider(
-                                    Modifier.padding(start = Dim.Gutter * 2 + Dim.Tile), color = MaterialTheme.colorScheme.outlineVariant
-                                )
-                            }
+                            FileRow(
+                                item, item.id in s.selection, s.selecting,
+                                onClick = { open(item) }, onLongClick = { vm.longSelect(item.id) },
+                                onMore = { },
+                                showMore = false,
+                                modifier = Modifier.animateItem()
+                            )
                         }
                     }
                 }
             }
-            androidx.compose.animation.AnimatedVisibility(
+            ScrollToTopButton(
                 visible = scrolledDown && !s.selecting,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = Dim.Gutter, bottom = Spacing.lg)
             ) {
-                androidx.compose.material3.SmallFloatingActionButton(
-                    onClick = { uiScope.launch { if (s.grid) gridState.animateScrollToItem(0) else listState.animateScrollToItem(0) } },
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                ) {
-                    Icon(
-                        Icons.Outlined.KeyboardArrowUp,
-                        stringResource(R.string.ui_scroll_top)
-                    )
+                uiScope.launch {
+                    if (s.grid) gridState.animateScrollToItem(0) else listState.animateScrollToItem(0)
                 }
             }
             }
@@ -460,7 +437,8 @@ fun BrowserScreen(
             )
         ) { vm.closeDialog() }
         is BrowserDialog.SelectionMore -> ActionSheet(
-            null,
+            shown.singleOrNull { it.id in s.selection }?.let { BidiText.wrap(it.name) }
+                ?: stringResource(R.string.ui_selected_count, s.selection.size),
             buildList {
                 val chosen = shown.filter { it.id in s.selection }
                 val single = chosen.singleOrNull()
@@ -534,14 +512,20 @@ fun BrowserScreen(
         is BrowserDialog.ConfirmDelete -> OfmDialog(
             title = stringResource(R.string.ui_delete_title, s.selection.size),
             onDismiss = { vm.closeDialog() },
-            text = { Text(stringResource(if (archiveFile != null) R.string.ui_delete_body_archive else R.string.ui_delete_body)) },
+            text = {
+                DialogMessage(
+                    stringResource(
+                        if (archiveFile != null) R.string.ui_delete_body_archive else R.string.ui_delete_body
+                    )
+                )
+            },
             confirm = DialogAction(stringResource(R.string.ui_delete), { vm.closeDialog(); vm.deleteSelection() }, destructive = true),
             dismiss = DialogAction(stringResource(R.string.ui_cancel), { vm.closeDialog() })
         )
         is BrowserDialog.ConfirmDiscard -> OfmDialog(
             title = stringResource(R.string.ui_discard_changes),
             onDismiss = { vm.closeDialog() },
-            text = { Text(stringResource(R.string.ui_discard_archive_body)) },
+            text = { DialogMessage(stringResource(R.string.ui_discard_archive_body)) },
             confirm = DialogAction(stringResource(R.string.ui_discard), { vm.closeDialog(); vm.discardArchiveChanges() }, destructive = true),
             dismiss = DialogAction(stringResource(R.string.ui_cancel), { vm.closeDialog() })
         )
@@ -551,27 +535,96 @@ fun BrowserScreen(
     if (s.askSave) OfmDialog(
         title = stringResource(R.string.ui_save_changes_title),
         onDismiss = { vm.cancelAskSave() },
-        text = { Text(stringResource(R.string.ui_save_changes_body)) },
+        text = { DialogMessage(stringResource(R.string.ui_save_changes_body)) },
         neutral = DialogAction(stringResource(R.string.ui_cancel), { vm.cancelAskSave() }),
         dismiss = DialogAction(stringResource(R.string.ui_dont_save), { vm.discardArchiveChanges() }, destructive = true),
         confirm = DialogAction(stringResource(R.string.ui_save), { vm.saveArchive() })
     )
 }
 
-private fun snapshotStateOr(
-    listState: androidx.compose.foundation.lazy.LazyListState,
-    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+/** Search mode top bar: back icon plus the inline search field. */
+@Composable
+private fun SearchTopBar(query: String, onQueryChange: (String) -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(OfmTheme.colors.canvas)) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = Dim.TopBarHeight).padding(end = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OfmIconButton(onBack) {
+                OfmIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back))
+            }
+            Box(Modifier.weight(1f)) { SearchField(query, onQueryChange) }
+        }
+        LightHairline()
+    }
+}
+
+/** First visible index of the active list mode. */
+private fun firstVisibleIndex(
+    listState: LazyListState,
+    gridState: LazyGridState,
     useGrid: Boolean
-): Int {
-    // 0 is a real position: returning to the top must overwrite the
-    // remembered offset, never leave a stale non-zero value behind.
-    return rememberedScrollIndex(
-        listIndex = { listState.firstVisibleItemIndex },
-        gridIndex = { gridState.firstVisibleItemIndex },
-        useGrid = useGrid
+): Int = rememberedScrollIndex(
+    listIndex = { listState.firstVisibleItemIndex },
+    gridIndex = { gridState.firstVisibleItemIndex },
+    useGrid = useGrid
+)
+
+/** Floating "back to top" button shown after the list scrolls down. */
+@Composable
+private fun ScrollToTopButton(visible: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    AnimatedVisibility(visible = visible, modifier = modifier) {
+        OfmIconButton(onClick = onClick, variant = OfmIconButtonVariant.Raised) {
+            OfmIcon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.ui_scroll_top))
+        }
+    }
+}
+
+/** Small, secondary one-line notice shown under the header. */
+@Composable
+private fun NoticeLine(text: String, color: Color) {
+    OfmText(
+        text,
+        style = OfmTheme.typography.body,
+        color = color,
+        modifier = Modifier.padding(horizontal = Dim.Gutter, vertical = Spacing.xs)
     )
 }
 
+/** Selection bottom bar shared by the folder and editable-archive modes. */
+@Composable
+private fun SelectionActionBar(
+    vm: BrowserViewModel,
+    shown: List<FileItem>,
+    selection: Set<String>,
+    allowRename: Boolean
+) {
+    ActionBar(
+        buildList {
+            add(ActionBarItem(Icons.Outlined.ContentCopy, stringResource(R.string.ui_copy)) {
+                vm.copySelection(false)
+            })
+            add(ActionBarItem(Icons.AutoMirrored.Outlined.DriveFileMove, stringResource(R.string.ui_move)) {
+                vm.copySelection(true)
+            })
+            if (allowRename) add(ActionBarItem(Icons.Outlined.Edit, stringResource(R.string.ui_rename)) {
+                val chosen = shown.filter { it.id in selection }
+                val single = chosen.singleOrNull()
+                if (single != null) {
+                    vm.openDialog(BrowserDialog.Name(R.string.ui_rename, single.name, single))
+                } else if (chosen.size > 1) {
+                    vm.openDialog(BrowserDialog.BulkRename)
+                }
+            })
+            add(ActionBarItem(Icons.Outlined.Delete, stringResource(R.string.ui_delete), destructive = true) {
+                vm.openDialog(BrowserDialog.ConfirmDelete)
+            })
+            add(ActionBarItem(Icons.Outlined.MoreVert, stringResource(R.string.ui_more)) {
+                vm.openDialog(BrowserDialog.SelectionMore)
+            })
+        }
+    )
+}
 /**
  * Pure scroll-snapshot rule (top-level for JVM tests): ALWAYS returns the
  * current first visible index, including 0. The old `.takeIf { it > 0 }`
@@ -584,7 +637,8 @@ internal fun rememberedScrollIndex(
     useGrid: Boolean
 ): Int = if (useGrid) gridIndex() else listIndex()
 
-private const val MAX_REMEMBERED_SCROLL_POSITIONS = 128
+/** Below this index the list counts as scrolled to the top. */
+private const val SCROLL_TOP_THRESHOLD = 24
 
 internal class ScrollRestorePolicy {
     private var lastRestoredKey: String? = null

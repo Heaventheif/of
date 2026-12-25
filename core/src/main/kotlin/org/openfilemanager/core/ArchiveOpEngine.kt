@@ -109,7 +109,7 @@ class ArchiveOpEngine(
         }
     }
 
-    @Suppress("CyclomaticComplexMethod", "LongMethod")
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList")
     fun extract(
         archive: Path,
         targetDir: Path,
@@ -121,7 +121,8 @@ class ArchiveOpEngine(
         filter: EntryFilter = EntryFilter.ALL,
         finalNameOverride: String? = null,
         placeSelectedDirectly: Collection<String>? = null,
-        conflictPolicy: ConflictPolicy = ConflictPolicy.KEEP_BOTH
+        conflictPolicy: ConflictPolicy = ConflictPolicy.KEEP_BOTH,
+        placeConflictResolver: ConflictResolver? = null
     ): ArchiveOpStats {
         val record = OpRecord(
             id = opId, kind = OpKind.EXTRACT, state = OpState.RUNNING,
@@ -162,6 +163,7 @@ class ArchiveOpEngine(
                     filter = filter, finalNameOverride = finalNameOverride,
                     placeSelectedDirectly = placeSelectedDirectly,
                     conflictPolicy = conflictPolicy,
+                    placeConflictResolver = placeConflictResolver,
                     replaceBackups = replaceBackups, replaceOpId = opId
                 )
             } else {
@@ -171,6 +173,7 @@ class ArchiveOpEngine(
                     finalNameOverride = finalNameOverride,
                     placeSelectedDirectly = placeSelectedDirectly,
                     conflictPolicy = conflictPolicy,
+                    placeConflictResolver = placeConflictResolver,
                     onEntryWritten = { name -> indexByName[name]?.let { journal.updateItem(opId, it, ItemState.DONE) } }
                 )
             }

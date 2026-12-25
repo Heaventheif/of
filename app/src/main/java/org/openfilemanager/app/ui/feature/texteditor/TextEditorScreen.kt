@@ -1,80 +1,77 @@
 package org.openfilemanager.app.ui.feature.texteditor
 
-import org.openfilemanager.core.AppDispatchers
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.core.content.edit
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import org.openfilemanager.ui.components.OfmDivider
+import androidx.compose.material.icons.outlined.Close
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.FormatSize
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.input.ImeAction
-import java.io.File
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -83,18 +80,27 @@ import org.openfilemanager.app.R
 import org.openfilemanager.app.editor.SaveOutcome
 import org.openfilemanager.app.editor.TextEditorState
 import org.openfilemanager.app.platform.FileLocations
+import org.openfilemanager.core.AppDispatchers
 import org.openfilemanager.ui.BidiText
 import org.openfilemanager.ui.common.FocusOnReady
 import org.openfilemanager.ui.common.LocalSnack
 import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.LocalOfmTextStyle
+import org.openfilemanager.ui.components.OfmCircularProgress
 import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextField
 import org.openfilemanager.ui.components.SnackKind
-import org.openfilemanager.ui.components.show
+import org.openfilemanager.ui.layout.OfmScaffold
+import org.openfilemanager.ui.layout.OfmTopBar
 import org.openfilemanager.ui.theme.Dim
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
+import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TextEditorScreen(
     path: String,
@@ -226,86 +232,100 @@ fun TextEditorScreen(
         }
     }
 
-    BackHandler { if (ui.saving) Unit else if (dirty) askDiscard = true else onBack() }
+    fun handleBack() {
+        when {
+            ui.saving -> Unit
+            searching -> editor.toggleSearch()
+            dirty -> askDiscard = true
+            else -> onBack()
+        }
+    }
+    BackHandler { handleBack() }
 
-    val bgColor = BG_PRESETS[style.bg] ?: MaterialTheme.colorScheme.background
-    val fgColor = TEXT_PRESETS[style.fg] ?: MaterialTheme.colorScheme.onSurface
+    val bgColor = BG_PRESETS[style.bg] ?: OfmTheme.colors.canvas
+    val fgColor = TEXT_PRESETS[style.fg] ?: OfmTheme.colors.textPrimary
     val fontWeight = WEIGHTS[style.weight]
     val fontFamily = remember(style.font, style.weight) {
         resolveFamily(editor, style.font, WEIGHT_VALUES[style.weight])
     }
     val lineHeight = (style.size * 1.5f).sp
 
-    Scaffold(
+    OfmScaffold(
         containerColor = bgColor,
         topBar = {
-            TopAppBar(
-                title = { Text(BidiText.wrap(fileName), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            OfmTopBar(
+                title = BidiText.wrap(fileName),
+                containerColor = bgColor,
                 navigationIcon = {
-                    IconButton({ if (ui.saving) Unit else if (dirty) askDiscard = true else onBack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back))
+                    OfmIconButton({ handleBack() }) {
+                        OfmIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back))
                     }
                 },
                 actions = {
-                    IconButton({ editor.toggleSearch() }) {
-                        Icon(Icons.Outlined.Search, stringResource(R.string.ui_search))
+                    OfmIconButton({ editor.toggleSearch() }) {
+                        OfmIcon(Icons.Outlined.Search, stringResource(R.string.ui_search))
                     }
-                    IconButton({ showStyle = true }) { Icon(Icons.Outlined.FormatSize, stringResource(R.string.ui_editor_style)) }
-                    if (!effectiveReadOnly) IconButton(::save, enabled = dirty && !ui.saving) {
-                        Icon(Icons.Outlined.Save, stringResource(R.string.ui_save))
+                    OfmIconButton({ showStyle = true }) { OfmIcon(Icons.Outlined.FormatSize, stringResource(R.string.ui_editor_style)) }
+                    if (!effectiveReadOnly) OfmIconButton(::save, enabled = dirty && !ui.saving) {
+                        if (ui.saving) {
+                            OfmCircularProgress(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            OfmIcon(Icons.Outlined.Save, stringResource(R.string.ui_save))
+                        }
                     }
                 }
             )
         }
     ) { pad ->
-        Column(Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize().imePadding()) {
-        if (readOnlyNotice != null) {
-            Text(
-                readOnlyNotice,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = 6.dp)
-            )
-        }
+        // navigationBarsPadding before imePadding: the first one consumes the
+        // navigation-bar inset, so the keyboard height is not added twice.
+        Column(
+            Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize()
+                .navigationBarsPadding().imePadding()
+        ) {
+        if (readOnlyNotice != null) ReadOnlyStrip(readOnlyNotice)
         if (searching) {
             FocusOnReady(searchFocus)
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = 4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.material3.OutlinedTextField(
+                OfmTextField(
                     value = query, onValueChange = { editor.onQueryChanged(it) },
                     singleLine = true,
-                    placeholder = { Text(stringResource(R.string.ui_search_in_file)) },
+                    placeholder = stringResource(R.string.ui_search_in_file),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { editor.step(1) }),
                     modifier = Modifier.weight(1f).focusRequester(searchFocus)
                 )
-                Text(
+                OfmText(
                     if (query.isEmpty()) "" else if (matches.isEmpty()) "0" else "\u2066${cur + 1}/${matches.size}\u2069",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 6.dp)
+                    style = OfmTheme.typography.body,
+                    color = OfmTheme.colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = Spacing.sm)
                 )
-                IconButton({ editor.step(-1) }, enabled = matches.isNotEmpty()) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.ui_prev_match)) }
-                IconButton({ editor.step(1) }, enabled = matches.isNotEmpty()) { Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.ui_next_match)) }
+                OfmIconButton({ editor.step(-1) }, enabled = matches.isNotEmpty()) { OfmIcon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.ui_prev_match)) }
+                OfmIconButton({ editor.step(1) }, enabled = matches.isNotEmpty()) { OfmIcon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.ui_next_match)) }
+                OfmIconButton({ editor.toggleSearch() }) {
+                    OfmIcon(Icons.Outlined.Close, stringResource(R.string.ui_cancel))
+                }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                failed != null -> Text(
-                    stringResource(readFailureRes(failed)), color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.Center).padding(32.dp)
+                loading -> OfmCircularProgress(Modifier.align(Alignment.Center))
+                failed != null -> OfmText(
+                    stringResource(readFailureRes(failed)), color = OfmTheme.colors.danger,
+                    modifier = Modifier.align(Alignment.Center).padding(Spacing.xl)
                 )
                 else -> {
-                    val codeStyle = LocalTextStyle.current.copy(
+                    val codeStyle = LocalOfmTextStyle.current.copy(
                         color = fgColor, textDirection = TextDirection.Content,
                         fontSize = style.size.sp, lineHeight = lineHeight,
                         fontFamily = fontFamily, fontWeight = fontWeight
                     )
-                    val matchBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
-                    val currentBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.70f)
+                    val matchBg = OfmTheme.colors.accent.copy(alpha = 0.30f)
+                    val currentBg = OfmTheme.colors.accent.copy(alpha = 0.70f)
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                       BoxWithConstraints(Modifier.fillMaxSize()) {
                         val viewportPx = with(LocalDensity.current) { maxHeight.roundToPx() }
@@ -331,30 +351,31 @@ fun TextEditorScreen(
                         // Stable gutter width derived from the total line-count
                         // digits, so it does not jump as scrolled-in numbers change.
                         val gutterMinWidth = ((lineIndex?.totalLines ?: 1).toString().length
-                            * GUTTER_DIGIT_WIDTH_FACTOR * style.size + GUTTER_MIN_PADDING_DP).dp
+                            * GUTTER_DIGIT_WIDTH_FACTOR * style.size * LocalDensity.current.fontScale +
+                            GUTTER_MIN_PADDING_DP).dp
                         Row(Modifier.fillMaxSize().padding(vertical = Dim.Gutter)) {
                             if (style.lineNumbers) {
                                 Box(Modifier.fillMaxHeight().widthIn(min = gutterMinWidth).clipToBounds()) {
-                                    Text(
+                                    OfmText(
                                         numbers.text, style = codeStyle.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.End),
                                         color = fgColor.copy(alpha = 0.45f), softWrap = false,
                                         modifier = Modifier
                                             .wrapContentHeight(align = Alignment.Top, unbounded = true)
                                             .offset { IntOffset(0, numbers.topPx - scroll.value) }
-                                            .padding(start = 2.dp, end = 4.dp)
+                                            .padding(start = Spacing.xs, end = Spacing.xs)
                                     )
                                 }
                             }
                             BasicTextField(
                                 state = tfs,
                                 modifier = Modifier.weight(1f).fillMaxHeight().focusRequester(focus)
-                                    .padding(start = 6.dp, end = Dim.Gutter)
+                                    .padding(start = Spacing.sm, end = Dim.Gutter)
                                     .clipToBounds()
                                     .matchHighlights({ layout }, scroll, matches, query.length, cur, matchBg, currentBg),
                                 readOnly = effectiveReadOnly,
                                 inputTransformation = inputWatcher,
                                 textStyle = codeStyle,
-                                cursorBrush = SolidColor(if (TEXT_PRESETS[style.fg] == null) MaterialTheme.colorScheme.primary else fgColor),
+                                cursorBrush = SolidColor(if (TEXT_PRESETS[style.fg] == null) OfmTheme.colors.accent else fgColor),
                                 onTextLayout = { getLayout -> layout = getLayout() },
                                 scrollState = scroll
                             )
@@ -372,7 +393,7 @@ fun TextEditorScreen(
     if (askDiscard) OfmDialog(
         title = stringResource(R.string.ui_discard_title),
         onDismiss = { askDiscard = false },
-        text = { Text(stringResource(R.string.ui_discard_body)) },
+        text = { OfmText(stringResource(R.string.ui_discard_body)) },
         confirm = DialogAction(stringResource(R.string.ui_discard), {
             if (ui.saving) return@DialogAction
             askDiscard = false
@@ -387,3 +408,21 @@ fun TextEditorScreen(
 // minimum horizontal padding used for the stable gutter width.
 private const val GUTTER_DIGIT_WIDTH_FACTOR = 0.62f
 private const val GUTTER_MIN_PADDING_DP = 10
+
+@Composable
+private fun ReadOnlyStrip(notice: String) {
+    Column(Modifier.fillMaxWidth().background(OfmTheme.colors.surfaceRaised)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OfmIcon(Icons.Outlined.Info, null, tint = OfmTheme.colors.textSecondary, size = 18.dp)
+            Spacer(Modifier.width(Spacing.sm))
+            OfmText(
+                notice, style = OfmTheme.typography.body,
+                color = OfmTheme.colors.textSecondary, modifier = Modifier.weight(1f)
+            )
+        }
+        OfmDivider(color = OfmTheme.colors.borderDecorative)
+    }
+}

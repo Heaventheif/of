@@ -1,16 +1,9 @@
 package org.openfilemanager.app.ui.components
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -19,10 +12,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import org.openfilemanager.app.R
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.layout.OfmTopBar as UiOfmTopBar
+import org.openfilemanager.ui.theme.OfmTheme
 
 data class TopBarAction(val icon: ImageVector, val label: Int, val onClick: () -> Unit)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OfmTopBar(
     title: String,
@@ -30,43 +26,45 @@ fun OfmTopBar(
     actions: List<TopBarAction> = emptyList(),
     selectingCount: Int? = null,
     onClearSelection: (() -> Unit)? = null,
-    extraActions: (@Composable () -> Unit)? = null,
-    scrollBehavior: TopAppBarScrollBehavior? = null
+    extraActions: (@Composable () -> Unit)? = null
 ) {
-    TopAppBar(
-        title = {
-            if (selectingCount != null) {
-                Text(stringResource(R.string.ui_selected_count, selectingCount))
-            } else {
-                Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    val container = if (selectingCount != null) OfmTheme.colors.surfaceSelected else OfmTheme.colors.canvas
+    UiOfmTopBar(
+        title = if (selectingCount != null) stringResource(R.string.ui_selected_count, selectingCount) else title,
+        containerColor = container,
+        navigationIcon = when {
+            selectingCount != null && onClearSelection != null -> {
+                {
+                    OfmIconButton(
+                        onClick = onClearSelection,
+                        modifier = Modifier.semantics { role = Role.Button }
+                    ) { OfmIcon(Icons.Outlined.Close, stringResource(R.string.ui_cancel)) }
+                }
             }
-        },
-        navigationIcon = {
-            if (selectingCount != null && onClearSelection != null) {
-                IconButton(onClearSelection) { Icon(IconButtonDefaults.closeIcon, stringResource(R.string.ui_cancel)) }
-            } else if (onBack != null) {
-                IconButton(onBack) { Icon(IconButtonDefaults.backIcon, stringResource(R.string.ui_back)) }
+            onBack != null -> {
+                {
+                    OfmIconButton(
+                        onClick = onBack,
+                        modifier = Modifier.semantics { role = Role.Button }
+                    ) { OfmIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) }
+                }
             }
+            else -> null
         },
         actions = {
             actions.forEach { a ->
-                IconButton(
-                    a.onClick,
+                OfmIconButton(
+                    onClick = a.onClick,
                     modifier = Modifier.semantics { role = Role.Button }
-                ) { Icon(a.icon, stringResource(a.label)) }
+                ) { OfmIcon(a.icon, stringResource(a.label)) }
             }
             extraActions?.invoke()
-        },
-        colors = if (selectingCount != null) {
-            TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-        } else {
-            TopAppBarDefaults.topAppBarColors()
-        },
-        scrollBehavior = scrollBehavior
+        }
     )
 }
 
-private object IconButtonDefaults {
-    val backIcon: ImageVector = Icons.AutoMirrored.Outlined.ArrowBack
-    val closeIcon: ImageVector = Icons.Outlined.Close
+/** Shared row-scope helper so screens can add custom actions next to icon buttons. */
+@Composable
+fun RowScope.TopBarActionButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    OfmIconButton(onClick = onClick) { OfmIcon(icon, label) }
 }

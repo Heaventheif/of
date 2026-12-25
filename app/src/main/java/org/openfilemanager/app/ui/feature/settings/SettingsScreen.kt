@@ -1,5 +1,10 @@
 package org.openfilemanager.app.ui.feature.settings
 
+import androidx.compose.foundation.background
+import org.openfilemanager.app.BuildConfig
+import org.openfilemanager.core.FolderSort
+import org.openfilemanager.core.SortDirectionCore
+import org.openfilemanager.ui.R as UiR
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,12 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,28 +26,31 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import org.openfilemanager.app.settings.LanguageManager
 import org.openfilemanager.app.R
+import org.openfilemanager.app.settings.LanguageManager
 import org.openfilemanager.app.ui.common.BrowsingOptions
-import org.openfilemanager.ui.components.SingleChoiceDialog
 import org.openfilemanager.app.ui.components.OfmTopBar
 import org.openfilemanager.core.SortFieldCore
-import androidx.compose.material3.TextButton as M3TextButton
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
 import org.openfilemanager.ui.components.SectionHeader
 import org.openfilemanager.ui.components.SettingDivider
 import org.openfilemanager.ui.components.SettingNavRow
 import org.openfilemanager.ui.components.SettingValueRow
+import org.openfilemanager.ui.components.SingleChoiceDialog
 import org.openfilemanager.ui.components.SortSheet
 import org.openfilemanager.ui.components.SwitchRow
+import org.openfilemanager.ui.layout.OfmScaffold
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
 import org.openfilemanager.ui.theme.ThemeManager
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: org.openfilemanager.app.settings.AppSettings,
@@ -75,43 +77,44 @@ fun SettingsScreen(
     var sort by remember(settingsState.defaultSort) { mutableStateOf(settingsState.defaultSort) }
     val language = remember { LanguageManager.current(context) }
 
-    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            OfmTopBar(title = stringResource(R.string.ui_settings), onBack = onBack, scrollBehavior = scroll)
-        }
+    OfmScaffold(
+        topBar = { OfmTopBar(title = stringResource(R.string.ui_settings), onBack = onBack) }
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
             if (saveFailed) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().background(OfmTheme.colors.dangerContainer)
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
+                    OfmIcon(
                         Icons.Outlined.ErrorOutline,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error
+                        tint = OfmTheme.colors.onDangerContainer
                     )
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(Spacing.md))
                     Column(Modifier.weight(1f)) {
-                        Text(
+                        OfmText(
                             stringResource(R.string.ui_settings_save_failed_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error
+                            style = OfmTheme.typography.body,
+                            color = OfmTheme.colors.onDangerContainer
                         )
-                        Text(
+                        OfmText(
                             stringResource(R.string.ui_settings_save_failed_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = OfmTheme.typography.body,
+                            color = OfmTheme.colors.onDangerContainer
                         )
                     }
-                    M3TextButton(onClick = { scope.launch { settings.retryPendingWrites() } }) {
-                        Text(stringResource(R.string.ui_settings_save_retry))
+                    Spacer(Modifier.width(Spacing.sm))
+                    OfmTextButton(
+                        color = OfmTheme.colors.onDangerContainer,
+                        onClick = { scope.launch { settings.retryPendingWrites() } }
+                    ) {
+                        OfmText(stringResource(R.string.ui_settings_save_retry))
                     }
                 }
+                SettingDivider()
             }
             SectionHeader(stringResource(R.string.ui_settings_browsing))
             SwitchRow(stringResource(R.string.ui_show_hidden), hidden) {
@@ -124,14 +127,7 @@ fun SettingsScreen(
             }
             SettingValueRow(
                 stringResource(R.string.ui_default_sort),
-                stringResource(
-                    when (sort.field) {
-                        SortFieldCore.NAME -> R.string.ui_sort_name
-                        SortFieldCore.MODIFIED -> R.string.ui_sort_modified
-                        SortFieldCore.SIZE -> R.string.ui_sort_size
-                        SortFieldCore.TYPE -> R.string.ui_sort_type
-                    }
-                )
+                sortSummary(sort)
             ) { showSort = true }
             SettingDivider()
             SectionHeader(stringResource(R.string.ui_appearance))
@@ -145,12 +141,6 @@ fun SettingsScreen(
                     }
                 )
             ) { showTheme = true }
-            if (ThemeManager.dynamicSupported) {
-                SwitchRow(
-                    stringResource(R.string.ui_dynamic_color), ThemeManager.dynamicColor,
-                    supporting = stringResource(R.string.ui_dynamic_color_desc)
-                ) { ThemeManager.saveDynamic(context, it) }
-            }
             SettingDivider()
             SectionHeader(stringResource(R.string.ui_settings_operations))
             SwitchRow(
@@ -181,9 +171,17 @@ fun SettingsScreen(
             ) { showLanguage = true }
             SettingDivider()
             SectionHeader(stringResource(R.string.ui_settings_about))
-            Text(
-                stringResource(R.string.ui_about_body), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+            OfmText(
+                stringResource(R.string.ui_about_body), style = OfmTheme.typography.body,
+                color = OfmTheme.colors.textSecondary, modifier = Modifier.padding(
+                    horizontal = Spacing.lg,
+                    vertical = Spacing.sm
+                )
+            )
+            OfmText(
+                "\u2066${BuildConfig.VERSION_NAME}\u2069", style = OfmTheme.typography.mono,
+                color = OfmTheme.colors.textSecondary,
+                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
             )
         }
     }
@@ -215,4 +213,20 @@ fun SettingsScreen(
         }
     )
     if (showSort) SortSheet(sort, { sort = it; browsing.setSort(it) }) { showSort = false }
+}
+
+@Composable
+private fun sortSummary(sort: FolderSort): String {
+    val field = stringResource(
+        when (sort.field) {
+            SortFieldCore.NAME -> R.string.ui_sort_name
+            SortFieldCore.MODIFIED -> R.string.ui_sort_modified
+            SortFieldCore.SIZE -> R.string.ui_sort_size
+            SortFieldCore.TYPE -> R.string.ui_sort_type
+        }
+    )
+    val direction = stringResource(
+        if (sort.direction == SortDirectionCore.ASCENDING) UiR.string.ui_ascending else UiR.string.ui_descending
+    )
+    return "$field · $direction"
 }

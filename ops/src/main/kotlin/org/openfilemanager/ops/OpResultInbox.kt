@@ -82,13 +82,11 @@ class OpResultInbox(
             return@synchronized
         }
         // Outcome published before its result: keep it until the result arrives.
+        // No cap/eviction (M4): a dropped outcome would make the later result
+        // render as success (the snackbar kind is chosen from the outcome).
+        // Every runOp path publishes the result right after its outcome, so
+        // this map drains continuously; it is bounded by live op ids.
         val id = outcome.opId ?: return@synchronized
         pendingOutcomes[id] = outcome
-        while (pendingOutcomes.size > maxEntries) {
-            val oldest = pendingOutcomes.entries.iterator()
-            if (!oldest.hasNext()) break
-            oldest.next()
-            oldest.remove()
-        }
     }
 }

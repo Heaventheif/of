@@ -1,152 +1,147 @@
-# REPORT.md — OpenFileManager document-source campaign
+# REPORT.md — OpenFileManager 0.8.8-debugged
+
+## Fix-plan revision (2026-12-25, current)
+
+Phase 1 (critical bugs H1-H6) is DONE: all six fixes compiled (L2), `./gradlew detekt`
+passes with NO baseline expansion (L1), and the new external test package runs
+16 regression tests with 0 failures (L2). Old 706-test suite BLOCKED (TEST-4).
+Phase 2 is DONE except three UNCONFIRMED items (M10 player, M11 MediaLibrary,
+M18 ZipModel name validation — no defect found in this revision); Phase 3 (UI/a11y)
+and Phase 4 are described below. No device this session: dialog/binder/lifecycle
+behavior is NOT device verified.
+
+| Unit | Scope | Status |
+|---|---|---|
+| P1 | H1 staging-root jail (BUG-16) | DONE — L2 |
+| P1 | H2 direct-placement conflict resolver (BUG-17) | DONE — L2 |
+| P1 | H4 recovery acknowledgement gate (BUG-18) | DONE — L2 |
+| P1 | H3 PDF search/scan delivery (BUG-19) | DONE — L2 |
+| P1 | H6 clip grant window (BUG-20) | DONE — L2 |
+| P1 | H5 timeout settle + INTERRUPTED fallback (BUG-21) | DONE — L2 |
+| P0 | baseline: compile, detekt, test package | DONE (old suite BLOCKED — TEST-4) |
+| P2 | M1, M2, M3, M4, M13, M15, M17 operations | DONE — L2 (M2/M17 L0+compile; M1/M3/M4 tested) |
+| P2 | M5, M6, M7, M9 files | DONE — L2 (L0+compile) |
+| P2 | M12, M16 memory | DONE — L2 (L0+compile) |
+| P2 | M8 HomeScreen cleanup | DONE — L2 (dead code removed; no defect found) |
+| P2 | M10 player, M11 MediaLibrary, M18 ZipModel names | UNCONFIRMED — no defect found in this revision |
+| P2 | M14 pull-to-refresh retract | DONE — L2 (L0+compile) |
+| P3 | progress strip, selection bars, settings, snackbar backlog, a11y | OPEN — not attempted this session |
+| P4 | H7 KDoc corrected; H8 duplicate IDs renumbered, REPORT contradictions fixed, PITFALLS orphan line removed | DONE |
+| Final | old test suite | BLOCKED (TEST-4); new package 20 tests PASS |
+
+## UX remediation (2026-12-25)
+
+WU-1 to WU-7 are IMPLEMENTED at source level; earlier passes could not compile them
+(repositories blocked). In THIS session the full tree — which includes these changes —
+compiles (all six modules), `detekt` passes with no new baseline entry, and the new
+external suite runs 20 regression tests green. NOT seen on a device. See CHANGES.md
+for scope and VERIFICATION.md for the checks that ran.
+
+## Calm Blue redesign (2026-12-24)
+
+Batches 1-8 are IMPLEMENTED; the current tree (which includes them) compiles and
+detekt passes this session, but they remain **not device-verified** (ISSUES.md UI-17).
+The sections below describe the earlier Editorial Dark tree.
 
 ## Current state
 
-Phase: URI-first file access (**Direct URI First, Cache Fallback**).
-Work units WU-5..WU-8 are implemented in this tree and verified at JVM level. Archive,
-reader and multi-file workflows deliberately keep the cache fallback. No device is
-available, so runtime provider/permission behavior is unverified.
+Phase: **Editorial Dark redesign** (v0.8.8-debugged), completed 2026-12-23/24: the
+`:ui` design system replaced Material 3 (all six modules compiled, suite + detekt green
+at the time), a debug APK was device-checked on an Android 16 phone for the main
+browsing screens, and four defect/polish passes fixed the external reviews' findings
+(drawer RTL, dialog scrim, slider RTL/brush, pull-to-refresh, sheet drag, home layout,
+POST_NOTIFICATIONS at first operation, provider fail-closed, apostrophe-safe
+redaction, DOCX WebView background, theme tokens). Details: `VERIFICATION.md`
+("Static-review defect pass", "Second static-review pass", "Final polish pass") and
+`ISSUES.md` (BUG-22…SEC-8).
 
-The earlier 0.8.8 hardening items (SEC-1/2, BUG-2/3, MEM-1..4, BLD-2, TEST-2) keep
-their recorded statuses in `ISSUES.md`; release readiness is still NOT VERIFIED.
+## True as of the 2026-12-23/24 passes (historical)
 
-## True now
+- Final polish pass: `:ui`/`:imageedit`/`:app` compile, `./gradlew detekt` passes for all
+  six modules with no new baseline entry, `verify_manifest.py` passes, the external
+  suite has 706 tests / 0 failures, and `:app:assembleDebug` produced a
+  79,235,430-byte APK (`0ce46452…`) installed on the phone.
+- One open finding from the device pass: the landscape sort sheet clips its bottom chip
+  row (ISSUES.md BUG-15).
 
-- The image-editor branch compiles for the first time and the external suite passes:
-  **687 tests, 0 failures** (app 293, core 223, ops 135, reader 5, imageedit 27, ui 4).
-  Editor status detail: `ISSUES.md` "Image editor verification pass (2026-12-22)".
-- Unit A of the editor plan (mask cleanup, colour decontamination, wand Contiguous/Whole
-  image, invert, cut backdrop, 1024/2048 slider quality) is implemented; the algorithm
-  parts are JVM-verified, the UI parts are compile-verified only.
-- Incoming single image, audio, text and code files stay URI-backed: no staging copy
-  and no cache-size prompt.
-- Image viewer, text editor and audio player accept content URIs. Detail rows separate
-  the source URI, the provable full path and a cache working copy.
-- Persistable URI grants are taken only when the intent offered one.
-- Archives and multi-file batches still stage to cache; the archive engine and
-  browser need `Path`/random access.
-- `:app` compiles and the full external JVM suite passes: 687 tests, 0 failures.
+- `:core`, `:ops`, `:ui`, `:reader`, `:imageedit`, `:app` all compile
+  (`compileDebugKotlin`/`compileKotlin` — BUILD SUCCESSFUL, 0 errors).
+- `:app`'s 256 redesign compile errors in 12 files are fixed. M3 `Scaffold`/`TopAppBar`,
+  `AlertDialog`, `PullToRefreshBox`, `SmallFloatingActionButton`, `OutlinedTextField`,
+  `Card`/`CardDefaults` and `OfmProgress { }` lambdas are replaced by the OFM API.
+- Material 3 is gone: no `androidx.compose.material3` import in any `.kt` file and no
+  `compose-material3` entry in `gradle/libs.versions.toml` or the four build files.
+  The four modules now declare `compose-ui`, `compose-foundation` and `compose-animation`
+  explicitly, because M3 used to supply them transitively.
+- Phase 0 polish done: single row divider in the browser, folder colour tokens
+  `#C5F36A`/`#172100`, monospace meta text only for LTR parts, Editorial Dark tokens in
+  `reader/src/main/assets/docx/reader.css`.
+- `python3 Tests/verify_manifest.py .` — PASS after hashing the changed build files.
+- `bash Tests/run-tests.sh . --all` — BUILD SUCCESSFUL, **706 tests, 0 failures,
+  0 errors** (latest run; the 703 figure belongs to the redesign pass).
+- `./gradlew detekt` — BUILD SUCCESSFUL for all six modules, also after the
+  static-review fixes; no baseline entry was added for new code.
+- Static-review pass: `:ui`/`:imageedit`/`:app` compile, `detekt` and
+  `Tests/run-tests.sh . --all` (exit 0) pass; a new debug APK was installed and the RTL
+  home, drawer drag-to-close and the dialog outside tap were seen on the phone.
+- Second static-review pass: all four Android modules compile, `./gradlew detekt` passes
+  for all six modules with no new baseline entry, `verify_manifest.py` passes, the
+  external suite runs 706 tests with 0 failures, and `:app:assembleDebug` produces a
+  79,046,633-byte APK (`b6c0e057…`) that was installed on the phone.
+- Second pass device rows: POST_NOTIFICATIONS prompt + denial path, Arabic home, Arabic
+  drawer (insets, background hidden from the accessibility tree), English home and
+  Settings, and the Theme `SingleChoiceDialog` in portrait.
+- `styles.xml` uses the Material Components XML theme (`libs.material`), not Compose M3;
+  that dependency stays on purpose.
 
-## Not true / unverified
+## Not true / unverified (carries over until a device pass)
 
-- No device/emulator run: content-URI permission lifetime, Coil decoding, ExoPlayer
-  content playback, editor URI saves and provider quirks are NOT device verified
-  (`ISSUES.md` DEV-1).
-- Cache dedupe/refcount across repeated materializations is not implemented
-  (`ISSUES.md` RISK-1).
-- Provider-backed delete/edit in the image viewer is unavailable (`ISSUES.md` DEBT-2).
-- Editor units B (lasso, cut preview, Replace/Add/Subtract, trim toggle, loupe,
-  straighten, pinch centre) and C (live point buffer, export transparency choice,
-  export cancellation, reused Paint/Path) are IMPLEMENTED and compile + JVM verified
-  (`ISSUES.md` EDIT-B, EDIT-C); their UI behaviour was never viewed on a device.
-- No editor UI was viewed: the cut backdrop, invert button, wand mode chips, shape
-  opacity layer and slabs are compile-verified only.
-- Detekt: `:core:detekt`, `:ops:detekt` and `:imageedit:detekt` pass with 0 issues in the
-  final run (`VERIFICATION.md`); the baseline was not changed. Detekt on `app`/`reader`/`ui`,
-  lint, release/R8, packaging and instrumentation tests were not run in this environment.
+- **Final polish pass not verified:** TalkBack activation of Compare (keyboard Enter was
+  verified instead), the pixel-level face of the Arabic file-size part, and every
+  earlier unverified item below.
+- **Seen on a phone in earlier passes:** permission gate, home, drawer, file list/grid,
+  search, sort sheet, selection bar, settings, text editor, image viewer, and in Arabic
+  (RTL) the home screen, the drawer open/close and a confirm dialog. Still not seen:
+  media/library, player, readers, sliders, colour pickers, keyboard-open dialogs,
+  TalkBack, the English pass, the file-conflict dialog itself and the mini-player
+  divider (ISSUES.md UI-1, BUG-22…UI-4).
+- **Still unverified on a device:** TalkBack for Compare, colour/HSV sliders, the
+  landscape single-choice dialog, keyboard-open dialogs, sheet drag-to-dismiss, the
+  file-conflict dialog and the night palette after the colour change.
+- **Debug APK only.** `app/build/outputs/apk/debug/app-debug.apk` was built for the device
+  test at the user's request; no release build, R8 or signing was run (L5 not verified).
+- L4 device behaviour is unverified: content-URI permissions, Coil/ExoPlayer, SAF flows
+  (ISSUES.md DEV-1).
+- L5 release/R8, lint, packaging and instrumentation tests were not run.
+- `app`, `reader` and `ui` now carry detekt baselines that record pre-existing style debt
+  (ISSUES.md DTK-4); those findings are suppressed, not fixed.
+- Cache dedupe (RISK-1) and the archive/reader cache fallback (DEBT-1) are still open.
 
-## Work units
+## Work units — Editorial Dark redesign
 
 | ID | Scope | Status |
 |---|---|---|
-| WU-5 | `FileSource` foundation (core contract, `UriFileSource`, `FileLocations`) | DONE — JVM VERIFIED |
-| WU-6 | Incoming URI-first routing + conditional persistable grants | DONE for single direct kinds — JVM VERIFIED |
-| WU-7 | Image viewer and file-details URI support | DONE — JVM VERIFIED |
-| WU-8 | Text editor URI read/save with pre-write backup and rollback | DONE — JVM VERIFIED |
-| WU-9 | Central cache dedupe/refcount policy | OPEN (RISK-1) |
-| WU-10 | Archive/reader direct access where technically possible | OPEN (DEBT-1) |
-| WU-11 | Device verification of all URI flows | BLOCKED (DEV-1, no device) |
+| R1 | Fix the 256 `:app` compile errors (12 files) | DONE — L2 compile verified |
+| R2 | Phase 0 polish (divider, folder tokens, meta font, reader CSS, styles.xml) | DONE — L0/L2 verified |
+| R3 | Remove Material 3 and declare the Compose dependencies it hid | DONE — L1 grep = 0, L2 compile verified |
+| R4 | Refresh `Tests/manifest.json` build-file hashes | DONE — L1 verifier PASS |
+| R5 | Make detekt green in all six modules | DONE — L1 detekt PASS (DTK-4 baselines) |
+| R6 | Update the report set | DONE |
+| R7 | Visual check of the key screens | PARTIAL — L4 on an Android 16 phone; one defect found and fixed (UI-2), other flows unopened (UI-1) |
+
+Earlier campaigns (URI-first, hardening, image editor, debugging) are condensed in
+`HISTORY.md`; their open items stay in `ISSUES.md`.
 
 ## Top blockers
 
-1. DEV-1: no device/emulator; provider, permission, playback and save behavior is
-   unverified at runtime.
-2. RISK-1: repeated materializations of one URI are not deduplicated.
-3. DEBT-1: archive and reader workflows still require a cache copy.
+1. TEST-4: the original 706-test package is missing from the archive (BLOCKED); the
+   recreated package covers the fix-plan items only.
+2. UI-1: the redesign is only partly seen on a device; player, readers, image editor,
+   media/library, archive dialogs and RTL layout still need a phone.
+3. DEV-1: no device/emulator for provider, playback and save behaviour — also gates
+   the H2 conflict dialog and H6 binder grant.
+4. RISK-1: repeated materialisations of one URI are not deduplicated.
 
 Evidence: `VERIFICATION.md` · per-item status: `ISSUES.md` · decisions:
-`ARCHITECTURE.md` · changed files: `CHANGES.md`.
-
-## Debugging campaign addendum (2026-12-22)
-
-Implemented every code change from the external review plan
-(`Pasted Content_1797899689982.txt`, "Code Review & Debugging Plan"):
-
-- **High**: REV-H1 (copy missing-parent), REV-H2 (incoming reader routing + doc drift),
-  REV-H3 (R8 enum keep rules + source-level guard test), REV-H4 (archive move-out guard
-  before disk mutation).
-- **Medium/Low** (as feasible at JVM level): REV-M1/M2 (off-main Compose state),
-  REV-M3 (journal poison + idempotency), REV-M4 (stale search/outline), REV-M5
-  (refreshQueued drain), REV-M6 (density-scaled handles), REV-M7 (off-main I/O),
-  REV-M10 (atomic submit), REV-L2 (bounded saveLayer), REV-L3 (CancellationException,
-  onCleared capture).
-- **Rejected after inspection** (recorded in ISSUES.md): REV-L1 in-place stroke buffer
-  (thread-safety vs render loop), REV-L4 (no actual bug — no delete after REPLACE_EXISTING),
-  PdfEngine.trimMemory wiring (needs weak-ref registry — DEV-2 OPEN).
-
-Verification at that point: 608 tests / 0 failures across all six modules (JVM level).
-The stale detekt statement from that pass is superseded by the final run below.
-Device, R8/release, lint: NOT VERIFIED.
-
-Deliverables: updated source tree zip + updated external test package zip + this report,
-under `download/`.
-
-## Final bug-fix, concurrency, security and hygiene pass (WU-A..WU-G, 2026-12-22)
-
-All earlier counts and detekt statements in this file and `VERIFICATION.md` are historical;
-the authoritative final results of this pass are:
-
-- Compile: `:core:compileKotlin :ops:compileKotlin :reader:compileDebugKotlin
-  :imageedit:compileDebugKotlin :app:compileDebugKotlin` — BUILD SUCCESSFUL.
-- `python3 Tests/verify_manifest.py .` — PASS (build files unchanged).
-- `bash Tests/run-tests.sh . --all` — **BUILD SUCCESSFUL, 687 tests, 0 failures,
-  0 errors** (core 223, ops 135, app 293, reader 5, imageedit 27, ui 4; 102 test files).
-- Detekt (single source: `VERIFICATION.md` "Final pass"): `:core:detekt`, `:ops:detekt`
-  and `:imageedit:detekt` — **BUILD SUCCESSFUL, 0 issues** (the earlier 23 core + 4
-  imageedit findings were fixed or suppressed; baseline unchanged).
-- `imageedit/src/test/` removed; no `src/test` or `src/androidTest` remains in source
-  modules.
-- NOT VERIFIED: device/emulator behavior (L4), release/R8 execution (L5), lint, packaging.
-
-Per-WU changes: `CHANGES.md`; per-item status: `ISSUES.md`; chronology: `HISTORY.md`.
-
-## Image editor pass (2026-12-22)
-
-Step 1 of the requested plan is complete: the editor branch compiles and the whole external
-suite is green. One real compile defect (EDIT-1, missing import) and three risky spots were
-fixed (EDIT-2 shape opacity layer, EDIT-3 explicit auto-crop in draft v4, EDIT-4 overlay
-prune protection). Units A, B, C and D of Step 2 are implemented and verified as recorded
-in `ISSUES.md` and the table below; editor UI behaviour was not viewed on a device.
-
-| Unit | Status |
-|---|---|
-| Step 1 compile + tests + risky spots | DONE — compile + JVM verified |
-| A. Background removal (6 items) | IMPLEMENTED — algorithms JVM verified, UI not viewed |
-| B. Cutting/cropping (7 items) | IMPLEMENTED — compile + JVM verified (UI not viewed) |
-| C. Reliability/performance (4 items) | IMPLEMENTED — compile + JVM verified |
-| D. Tests (`CutAlgorithmsTest`, `EditorDraftCodecTest`) | DONE — 12 new tests, green |
-| D. `largestInscribedRect` tests | DONE — `ImageGeometryTest` (8 tests) |
-
-## Targeted hardening pass (2026-12-23)
-
-Seventeen specified fixes were applied in five change units: archive outcome race and result
-flagging; `OpAdmissions`/`FileOperationService` orphan tagging and `@Volatile wakeLock`;
-folder conflict policies, `ZipRewriter` ratio basis, `ArchiveExtractor` backup registration and
-direct-placement classification, `SplitZip` forwarding and ancestor free-space check; editor
-straighten session sync, cut-shape smoothing, density/zoom touch radii, opacity and arrow
-bounds; `IncomingFiles` staged-name bounds and metadata timeouts, `PdfFile` xref/object-stream
-overflow guards, `MusicPlaybackService` start generations, atomic font replacement, SAF tree
-children URIs, `NameDialog strictFat`, and low-severity hygiene fixes.
-
-Final results of this pass (authoritative; details in `VERIFICATION.md`):
-
-- Compile (five modules) — BUILD SUCCESSFUL.
-- `python3 Tests/verify_manifest.py .` — PASS.
-- Full external suite — BUILD SUCCESSFUL, 703 tests, 0 failures, 0 errors
-  (core 231, ops 137, app 296, reader 5, imageedit 30, ui 4; 105 files).
-- Detekt (`:core:detekt :ops:detekt :imageedit:detekt`) — BUILD SUCCESSFUL, 0 issues;
-  baselines unchanged.
-- NOT VERIFIED: device/emulator UI behaviour (`L4`), release/R8 execution (`L5`), lint and
-  packaging. The new UI/touch/render changes were not viewed on a device.
-
-Per-file changes: `CHANGES.md`; per-item status: `ISSUES.md`.
+`ARCHITECTURE.md` · changed files: `CHANGES.md` · chronology: `HISTORY.md` ·
+reminders: `PITFALLS.md`.

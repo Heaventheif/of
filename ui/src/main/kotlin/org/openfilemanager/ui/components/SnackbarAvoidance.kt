@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -42,7 +41,7 @@ fun Modifier.avoidBySnackbar(): Modifier {
 }
 
 @Composable
-fun SnackbarOverlay(state: SnackbarHostState, avoidance: SnackbarAvoidance, modifier: Modifier = Modifier) {
+fun SnackbarOverlay(state: OfmSnackbarState, avoidance: SnackbarAvoidance, modifier: Modifier = Modifier) {
     var overlayBottom by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
     val bottomPx = SnackbarPlacement.bottomPx(

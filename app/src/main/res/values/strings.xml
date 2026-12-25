@@ -34,6 +34,7 @@
     <string name="file_ops_conflict_replace_folder_warning">الاستبدال يحذف محتوى المجلد الموجود.</string>
     <string name="file_ops_conflict_skip">تخطي</string>
     <string name="file_ops_conflict_apply_all">تطبيق هذا القرار على كل التعارضات</string>
+    <string name="archive_empty">الأرشيف فارغ</string>
     <string name="archive_extract_failed">تعذر استخراج الأرشيف</string>
     <string name="replace_backup_restored">توقف التطبيق أثناء استبدال مجلد، واستُعيدت نسختك السابقة كاملة</string>
     <string name="replace_backup_kept">تعذر حسم استبدال سابق بأمان؛ حُفظت نسخة البيانات القديمة باسم يبدأ بـ ‎.fm-replace-backup-‎ ولم تُحذف</string>

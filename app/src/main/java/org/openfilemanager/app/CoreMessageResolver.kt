@@ -40,6 +40,7 @@ object CoreMessageResolver {
         OpMessage.SourceMissing -> R.string.core_source_missing
         OpMessage.NotRenameOp -> R.string.core_not_rename_op
         OpMessage.OpInterrupted -> R.string.core_op_interrupted
+        OpMessage.Timeout -> R.string.op_timeout_journal
         OpMessage.OpAlreadyFinished -> R.string.core_op_already_finished
         OpMessage.RenameRecoveredByEngine -> R.string.core_rename_recovered_by_engine
         OpMessage.BulkRename -> R.string.core_bulk_rename

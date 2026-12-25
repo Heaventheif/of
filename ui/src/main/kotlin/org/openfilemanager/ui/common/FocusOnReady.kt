@@ -10,7 +10,7 @@ import kotlinx.coroutines.isActive
 fun FocusOnReady(focusRequester: FocusRequester) {
     LaunchedEffect(focusRequester) {
         var attempts = 0
-        while (isActive && attempts < 60) {
+        while (isActive && attempts < FOCUS_RETRY_FRAMES) {
             attempts++
             try {
                 focusRequester.requestFocus()
@@ -21,3 +21,6 @@ fun FocusOnReady(focusRequester: FocusRequester) {
         }
     }
 }
+
+/** Frames to wait for the target node to enter the composition. */
+private const val FOCUS_RETRY_FRAMES = 60

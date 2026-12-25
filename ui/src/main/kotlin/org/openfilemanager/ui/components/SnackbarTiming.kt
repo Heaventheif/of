@@ -2,11 +2,16 @@ package org.openfilemanager.ui.components
 
 import androidx.compose.ui.platform.AccessibilityManager
 
+private const val ACTION_MILLIS = 4_500L
+private const val ERROR_MILLIS = 2_800L
+private const val INFO_MILLIS = 1_800L
+private const val DEFAULT_MILLIS = 1_600L
+
 internal fun displayMillis(kind: SnackKind, hasAction: Boolean): Long = when {
-    hasAction -> 4_500L
-    kind == SnackKind.ERROR -> 2_800L
-    kind == SnackKind.INFO -> 1_800L
-    else -> 1_600L
+    hasAction -> ACTION_MILLIS
+    kind == SnackKind.ERROR -> ERROR_MILLIS
+    kind == SnackKind.INFO -> INFO_MILLIS
+    else -> DEFAULT_MILLIS
 }
 
 internal fun effectiveMillis(kind: SnackKind, hasAction: Boolean, recommended: Long?): Long {

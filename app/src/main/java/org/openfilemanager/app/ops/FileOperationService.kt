@@ -99,8 +99,6 @@ class FileOperationService : Service() {
         override fun targetInsideSource(cause: String?): String =
             getString(R.string.op_target_inside_source, cause ?: getString(R.string.op_target_inside_source_default))
 
-        override fun timeoutJournal(): String = getString(R.string.op_timeout_journal)
-
         override fun fatalJournal(label: String): String = getString(R.string.op_fatal_journal, label)
 
         override fun queueFull(limit: Int): String = getString(R.string.op_queue_full, limit)
@@ -267,7 +265,13 @@ class FileOperationService : Service() {
         // branch can persist OpState.INTERRUPTED. Let the running operation
         // observe the timeout and settle first (bounded), then stop.
         scope.launch {
-            orchestrator.awaitIdle(TIMEOUT_SETTLE_MS)
+            val settled = orchestrator.awaitIdle(TIMEOUT_SETTLE_MS)
+            if (!settled) {
+                // The operation did not settle within the bounded wait: persist
+                // INTERRUPTED explicitly so the scope cancellation that follows
+                // stopSelf cannot leave a RUNNING record in the journal.
+                orchestrator.markUnsettledInterrupted(opsCenter.activeOps())
+            }
             stopSelf(startId)
         }
     }
@@ -309,7 +313,12 @@ class FileOperationService : Service() {
             // Rejected (duplicate or queue full): rejectEntry never fires onEntrySettled,
             // so balance the count taken in onStartCommand or the service never stops.
             // The resume never reaches runOp, so free its dispatch marker too.
-            opId?.let { opsCenter.clearResumeDispatched(it) }
+            // The admission reserved by enqueue() must also be freed here, or it
+            // leaks and later requests are wrongly refused as duplicates (M17).
+            opId?.let {
+                opsCenter.clearResumeDispatched(it)
+                opsCenter.releaseAdmission(it)
+            }
             completeOne()
         }
     }
@@ -351,9 +360,11 @@ class FileOperationService : Service() {
 
     /**
      * The only notification the app ever shows for file operations: the static,
-     * minimal object `startForeground` requires. The product decision is that
-     * the app asks for no notification permission and surfaces no progress UI
-     * here — in-app progress and cancel stay in the browser strip.
+     * minimal object `startForeground` requires. The app DOES ask for the
+     * POST_NOTIFICATIONS grant at the first user-started operation (see
+     * [enqueue]; a denial is ignored and operations still run), while the
+     * notification itself stays minimal: no progress UI here — in-app
+     * progress and cancel live in the browser strip.
      */
     private fun foregroundNotification(): Notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
@@ -371,7 +382,7 @@ class FileOperationService : Service() {
         private const val OLD_CHANNEL_ID = "file_ops"
         private const val EXTRA_KIND = "kind"
         /** Upper bound for how long onTimeout() waits for the running op to settle. */
-        private const val TIMEOUT_SETTLE_MS = 5_000L
+        private const val TIMEOUT_SETTLE_MS = 2_500L
 
         internal const val EXTRA_OP_ID = "op_id"
         internal const val EXTRA_TOKEN = "token"
@@ -396,6 +407,12 @@ class FileOperationService : Service() {
             withContext(AppDispatchers.io) { enqueue(context, request) }
 
         fun enqueue(context: Context, request: OpRequest): Boolean {
+            // Ask for the progress-notification grant before the first
+            // user-started operation. Resumes are not user actions. A denial is
+            // ignored: admission and the service start below still run.
+            if (request !is OpRequest.Resume) {
+                context.appContainer.requestNotificationPermission?.invoke()
+            }
             val ops = context.appContainer.opsCenter
             val opId = opIdOf(request)
             when (val decision = ops.reserveAdmission(opId, resume = request is OpRequest.Resume)) {

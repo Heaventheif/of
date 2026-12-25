@@ -7,10 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -63,11 +59,15 @@ import org.openfilemanager.ui.common.LocalOpenDrawer
 import org.openfilemanager.ui.common.LocalSnack
 import org.openfilemanager.ui.components.LocalSnackbarAvoidance
 import org.openfilemanager.ui.components.OfmInfoDialog
+import org.openfilemanager.ui.components.OfmSnackbarResult
+import org.openfilemanager.ui.components.OfmSnackbarState
 import org.openfilemanager.ui.components.OfmSnacker
 import org.openfilemanager.ui.components.SnackKind
 import org.openfilemanager.ui.components.SnackbarAvoidance
 import org.openfilemanager.ui.components.SnackbarOverlay
-import org.openfilemanager.ui.components.show
+import org.openfilemanager.ui.layout.OfmDrawerValue
+import org.openfilemanager.ui.layout.OfmNavigationDrawer
+import org.openfilemanager.ui.layout.rememberOfmDrawerState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -119,7 +119,7 @@ fun OfmApp() {
     val container = ctx.appContainer
     val nav: NavViewModel = viewModel(owner, factory = navViewModelFactory(container))
     val browser: BrowserViewModel = viewModel(owner, factory = browserViewModelFactory(container))
-    val snack = remember { SnackbarHostState() }
+    val snack = remember { OfmSnackbarState() }
     val accessibilityManager = androidx.compose.ui.platform.LocalAccessibilityManager.current
     val snacker = remember(snack, accessibilityManager) {
         OfmSnacker(snack, accessibilityManager)
@@ -144,7 +144,7 @@ fun OfmApp() {
                 is UiEvent.Message -> snacker.show(e.text, e.kind)
                 is UiEvent.RenameDone -> {
                     val r = snacker.show(e.text, SnackKind.SUCCESS, undoLabel)
-                    if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) browser.undoBulkRename()
+                    if (r == OfmSnackbarResult.ActionPerformed) browser.undoBulkRename()
                 }
                 is UiEvent.OpenExtracted ->
                     if (e.entry != null && browser.state.value.archiveEditable &&
@@ -228,7 +228,7 @@ fun OfmApp() {
         }
     }
 
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerState = rememberOfmDrawerState(OfmDrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
     val pinned by container.pinned.paths.collectAsStateWithLifecycle(emptyList())
     var showAbout by remember { mutableStateOf(false) }
@@ -241,7 +241,7 @@ fun OfmApp() {
         LocalSnackbarAvoidance provides avoidance,
         LocalOpenDrawer provides { drawerScope.launch { drawerState.open() } }
     ) {
-        ModalNavigationDrawer(
+        OfmNavigationDrawer(
             drawerState = drawerState,
             gesturesEnabled = route is Route.Home || route is Route.Files || route is Route.Media || route is Route.Recent || drawerState.isOpen,
             drawerContent = {

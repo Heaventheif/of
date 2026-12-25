@@ -1,13 +1,14 @@
 :root {
-  --bg: #ffffff; --fg: #1b1d1c; --muted: #5d6260; --link: #0b6b3a; --rule: #d3d7d5;
-  --head: #101211; --code-bg: #f1f3f2; --mark: #ffe58a; --mark-cur: #ff9f43; --mark-fg: #111;
-  --th-bg: #eef1ef; --fs: 18px;
+  --bg: #ffffff; --fg: #171b22; --muted: #545d6b; --link: #1760c4; --rule: #d5dbe4;
+  --head: #171b22; --code-bg: #ecf0f5; --mark: #ffe58a; --mark-cur: #ff9f43; --mark-fg: #111;
+  --th-bg: #ecf0f5; --fs: 18px;
   color-scheme: light;
 }
+/* Calm Blue dark tokens: canvas #0F1216, text #EEF1F5, accent #7DB4FF, rule #2A303A. */
 :root[data-theme="dark"] {
-  --bg: #000000; --fg: #dfe3e1; --muted: #9aa09d; --link: #4fe39a; --rule: #2e3331;
-  --head: #f2f5f3; --code-bg: #151716; --mark: #6b5a12; --mark-cur: #b5651d; --mark-fg: #fff;
-  --th-bg: #151918;
+  --bg: #0f1216; --fg: #eef1f5; --muted: #9aa4b2; --link: #7db4ff; --rule: #2a303a;
+  --head: #eef1f5; --code-bg: #21262e; --mark: #5a4a12; --mark-cur: #b5651d; --mark-fg: #fff;
+  --th-bg: #21262e;
   color-scheme: dark;
 }
 html { -webkit-text-size-adjust: 100%; }

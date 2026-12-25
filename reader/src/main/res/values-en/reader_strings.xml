@@ -74,4 +74,10 @@
     <string name="rd_link_confirm_title">Open link?</string>
     <string name="rd_link_confirm_text">The following link will open in another app:</string>
     <string name="rd_link_open">Open</string>
+    <string name="rd_bookmark_delete_body">The bookmark “%1$s” will be deleted.</string>
+    <string name="rd_go_to_slide">Go to slide</string>
+    <string name="rd_slide_hint">Slide number (1–%1$d)</string>
+    <string name="rd_copy_slide">Copy slide</string>
+    <string name="rd_copy_all">Copy all</string>
+    <string name="rd_copy_too_large">The text is too large to copy at once.</string>
 </resources>

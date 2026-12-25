@@ -29,7 +29,7 @@ object ImageExporter {
 
     data class ExportResult(val ok: Boolean, val path: String?)
 
-    @Suppress("LongParameterList", "ReturnCount")
+    @Suppress("LongParameterList", "ReturnCount", "CyclomaticComplexMethod")
     private fun renderDocument(
         fonts: EditorFonts,
         src: Path,
@@ -44,10 +44,21 @@ object ImageExporter {
         val bounds = ImageDecoder.readBounds(src) ?: return null
         val (base, _) = ImageDecoder.decodeForExport(src, bounds.exifOrientation, EXPORT_CAP) ?: return null
         var cutBase: Bitmap = base
+        var baseRecycled = false
         var prepared: List<EditLayer> = emptyList()
         try {
             val docScale = base.width.toFloat() / bounds.width
-            cutBase = if (cutOps.isEmpty()) base else CutEngine.apply(base, cutOps, bounds.width.toFloat())
+            if (cutOps.isNotEmpty()) {
+                val cut = CutEngine.apply(base, cutOps, bounds.width.toFloat())
+                if (cut !== base) {
+                    // The pre-cut bitmap is dead once the cut exists (M12):
+                    // recycle it immediately so base, cutBase and the render
+                    // result never all coexist (~3x cap-sized bitmaps).
+                    base.recycle()
+                    baseRecycled = true
+                }
+                cutBase = cut
+            }
             prepared = prepareLayersForExport(layers, docScale * scale.coerceIn(0.05f, 1f))
             // JPEG and lossy WebP store no alpha: fill with the chosen colour
             // instead of black so cut areas do not turn into black holes.
@@ -67,7 +78,7 @@ object ImageExporter {
                 if (t.bitmap !in liveBitmaps && !t.bitmap.isRecycled) t.bitmap.recycle()
             }
             if (cutBase !== base) cutBase.recycle()
-            base.recycle()
+            if (!baseRecycled) base.recycle()
         }
     }
 

@@ -1,16 +1,10 @@
 package org.openfilemanager.app.ui.feature.home
 
-import org.openfilemanager.core.AppDispatchers
-import kotlinx.coroutines.withContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.mutableIntStateOf
+import org.openfilemanager.ui.BidiText
+import org.openfilemanager.ui.uiStartAlign
 import android.os.Environment
-import androidx.compose.material.icons.outlined.Menu
 import android.os.StatFs
 import android.text.format.Formatter
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,43 +23,47 @@ import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.SdStorage
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import java.io.File
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.withContext
+import org.openfilemanager.app.R
 import org.openfilemanager.app.media.LibraryTab
 import org.openfilemanager.app.media.MediaAccessState
 import org.openfilemanager.app.media.MediaKind
 import org.openfilemanager.app.media.MediaPermissions
-import org.openfilemanager.app.R
-import org.openfilemanager.ui.components.BorderedIcon
 import org.openfilemanager.app.platform.StorageRoot
+import org.openfilemanager.core.AppDispatchers
 import org.openfilemanager.ui.common.LocalOpenDrawer
+import org.openfilemanager.ui.components.BorderedIcon
+import org.openfilemanager.ui.components.OfmCard
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmLinearProgress
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.layout.OfmScaffold
+import org.openfilemanager.ui.layout.OfmTopBar
 import org.openfilemanager.ui.theme.Dim
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
+import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     storage: org.openfilemanager.app.platform.StorageRepository,
@@ -90,99 +89,36 @@ fun HomeScreen(
     val free = space.second
     // With limited media access the Downloads category is hidden: it can
     // neither list all downloads nor open them reliably.
-    val limitedAccess = MediaPermissions.stateFor(ctx, MediaKind.IMAGES) == MediaAccessState.LIMITED
-    val usedFraction = if (total > 0) (total - free).toFloat() / total else 0f
+    // Hidden until the off-main permission check answers.
+    val limitedAccess by produceState(true, resumeTick) {
+        value = withContext(AppDispatchers.io) {
+            MediaPermissions.stateFor(ctx, MediaKind.IMAGES) == MediaAccessState.LIMITED
+        }
+    }
 
-    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
+    OfmScaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+            OfmTopBar(
+                title = stringResource(R.string.app_name),
                 navigationIcon = {
-                    androidx.compose.material3.IconButton(LocalOpenDrawer.current) {
-                        Icon(Icons.Outlined.Menu, stringResource(R.string.drawer_menu))
+                    OfmIconButton(LocalOpenDrawer.current) {
+                        OfmIcon(Icons.Outlined.Menu, stringResource(R.string.drawer_menu))
                     }
-                },
-                scrollBehavior = scroll
+                }
             )
         },
         bottomBar = bottomBar
     ) { pad ->
-        LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.xl)) {
             item {
-                Card(
-                    Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = 8.dp)
-                        .clickable { onOpenFolder(rootFile) },
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Storage, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(rootLabel, style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    stringResource(R.string.ui_used_free, Formatter.formatShortFileSize(ctx, total - free), Formatter.formatShortFileSize(ctx, free)),
-                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Text("${(usedFraction * 100).toInt()}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        }
-                        Spacer(Modifier.height(16.dp))
-                        LinearProgressIndicator(
-                            progress = { usedFraction }, modifier = Modifier.fillMaxWidth().height(6.dp),
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    }
+                StorageCard(Icons.Outlined.Storage, rootLabel, total, free) { onOpenFolder(rootFile) }
+            }
+            storageRoots.drop(1).forEach { root ->
+                item(key = root.path.toString()) {
+                    SecondaryStorageCard(root, resumeTick) { onOpenFolder(root.path.toFile()) }
                 }
             }
             item { SectionTitle(stringResource(R.string.ui_quick_access)) }
-            storageRoots.drop(1).forEach { root ->
-                item(key = root.path.toString()) {
-                    val space by produceState(0L to 0L, root.path.toString(), resumeTick) {
-                        value = withContext(AppDispatchers.io) {
-                            runCatching { StatFs(root.path.toString()).let { it.totalBytes to it.availableBytes } }.getOrDefault(0L to 0L)
-                        }
-                    }
-                    Card(
-                        Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = 8.dp)
-                            .clickable { onOpenFolder(root.path.toFile()) },
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    if (root.isRemovable) Icons.Outlined.SdStorage else Icons.Outlined.Storage, null,
-                                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(root.label, style = MaterialTheme.typography.titleMedium)
-                                    if (space.first > 0) {
-                                        Text(
-                                            stringResource(
-                                                R.string.ui_used_free,
-                                                Formatter.formatShortFileSize(ctx, space.first - space.second),
-                                                Formatter.formatShortFileSize(ctx, space.second)
-                                            ),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                Text(
-                                    "${if (space.first > 0) (((space.first - space.second).toFloat() / space.first) * 100).toInt() else 0}%",
-                                    style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                }
-            }
             item {
                 val cats = buildList {
                     if (!limitedAccess) {
@@ -194,14 +130,18 @@ fun HomeScreen(
                     add(Cat(Icons.Outlined.Description, R.string.ui_documents) { onOpenMedia(LibraryTab.DOCUMENTS) })
                     add(Cat(Icons.Outlined.Android, R.string.ui_apps) { onOpenMedia(LibraryTab.APK) })
                 }
-                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                    columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(160.dp),
-                    modifier = Modifier.fillMaxWidth().height(((cats.size + 1) / 2 * 84).dp),
-                    contentPadding = PaddingValues(horizontal = Dim.Gutter),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                // Two cards per row; the column sizes to its content, so no
+                // fixed grid height is needed.
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
-                    items(cats.size) { i -> CategoryCard(cats[i], Modifier) }
+                    cats.chunked(2).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                            row.forEach { c -> CategoryCard(c, Modifier.weight(1f)) }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -210,24 +150,99 @@ fun HomeScreen(
 
 private data class Cat(val icon: ImageVector, val label: Int, val onClick: () -> Unit)
 
+/** Removable or secondary volume card above the quick-access section. */
+@Composable
+private fun SecondaryStorageCard(root: StorageRoot, resumeTick: Int, onOpen: () -> Unit) {
+    val ctx = LocalContext.current
+    val space by produceState(0L to 0L, root.path.toString(), resumeTick) {
+        value = withContext(AppDispatchers.io) {
+            runCatching { StatFs(root.path.toString()).let { it.totalBytes to it.availableBytes } }.getOrDefault(0L to 0L)
+        }
+    }
+    val icon = if (root.isRemovable) Icons.Outlined.SdStorage else Icons.Outlined.Storage
+    StorageCard(icon, root.label, space.first, space.second, onOpen)
+}
+
+/** One volume. While [total] is still 0 the figures are withheld instead of reading 0 %. */
+@Composable
+private fun StorageCard(icon: ImageVector, label: String, total: Long, free: Long, onOpen: () -> Unit) {
+    val ctx = LocalContext.current
+    val usedFraction = if (total > 0) (total - free).toFloat() / total else 0f
+    OfmCard(
+        Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = Spacing.sm),
+        onClick = onOpen,
+        shape = OfmTheme.shapes.lg,
+        color = OfmTheme.colors.surface
+    ) {
+        Column(Modifier.padding(Spacing.lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OfmIcon(icon, null, tint = OfmTheme.colors.accent, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(Spacing.md))
+                Column(Modifier.weight(1f)) {
+                    OfmText(
+                        BidiText.wrap(label), style = OfmTheme.typography.itemTitle,
+                        textAlign = uiStartAlign(), modifier = Modifier.fillMaxWidth()
+                    )
+                    if (total > 0) {
+                        OfmText(
+                            stringResource(
+                                R.string.ui_used_free,
+                                Formatter.formatShortFileSize(ctx, total - free),
+                                Formatter.formatShortFileSize(ctx, free)
+                            ),
+                            style = OfmTheme.typography.body,
+                            color = OfmTheme.colors.textSecondary
+                        )
+                    }
+                }
+                if (total > 0) {
+                    OfmText(
+                        "\u2066${(usedFraction * 100).toInt()}%\u2069",
+                        style = OfmTheme.typography.mono, color = OfmTheme.colors.accent
+                    )
+                }
+            }
+            Spacer(Modifier.height(Spacing.lg))
+            // Indeterminate until StatFs answers, so the card does not change height.
+            OfmLinearProgress(
+                progress = if (total > 0) usedFraction else null,
+                modifier = Modifier.fillMaxWidth(),
+                trackColor = OfmTheme.colors.surfaceHighest
+            )
+        }
+    }
+}
+
 @Composable
 private fun CategoryCard(c: Cat, modifier: Modifier) {
-    Card(
-        modifier.height(Dim.HomeCard).clickable(onClick = c.onClick), shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    OfmCard(
+        modifier, onClick = c.onClick, shape = OfmTheme.shapes.md,
+        color = OfmTheme.colors.surface
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            BorderedIcon(c.icon, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(c.label), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Dim.HomeCard).padding(
+                horizontal = Spacing.lg,
+                vertical = Spacing.sm
+            ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BorderedIcon(c.icon, tint = OfmTheme.colors.accent)
+            Spacer(Modifier.width(Spacing.md))
+            OfmText(stringResource(c.label), style = OfmTheme.typography.itemTitle, maxLines = 2)
         }
     }
 }
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = Dim.Gutter + 4.dp, end = Dim.Gutter, top = 16.dp, bottom = 6.dp)
+    OfmText(
+        text, style = OfmTheme.typography.label, color = OfmTheme.colors.accent,
+        textAlign = uiStartAlign(),
+        modifier = Modifier.fillMaxWidth().padding(
+            start = Dim.Gutter + Spacing.xs,
+            end = Dim.Gutter,
+            top = Spacing.lg,
+            bottom = Spacing.sm
+        )
     )
 }

@@ -1,12 +1,23 @@
 package org.openfilemanager.app.ui.feature.browser
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -17,66 +28,72 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.background
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.openfilemanager.ops.OpProgressInfo
+import org.openfilemanager.app.R
+import org.openfilemanager.app.platform.properties
+import org.openfilemanager.app.ui.common.BulkRenameContext
+import org.openfilemanager.core.AppDispatchers
 import org.openfilemanager.core.BatchRename
 import org.openfilemanager.core.BatchRenameSpec
 import org.openfilemanager.core.NameRules
 import org.openfilemanager.core.RenamePlan
 import org.openfilemanager.core.RenameRow
 import org.openfilemanager.core.RenameStatus
-import org.openfilemanager.app.ui.common.BulkRenameContext
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import java.io.File
-import org.openfilemanager.app.R
-import org.openfilemanager.app.platform.properties
-import org.openfilemanager.core.AppDispatchers
+import org.openfilemanager.ops.OpProgressInfo
 import org.openfilemanager.ui.BidiText
 import org.openfilemanager.ui.common.FocusOnReady
+import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.LocalOfmTextStyle
+import org.openfilemanager.ui.components.OfmButton
+import org.openfilemanager.ui.components.OfmCircularProgress
+import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.OfmDivider
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmLinearProgress
+import org.openfilemanager.ui.components.OfmSurface
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
+import org.openfilemanager.ui.components.OfmTextField
 import org.openfilemanager.ui.components.avoidBySnackbar
 import org.openfilemanager.ui.theme.Dim
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
+import org.openfilemanager.ui.uiStartAlign
+import java.io.File
+import java.text.NumberFormat
 
-internal data class Crumb(val label: String, val onClick: () -> Unit)
+internal data class Crumb(val label: String, val onClick: (() -> Unit)?)
 
-internal fun dirCrumbs(dir: File, root: File, rootLabel: String, open: (File) -> Unit): List<Crumb> {
+internal fun dirCrumbs(
+    dir: File, root: File, rootLabel: String, open: (File) -> Unit,
+    rootClickable: Boolean = true
+): List<Crumb> {
     // A dir that is not the root or a descendant of it (staging sandbox,
     // storage roots not yet loaded, ...) must terminate cleanly: a single
     // crumb for the dir itself, never a chain walked up to the filesystem
@@ -85,7 +102,10 @@ internal fun dirCrumbs(dir: File, root: File, rootLabel: String, open: (File) ->
     val chain = ArrayList<File>()
     var cur: File? = dir
     while (cur != null && cur != root) { chain.add(0, cur); cur = cur.parentFile }
-    return listOf(Crumb(rootLabel) { open(root) }) + chain.map { f -> Crumb(f.name) { open(f) } }
+    // The jail (staging) root crumb is display-only: opening it would list
+    // every other import batch.
+    val rootCrumb = Crumb(rootLabel, if (rootClickable) ({ open(root) }) else null)
+    return listOf(rootCrumb) + chain.map { f -> Crumb(f.name) { open(f) } }
 }
 
 internal fun archiveCrumbs(
@@ -100,16 +120,24 @@ internal fun archiveCrumbs(
 internal fun Breadcrumbs(crumbs: List<Crumb>) {
     val state = rememberLazyListState()
     LaunchedEffect(crumbs.size) { state.animateScrollToItem((crumbs.size - 1).coerceAtLeast(0)) }
-    LazyRow(state = state, contentPadding = PaddingValues(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    LazyRow(
+        state = state,
+        contentPadding = PaddingValues(horizontal = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         itemsIndexed(crumbs) { i, c ->
             val last = i == crumbs.lastIndex
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (i > 0) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(18.dp))
-                Text(
-                    c.label, style = MaterialTheme.typography.labelLarge,
-                    color = if (last) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    modifier = Modifier.heightIn(min = 48.dp).clickable(enabled = !last, onClick = c.onClick).padding(horizontal = 8.dp, vertical = 10.dp)
+                if (i > 0) OfmIcon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = OfmTheme.colors.borderInteractive, modifier = Modifier.size(18.dp))
+                OfmText(
+                    BidiText.wrap(c.label), style = OfmTheme.typography.label,
+                    color = if (last) OfmTheme.colors.textPrimary else OfmTheme.colors.accent,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 180.dp).heightIn(min = 48.dp)
+                        .clickable(enabled = !last && c.onClick != null) { c.onClick?.invoke() }.padding(
+                        horizontal = Spacing.sm,
+                        vertical = Spacing.md
+                    )
                 )
             }
         }
@@ -118,17 +146,20 @@ internal fun Breadcrumbs(crumbs: List<Crumb>) {
 
 @Composable
 internal fun PasteBar(count: Int, move: Boolean, onPaste: () -> Unit, onCancel: () -> Unit) {
-    Surface(modifier = Modifier.avoidBySnackbar(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    OfmSurface(modifier = Modifier.avoidBySnackbar(), color = OfmTheme.colors.surfaceRaised) {
+        Column(Modifier.navigationBarsPadding()) {
+        OfmDivider(color = OfmTheme.colors.borderDecorative)
         Row(
-            Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            Text(
+            OfmText(
                 stringResource(if (move) R.string.ui_moving_n else R.string.ui_copying_n, count),
-                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f)
+                style = OfmTheme.typography.body, modifier = Modifier.weight(1f)
             )
-            TextButton(onCancel) { Text(stringResource(R.string.ui_cancel)) }
-            Button(onPaste) { Text(stringResource(R.string.ui_paste_here)) }
+            OfmTextButton(onCancel) { OfmText(stringResource(R.string.ui_cancel)) }
+            OfmButton(onClick = onPaste) { OfmText(stringResource(R.string.ui_paste_here)) }
+        }
         }
     }
 }
@@ -136,25 +167,40 @@ internal fun PasteBar(count: Int, move: Boolean, onPaste: () -> Unit, onCancel: 
 @Composable
 internal fun SearchField(value: String, onChange: (String) -> Unit) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    FocusOnReady(focus)
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = OfmTheme.shapes.md
     BasicTextField(
         value = value, onValueChange = onChange, singleLine = true,
-        textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        interactionSource = interaction,
+        textStyle = LocalOfmTextStyle.current.copy(color = OfmTheme.colors.textPrimary),
+        cursorBrush = SolidColor(OfmTheme.colors.accent),
         modifier = Modifier.fillMaxWidth().focusRequester(focus),
         decorationBox = { inner ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraLarge)
-                    .padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .background(OfmTheme.colors.surfaceRaised, shape)
+                    .border(
+                        if (focused) Dim.StrokeSelected else Dim.StrokeHairline,
+                        if (focused) OfmTheme.colors.accent else OfmTheme.colors.borderInteractive,
+                        shape
+                    )
+                    .padding(horizontal = Spacing.lg),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text(
-                        stringResource(R.string.ui_search_here), style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    if (value.isEmpty()) OfmText(
+                        stringResource(R.string.ui_search_here), style = OfmTheme.typography.body,
+                        color = OfmTheme.colors.textSecondary
                     )
                     inner()
+                }
+                if (value.isNotEmpty()) {
+                    OfmIconButton({ onChange("") }) {
+                        OfmIcon(Icons.Outlined.Close, stringResource(R.string.ui_clear_search))
+                    }
                 }
             }
         }
@@ -174,58 +220,54 @@ internal fun NameDialog(
     val focus = remember { FocusRequester() }
     val valid = NameRules.problem(name.trim(), strictFat = strictFat) == null
     FocusOnReady(focus)
-    val textRangeSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.ui.text.TextRange, List<Int>>(
-        save = { range -> listOf(range.start, range.end) },
-        restore = { saved -> androidx.compose.ui.text.TextRange(saved[0], saved[1]) }
-    )
-    var selection by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = textRangeSaver) {
-        mutableStateOf(androidx.compose.ui.text.TextRange(0, if (initial.lastIndexOf('.') > 0) initial.lastIndexOf('.') else initial.length))
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
+    OfmDialog(
+        title = title,
+        onDismiss = onDismiss,
         text = {
-            OutlinedTextField(
-                value = androidx.compose.ui.text.input.TextFieldValue(name, selection),
-                onValueChange = {
-                    name = it.text
-                    selection = it.selection
-                },
+            OfmTextField(
+                value = name,
+                onValueChange = { name = it },
                 singleLine = true,
-                isError = name.isNotEmpty() && !valid,
-                supportingText = if (name.isNotEmpty() && !valid) {
-                    { Text(stringResource(R.string.ui_err_bad_name)) }
-                } else null,
+                error = if (name.isNotEmpty() && !valid) stringResource(R.string.ui_err_bad_name) else null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (valid) onConfirm(name.trim()) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus)
             )
         },
-        confirmButton = { TextButton({ onConfirm(name.trim()) }, enabled = valid) { Text(stringResource(R.string.ui_ok)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.ui_cancel)) } }
+        confirm = DialogAction(stringResource(R.string.ui_ok), { onConfirm(name.trim()) }, enabled = valid),
+        dismiss = DialogAction(stringResource(R.string.ui_cancel), onDismiss)
     )
 }
 
 @Composable
 internal fun OpsProgressStrip(p: OpProgressInfo, onCancel: () -> Unit) {
-    Column(Modifier.avoidBySnackbar().fillMaxWidth().padding(start = Dim.Gutter, end = 4.dp)) {
+    val c = OfmTheme.colors
+    Column(Modifier.fillMaxWidth().background(c.surfaceRaised)) {
+    Column(Modifier.fillMaxWidth().padding(start = Dim.Gutter, end = Spacing.xs)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            OfmText(
                 if (p.itemCount > 0) stringResource(
                     R.string.file_ops_progress_line, p.label, minOf(p.itemIndex + 1, p.itemCount), p.itemCount, BidiText.wrap(p.currentFile)
                 ) else "${p.label}${if (p.itemIndex > 0) " ${p.itemIndex}" else ""} — ${BidiText.wrap(p.currentFile)}",
-                style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = OfmTheme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onCancel) { Text(stringResource(R.string.file_ops_cancel)) }
+            if (p.bytesTotal > 0) {
+                val percent = NumberFormat.getPercentInstance()
+                    .format((p.bytesDone.toDouble() / p.bytesTotal).coerceIn(0.0, 1.0))
+                OfmText("\u2066$percent\u2069", style = OfmTheme.typography.mono, color = c.textSecondary)
+            }
+            OfmTextButton(onCancel, color = c.danger) { OfmText(stringResource(R.string.file_ops_cancel)) }
         }
-        if (p.bytesTotal > 0) LinearProgressIndicator(
-            progress = { (p.bytesDone.toFloat() / p.bytesTotal).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().padding(end = 12.dp)
-        ) else if (p.itemCount > 0) LinearProgressIndicator(
-            progress = { ((p.itemIndex + 1f) / p.itemCount).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().padding(end = 12.dp)
-        ) else LinearProgressIndicator(Modifier.fillMaxWidth().padding(end = 12.dp))
+        if (p.bytesTotal > 0) OfmLinearProgress(
+            progress = (p.bytesDone.toFloat() / p.bytesTotal).coerceIn(0f, 1f),
+            modifier = Modifier.fillMaxWidth().padding(end = Spacing.md)
+        ) else if (p.itemCount > 0) OfmLinearProgress(
+            progress = ((p.itemIndex + 1f) / p.itemCount).coerceIn(0f, 1f),
+            modifier = Modifier.fillMaxWidth().padding(end = Spacing.md)
+        ) else OfmLinearProgress(progress = null, modifier = Modifier.fillMaxWidth().padding(end = Spacing.md))
+    }
+        OfmDivider(Modifier.padding(top = Spacing.xs), color = c.borderDecorative)
     }
 }
 
@@ -238,10 +280,10 @@ internal fun BulkRenameDialog(vm: BrowserViewModel, onConfirm: (BatchRenameSpec)
         loaded = true
         if (data == null) onDismiss()
     }
-    var template by remember { mutableStateOf("%%") }
-    var ext by remember { mutableStateOf("") }
-    var startText by remember { mutableStateOf("1") }
-    var zerosText by remember { mutableStateOf("") }
+    var template by rememberSaveable { mutableStateOf("%%") }
+    var ext by rememberSaveable { mutableStateOf("") }
+    var startText by rememberSaveable { mutableStateOf("1") }
+    var zerosText by rememberSaveable { mutableStateOf("") }
 
     val start = BatchRename.parseStart(startText)
     val zeros = BatchRename.parseZeros(zerosText)
@@ -254,53 +296,65 @@ internal fun BulkRenameDialog(vm: BrowserViewModel, onConfirm: (BatchRenameSpec)
     }
     val current = plan
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 24.dp).heightIn(max = 680.dp)
+    val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    Dialog(onDismissRequest = onDismiss, properties = properties) {
+        // Own window: it pads the bars and the keyboard itself, and the card
+        // takes whatever height is left.
+        Box(
+            Modifier.fillMaxSize().background(OfmTheme.colors.scrim)
+                .statusBarsPadding().navigationBarsPadding().imePadding()
+                .padding(horizontal = Spacing.md, vertical = Spacing.md),
+            contentAlignment = Alignment.Center
         ) {
-            Column(Modifier.padding(top = 20.dp, start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-                Text(stringResource(R.string.ui_bulk_rename), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
+        OfmSurface(
+            shape = OfmTheme.shapes.xl,
+            color = OfmTheme.colors.surfaceRaised,
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()
+        ) {
+            Column(Modifier.padding(top = Spacing.lg, start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm)) {
+                OfmText(stringResource(R.string.ui_bulk_rename), style = OfmTheme.typography.sectionTitle)
+                Spacer(Modifier.height(Spacing.sm))
                 LazyColumn(Modifier.weight(1f, fill = false)) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            OutlinedTextField(
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            OfmTextField(
                                 template, { template = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.ui_bulk_template)) },
-                                supportingText = { Text(stringResource(R.string.ui_bulk_template_hint)) }
+                                label = stringResource(R.string.ui_bulk_template),
+                                supporting = stringResource(R.string.ui_bulk_template_hint)
                             )
-                            OutlinedTextField(
+                            OfmTextField(
                                 ext, { ext = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.ui_bulk_ext)) },
-                                placeholder = { Text("png") },
-                                supportingText = { Text(stringResource(R.string.ui_bulk_ext_hint)) }
+                                label = stringResource(R.string.ui_bulk_ext),
+                                placeholder = "png",
+                                supporting = stringResource(R.string.ui_bulk_ext_hint)
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                                OfmTextField(
                                     startText, { startText = it.filter { c -> c in '0'..'9' }.take(18) }, singleLine = true,
-                                    modifier = Modifier.weight(1f), isError = start == null,
+                                    modifier = Modifier.weight(1f),
+                                    error = if (start == null) stringResource(R.string.ui_bulk_start_hint) else null,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    label = { Text(stringResource(R.string.ui_bulk_start)) },
-                                    supportingText = { Text(stringResource(R.string.ui_bulk_start_hint)) }
+                                    label = stringResource(R.string.ui_bulk_start)
                                 )
-                                OutlinedTextField(
+                                OfmTextField(
                                     zerosText, { zerosText = it.filter { c -> c in '0'..'9' }.take(2) }, singleLine = true,
-                                    modifier = Modifier.weight(1f), isError = zeros == null,
+                                    modifier = Modifier.weight(1f),
+                                    error = if (zeros == null) stringResource(R.string.ui_bulk_zeros_hint) else null,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    label = { Text(stringResource(R.string.ui_bulk_zeros)) },
-                                    supportingText = { Text(stringResource(R.string.ui_bulk_zeros_hint)) }
+                                    label = stringResource(R.string.ui_bulk_zeros)
                                 )
                             }
-                            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                            OfmDivider(
+                                Modifier.padding(vertical = Spacing.sm),
+                                color = OfmTheme.colors.borderDecorative
+                            )
                             when {
                                 !loaded || (spec != null && current == null) ->
-                                    CircularProgressIndicator(Modifier.size(24.dp).padding(2.dp))
-                                current != null -> Text(
+                                    OfmCircularProgress(Modifier.size(24.dp).padding(Spacing.xs))
+                                current != null -> OfmText(
                                     stringResource(R.string.ui_bulk_summary, current.changedCount, current.unchangedCount, current.blockingCount),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (current.blockingCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = OfmTheme.typography.label,
+                                    color = if (current.blockingCount > 0) OfmTheme.colors.danger else OfmTheme.colors.textSecondary
                                 )
                             }
                         }
@@ -309,26 +363,29 @@ internal fun BulkRenameDialog(vm: BrowserViewModel, onConfirm: (BatchRenameSpec)
                         val numbered = template.contains("##")
                         items(current.rows.size, key = { current.rows[it].index }) { i ->
                             BulkPreviewRow(current.rows[i], numbered)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            OfmDivider(color = OfmTheme.colors.borderDecorative)
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onDismiss) { Text(stringResource(R.string.ui_cancel)) }
-                    Button({ spec?.let(onConfirm) }, enabled = current?.canApply == true) { Text(stringResource(R.string.ui_bulk_apply)) }
+                Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.End) {
+                    OfmTextButton(onDismiss) { OfmText(stringResource(R.string.ui_cancel)) }
+                    OfmButton(onClick = { spec?.let(onConfirm) }, enabled = current?.canApply == true) {
+                        OfmText(stringResource(R.string.ui_bulk_apply))
+                    }
                 }
             }
+        }
         }
     }
 }
 
 @Composable
 private fun BulkPreviewRow(row: RenameRow, numbered: Boolean) {
-    val scheme = MaterialTheme.colorScheme
+    val scheme = OfmTheme.colors
     val color = when {
-        row.blocking -> scheme.error
-        row.status == RenameStatus.UNCHANGED -> scheme.onSurfaceVariant
-        else -> scheme.onSurface
+        row.blocking -> scheme.danger
+        row.status == RenameStatus.UNCHANGED -> scheme.textSecondary
+        else -> scheme.textPrimary
     }
     val note = when (row.status) {
         RenameStatus.UNCHANGED -> stringResource(R.string.ui_bulk_st_unchanged)
@@ -340,15 +397,17 @@ private fun BulkPreviewRow(row: RenameRow, numbered: Boolean) {
             row.extension.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.ui_bulk_meta_ext, it) }
         ).joinToString(" · ")
     }
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(
-            BidiText.wrap(row.original), style = MaterialTheme.typography.labelMedium,
-            color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis
+    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.sm)) {
+        OfmText(
+            BidiText.wrap(row.original), style = OfmTheme.typography.label,
+            textAlign = uiStartAlign(), modifier = Modifier.fillMaxWidth(),
+            color = scheme.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis
         )
-        Text(
-            BidiText.wrap(row.newName), style = MaterialTheme.typography.bodyMedium,
+        OfmText(
+            BidiText.wrap(row.newName), style = OfmTheme.typography.body,
+            textAlign = uiStartAlign(), modifier = Modifier.fillMaxWidth(),
             color = color, maxLines = 3, overflow = TextOverflow.Ellipsis
         )
-        if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.labelSmall, color = if (row.blocking) scheme.error else scheme.outline)
+        if (note.isNotEmpty()) OfmText(note, style = OfmTheme.typography.label, color = if (row.blocking) scheme.danger else scheme.borderInteractive)
     }
 }

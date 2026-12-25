@@ -40,6 +40,18 @@ external `Tests/` package (hash-bound to build files via manifest.json).
   backup under `filesDir/editor-recovery` if restoration also fails. Draft keys stay
   the location string (DraftStore hashes them).
 
+- D8 (Editorial Dark redesign): `:ui` owns a Material-free Compose design system
+  (`OfmTheme`, `OfmText`, `OfmButton`, `OfmDialog`, `OfmScaffold`, `OfmTopBar`,
+  `OfmPullToRefresh`, …). No module depends on `androidx.compose.material3`; each UI module
+  declares `compose-ui`, `compose-foundation` and `compose-animation` itself instead of
+  relying on transitive artifacts. `com.android.material` stays: it only provides the XML
+  activity theme in `styles.xml`. Screens call OFM widgets, never M3 widgets.
+- D10 (2026-12-24, user decision): the palette is Calm Blue, replacing the Editorial Dark
+  colours of D8. The Material-free design system itself is unchanged.
+- D9: `:app`, `:reader` and `:ui` carry detekt baselines for style debt that predates the
+  redesign (DTK-2). New findings are fixed in code; a baseline entry is added only for
+  recorded pre-existing debt.
+
 ## Standing requirements
 
 - Preserve the full feature set (Android Auto/media-button/SAF/readers/archives/editor).

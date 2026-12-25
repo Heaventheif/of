@@ -282,4 +282,36 @@
     <string name="ie_export_bg_white">أبيض</string>
     <string name="ie_export_bg_black">أسود</string>
     <string name="ie_export_bg_transparent">شفاف</string>
+    <string name="ie_crop_custom_range">أدخل رقمًا من 1 إلى 100</string>
+    <string-array name="ie_color_names_top">
+        <item>أبيض</item>
+        <item>رمادي فاتح</item>
+        <item>رمادي داكن</item>
+        <item>أسود</item>
+        <item>أحمر</item>
+        <item>وردي داكن</item>
+        <item>أرجواني</item>
+        <item>بنفسجي</item>
+        <item>نيلي</item>
+        <item>أزرق</item>
+        <item>أزرق سماوي</item>
+    </string-array>
+    <string-array name="ie_color_names_bottom">
+        <item>سماوي</item>
+        <item>أزرق مخضر</item>
+        <item>أخضر</item>
+        <item>أخضر زاهٍ</item>
+        <item>ليموني</item>
+        <item>أصفر</item>
+        <item>كهرماني</item>
+        <item>برتقالي</item>
+        <item>برتقالي محمر</item>
+        <item>بني</item>
+        <item>خوخي</item>
+        <item>وردي فاتح</item>
+    </string-array>
+    <string name="ie_invalid_name">اسم ملف غير صالح</string>
+    <string name="ie_cut_tab_mode">الوضع</string>
+    <string name="ie_cut_tab_refine">تحسين</string>
+    <string name="ie_cut_tab_backdrop">الخلفية</string>
 </resources>

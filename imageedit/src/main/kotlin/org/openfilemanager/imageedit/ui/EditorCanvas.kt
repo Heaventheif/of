@@ -12,39 +12,40 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import org.openfilemanager.ui.theme.Spacing
+import org.openfilemanager.core.imageedit.CropHandle
+import org.openfilemanager.core.imageedit.CropMath
+import org.openfilemanager.core.imageedit.CutShape
+import org.openfilemanager.core.imageedit.CutShapes
+import org.openfilemanager.core.imageedit.FloatRect
 import org.openfilemanager.imageedit.EditorCanvasController
 import org.openfilemanager.imageedit.EditorUiState
 import org.openfilemanager.imageedit.LiveCut
 import org.openfilemanager.imageedit.PipGestureMath
-import org.openfilemanager.imageedit.model.CutMode
-import org.openfilemanager.core.imageedit.CropHandle
-import org.openfilemanager.core.imageedit.CropMath
-import org.openfilemanager.core.imageedit.CutShape
 import org.openfilemanager.imageedit.engine.ImageRenderer
+import org.openfilemanager.imageedit.model.CutMode
 import org.openfilemanager.imageedit.model.EditLayer
 import org.openfilemanager.imageedit.model.EditorTool
 import org.openfilemanager.imageedit.model.isInteractiveWith
-import org.openfilemanager.core.imageedit.CutShapes
-import org.openfilemanager.core.imageedit.FloatRect
+import org.openfilemanager.ui.theme.OfmContentColors
 import kotlin.math.atan2
 import kotlin.math.min
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 @Composable
 fun EditorCanvas(
@@ -88,7 +89,7 @@ fun EditorCanvas(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(OfmContentColors.MediaBackground)
             .onSizeChanged { viewSize = it }
             .pointerInput(Unit) {
                 val touchSlop = viewConfiguration.touchSlop
@@ -468,7 +469,7 @@ fun EditorCanvas(
             panned = pan != Offset.Zero,
             onZoom = { setZoom(it) },
             onReset = { zoom = 1f; pan = Offset.Zero },
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = Spacing.sm)
         )
     }
 

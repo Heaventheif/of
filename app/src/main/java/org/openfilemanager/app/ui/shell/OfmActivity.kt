@@ -31,6 +31,35 @@ class OfmActivity : ComponentActivity() {
     private val nav: NavViewModel by viewModels { navViewModelFactory(appContainer) }
     private val browser: BrowserViewModel by viewModels { browserViewModelFactory(appContainer) }
 
+    // A denied result is ignored on purpose: file operations keep running and
+    // still report progress in the in-app strip.
+    private val notificationPermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
+
+    private var notificationPromptAttempted = false
+
+    /**
+     * Android 13+ needs a runtime grant before file-operation progress is
+     * visible. File operations call this before their first enqueue; a denial
+     * is ignored and the operation keeps running. Registered only while this
+     * activity is started, so the prompt never comes from a stopped window.
+     */
+    private val notificationPrompt: () -> Unit = {
+        val needsPrompt = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            !notificationPromptAttempted &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (needsPrompt) {
+            notificationPromptAttempted = true
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    runCatching { notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+                }
+            }
+        }
+    }
+
     override fun attachBaseContext(newBase: android.content.Context) {
         // The language tag must be known before the first view inflation, so
         // this read cannot be deferred. It is exactly one SharedPreferences
@@ -82,6 +111,7 @@ class OfmActivity : ComponentActivity() {
                 }
             }
         }
+        appContainer.requestNotificationPermission = notificationPrompt
         val pickIntent = intent?.action == Intent.ACTION_GET_CONTENT || intent?.action == Intent.ACTION_OPEN_DOCUMENT
         if (savedInstanceState == null || (pickIntent && nav.pickMultiple == null)) handle(intent)
     }
@@ -98,6 +128,10 @@ class OfmActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        // A recreated activity may already own the slot; clear only our own.
+        if (appContainer.requestNotificationPermission === notificationPrompt) {
+            appContainer.requestNotificationPermission = null
+        }
         // Flush pending settings writes on the app-scoped background scope.
         // A raw thread per stop (the old approach) risked thread churn and a
         // runBlocking stall; the process may still die before the flush
@@ -218,41 +252,23 @@ class OfmActivity : ComponentActivity() {
     private val incomingImportConfirmDialog: @androidx.compose.runtime.Composable () -> Unit
         get() = {
             nav.incomingImport?.let { pending ->
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = { nav.clearIncomingConfirmation() },
-                    title = {
-                        androidx.compose.material3.Text(
-                            stringResource(R.string.incoming_confirm_title)
-                        )
-                    },
+                org.openfilemanager.ui.components.OfmDialog(
+                    title = stringResource(R.string.incoming_confirm_title),
+                    onDismiss = { nav.clearIncomingConfirmation() },
                     text = {
-                        androidx.compose.material3.Text(
+                        org.openfilemanager.ui.components.DialogMessage(
                             stringResource(R.string.incoming_confirm_message, pending.megabytes)
                         )
                     },
-                    confirmButton = {
-                        androidx.compose.material3.TextButton(onClick = {
-                            // Parse the pending URIs BEFORE clearing the
-                            // confirmation state: pendingIncomingUris reads
-                            // nav.incomingImport, which the clear nulls out.
-                            val uris = pendingIncomingUris()
-                            nav.clearIncomingConfirmation()
-                            if (uris.isNotEmpty()) stageIncoming(uris, confirmed = true)
-                        }) {
-                            androidx.compose.material3.Text(
-                                stringResource(R.string.incoming_confirm_accept)
-                            )
-                        }
-                    },
-                    dismissButton = {
-                        androidx.compose.material3.TextButton(
-                            onClick = { nav.clearIncomingConfirmation() }
-                        ) {
-                            androidx.compose.material3.Text(
-                                stringResource(R.string.ui_cancel)
-                            )
-                        }
-                    }
+                    confirm = org.openfilemanager.ui.components.DialogAction(stringResource(R.string.incoming_confirm_accept), {
+                        // Parse the pending URIs BEFORE clearing the
+                        // confirmation state: pendingIncomingUris reads
+                        // nav.incomingImport, which the clear nulls out.
+                        val uris = pendingIncomingUris()
+                        nav.clearIncomingConfirmation()
+                        if (uris.isNotEmpty()) stageIncoming(uris, confirmed = true)
+                    }),
+                    dismiss = org.openfilemanager.ui.components.cancelAction { nav.clearIncomingConfirmation() }
                 )
             }
         }

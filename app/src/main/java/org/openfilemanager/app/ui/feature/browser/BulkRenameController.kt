@@ -18,16 +18,28 @@ import org.openfilemanager.core.RenameInput
 import org.openfilemanager.core.RenameOutcome
 import org.openfilemanager.core.RenameStep
 import org.openfilemanager.core.ZipModel
+import org.openfilemanager.ops.OpsCenter
 import java.io.File
+import java.nio.file.Path
 
 class BulkRenameController(
     private val scope: CoroutineScope,
     private val renameCoordinator: RenameCoordinator,
-    private val host: BrowserHost
+    private val host: BrowserHost,
+    private val opsCenter: OpsCenter
 ) {
     private var lastBulkRename: List<RenameStep>? = null
 
     fun canUndo(): Boolean = lastBulkRename != null
+
+    /**
+     * Runs a journaled rename under the single-operation lock (M13): a
+     * rename that interleaves with a queued copy/move/delete on the same
+     * files breaks both, and an interrupted rename must stay recoverable
+     * through its journal record.
+     */
+    suspend fun renameJournaled(dir: Path, renames: List<Pair<String, String>>): RenameOutcome =
+        opsCenter.withOpLock { renameCoordinator.execute(dir, renames) }
 
     suspend fun bulkRenameContext(items: List<FileItem>, location: Location, zipModel: ZipModel?): BulkRenameContext? = withContext(AppDispatchers.io) {
         if (items.size < 2) return@withContext null
@@ -89,7 +101,7 @@ class BulkRenameController(
                     }
                     val plan = BatchRename.plan(items.map { RenameInput(it.name, it.isDir) }, spec, existingNames)
                     if (!plan.canApply) return@runCatching null
-                    val outcome = renameCoordinator.execute(dir.toPath(), plan.renames())
+                    val outcome = renameJournaled(dir.toPath(), plan.renames())
                     when (outcome) {
                         is RenameOutcome.Success -> {
                             AppLog.i("rename", "bulk rename ${outcome.steps.size} in ${PathRedactor.token(dir.path)}")
@@ -162,7 +174,7 @@ class BulkRenameController(
         lastBulkRename = null
         scope.launch {
             val ok = withContext(AppDispatchers.io) {
-                renameCoordinator.executeUndo(steps) is RenameOutcome.Success
+                opsCenter.withOpLock { renameCoordinator.executeUndo(steps) } is RenameOutcome.Success
             }
             // Keep the undo available for a retry when it failed.
             if (!ok && lastBulkRename == null) lastBulkRename = steps

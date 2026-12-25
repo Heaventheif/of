@@ -78,4 +78,16 @@ object NameRules {
             .firstOrNull { base.endsWith(it, ignoreCase = true) && base.length > it.length }
         return if (compound != null) base.length - compound.length else last
     }
+
+    /**
+     * Extension of [name] without the leading dot (raw case). A name whose
+     * only dot is the first character (".gitignore", ".mp3") is a hidden
+     * file with NO extension: treating that suffix as one would route
+     * ".mp3" to the player or show it with an MP3 kind badge (M5).
+     */
+    fun extensionOf(name: String): String {
+        val dot = name.lastIndexOf('.')
+        if (dot <= 0) return ""
+        return name.substring(dot + 1)
+    }
 }

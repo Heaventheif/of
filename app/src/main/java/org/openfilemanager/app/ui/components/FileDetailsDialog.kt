@@ -1,6 +1,13 @@
 package org.openfilemanager.app.ui.components
 
-import org.openfilemanager.core.AppDispatchers
+import kotlinx.coroutines.delay
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import org.openfilemanager.ui.uiStartAlign
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -12,32 +19,29 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withContext
+import org.openfilemanager.app.R
 import org.openfilemanager.app.platform.FileEntry
 import org.openfilemanager.app.platform.FileLocations
-import org.openfilemanager.app.R
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
+import org.openfilemanager.app.platform.properties
+import org.openfilemanager.core.AppDispatchers
+import org.openfilemanager.ui.BidiText
+import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import org.openfilemanager.app.platform.properties
-import org.openfilemanager.ui.BidiText
-import org.openfilemanager.ui.common.LocalSnack
-import org.openfilemanager.ui.components.SnackKind
-import org.openfilemanager.ui.components.show
 
 private sealed interface DetailsModel {    data object Loading : DetailsModel
     data class Single(
@@ -161,6 +165,8 @@ private fun loadLocal(f: File, ctx: kotlin.coroutines.CoroutineContext): Details
     )
 }
 
+private const val COPY_FEEDBACK_MS = 1500L
+
 private fun copyToClipboard(ctx: Context, text: String) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("path", text))
@@ -177,16 +183,19 @@ private fun formatDuration(ms: Long): String {
 @Composable
 private fun DetailRow(label: String, value: String) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SelectionContainer { Text(BidiText.wrap(value), style = MaterialTheme.typography.bodyMedium) }
+        OfmText(label, style = OfmTheme.typography.label, color = OfmTheme.colors.textSecondary)
+        SelectionContainer {
+            OfmText(
+                BidiText.wrap(value), style = OfmTheme.typography.body,
+                textAlign = uiStartAlign(), modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
 @Composable
 fun FileDetailsDialog(paths: List<String>, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val snack = LocalSnack.current
-    val scope = rememberCoroutineScope()
     val model by produceState<DetailsModel>(DetailsModel.Loading, paths) {
         // Cancellation-safe: CancellationException is rethrown so the state
         // production unwinds cleanly; only ordinary file-system errors fall
@@ -203,26 +212,46 @@ fun FileDetailsDialog(paths: List<String>, onDismiss: () -> Unit) {
     }
     val dateFmt = remember { DateFormat.getDateTimeInstance() }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                when (val m = model) {
-                    is DetailsModel.Single -> BidiText.wrap(m.name)
-                    is DetailsModel.Multi -> stringResource(R.string.ui_selected_count, m.count)
-                    else -> stringResource(R.string.ui_details)
-                },
-                maxLines = 2
-            )
-        },
+    var copied by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(copied) {
+        if (copied != null) {
+            delay(COPY_FEEDBACK_MS)
+            copied = null
+        }
+    }
+
+    val snapshot = model
+    val copyText = when (snapshot) {
+        is DetailsModel.Single -> snapshot.sourceUri ?: snapshot.fullPath ?: snapshot.cachePath
+        is DetailsModel.Multi -> snapshot.locations.joinToString("\n")
+        else -> null
+    }
+    val fromSource = snapshot is DetailsModel.Single && snapshot.sourceUri != null
+    val copyLabel = stringResource(if (fromSource) R.string.ui_copy_source else R.string.ui_copy_path)
+    val title = when (snapshot) {
+        is DetailsModel.Single -> BidiText.wrap(snapshot.name)
+        is DetailsModel.Multi -> stringResource(R.string.ui_selected_count, snapshot.count)
+        else -> stringResource(R.string.ui_details)
+    }
+
+    OfmDialog(
+        title = title,
+        onDismiss = onDismiss,
         text = {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
+                // Inline confirmation: the app snackbar would be hidden behind this dialog window.
+                copied?.let {
+                    OfmText(
+                        it, style = OfmTheme.typography.supporting, color = OfmTheme.colors.success,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
                 when (val m = model) {
-                    DetailsModel.Loading -> Text("…")
-                    DetailsModel.Missing -> Text(stringResource(R.string.ui_detail_unavailable))
+                    DetailsModel.Loading -> OfmText("…")
+                    DetailsModel.Missing -> OfmText(stringResource(R.string.ui_detail_unavailable))
                     is DetailsModel.Single -> {
                         m.sourceUri?.let { DetailRow(stringResource(R.string.ui_detail_source_uri), it) }
                         m.fullPath?.let { DetailRow(stringResource(R.string.ui_detail_full_path), it) }
@@ -269,22 +298,13 @@ fun FileDetailsDialog(paths: List<String>, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.ui_ok)) } },
-        dismissButton = {
-            val m = model
-            val text = when (m) {
-                is DetailsModel.Single -> m.sourceUri ?: m.fullPath ?: m.cachePath
-                is DetailsModel.Multi -> m.locations.joinToString("\n")
-                else -> null
-            }
-            val fromSource = m is DetailsModel.Single && m.sourceUri != null
-            if (text != null) TextButton({
+        confirm = DialogAction(stringResource(R.string.ui_ok), onDismiss),
+        dismiss = copyText?.let { text ->
+            DialogAction(copyLabel, {
                 copyToClipboard(ctx, text)
                 val message = if (fromSource) R.string.ui_source_copied else R.string.ui_path_copied
-                scope.launch { snack.show(ctx.getString(message), SnackKind.SUCCESS) }
-            }) {
-                Text(stringResource(if (fromSource) R.string.ui_copy_source else R.string.ui_copy_path))
-            }
+                copied = ctx.getString(message)
+            })
         }
     )
 }

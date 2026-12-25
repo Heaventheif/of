@@ -70,5 +70,5 @@ object FileKinds {
         isArchive(name) && extensionOf(name) !in UNEXTRACTABLE_EXTENSIONS
 
     private fun extensionOf(name: String): String =
-        name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+        NameRules.extensionOf(name).lowercase(java.util.Locale.ROOT)
 }

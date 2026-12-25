@@ -74,4 +74,10 @@
     <string name="rd_link_confirm_title">فتح الرابط؟</string>
     <string name="rd_link_confirm_text">سيُفتح الرابط التالي في تطبيق آخر:</string>
     <string name="rd_link_open">فتح</string>
+    <string name="rd_bookmark_delete_body">ستُحذف العلامة «%1$s».</string>
+    <string name="rd_go_to_slide">الانتقال إلى شريحة</string>
+    <string name="rd_slide_hint">رقم الشريحة (1–%1$d)</string>
+    <string name="rd_copy_slide">نسخ الشريحة</string>
+    <string name="rd_copy_all">نسخ الكل</string>
+    <string name="rd_copy_too_large">النص أكبر من أن يُنسخ دفعة واحدة.</string>
 </resources>

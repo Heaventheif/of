@@ -34,6 +34,7 @@
     <string name="file_ops_conflict_replace_folder_warning">Replace deletes the existing folder\'s content.</string>
     <string name="file_ops_conflict_skip">Skip</string>
     <string name="file_ops_conflict_apply_all">Apply this choice to all conflicts</string>
+    <string name="archive_empty">The archive is empty</string>
     <string name="archive_extract_failed">Could not extract the archive</string>
     <string name="replace_backup_restored">The app stopped during a folder replacement; your previous copy was fully restored</string>
     <string name="replace_backup_kept">A previous replacement could not be resolved safely; the old data copy (name starting with .fm-replace-backup-) was kept and not deleted</string>

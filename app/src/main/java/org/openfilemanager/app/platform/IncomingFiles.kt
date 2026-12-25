@@ -311,30 +311,43 @@ object IncomingFiles {
     }
 
     /**
-     * Runs one provider metadata query with a timeout. A hung provider must
-     * not block an untrusted-Io lane forever; the worker is a daemon thread.
+     * Runs one provider metadata query with a timeout on a SHARED daemon
+     * lane (M15): the old code created and destroyed a single-thread
+     * executor for every query (name + mime per incoming uri). On a
+     * timeout the lane is replaced, so a provider that swallowed its
+     * interrupt cannot poison every later query.
      */
-    private fun <T> boundedMetadata(tag: String, block: () -> T): T? {
-        val executor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-            Thread(r, "ofm-incoming-$tag").apply { isDaemon = true }
+    private fun <T> boundedMetadata(block: () -> T): T? {
+        val future = metadataExecutor().submit(java.util.concurrent.Callable { block() })
+        return try {
+            future.get(METADATA_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
+        } catch (_: java.util.concurrent.TimeoutException) {
+            future.cancel(true)
+            discardMetadataExecutor()
+            null
+        } catch (_: java.util.concurrent.ExecutionException) {
+            null
+        } catch (_: java.util.concurrent.CancellationException) {
+            null
         }
-        try {
-            val future = executor.submit(java.util.concurrent.Callable { block() })
-            return try {
-                future.get(METADATA_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-                null
-            } catch (_: java.util.concurrent.TimeoutException) {
-                future.cancel(true)
-                null
-            } catch (_: java.util.concurrent.ExecutionException) {
-                null
-            } catch (_: java.util.concurrent.CancellationException) {
-                null
-            }
-        } finally {
-            executor.shutdownNow()
+    }
+
+    private val metadataPoolLock = Any()
+    private var metadataPool: java.util.concurrent.ExecutorService? = null
+
+    private fun metadataExecutor(): java.util.concurrent.ExecutorService = synchronized(metadataPoolLock) {
+        metadataPool ?: java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "ofm-incoming-meta").apply { isDaemon = true }
+        }.also { metadataPool = it }
+    }
+
+    private fun discardMetadataExecutor() {
+        synchronized(metadataPoolLock) {
+            runCatching { metadataPool?.shutdownNow() }
+            metadataPool = null
         }
     }
 
@@ -594,7 +607,7 @@ object IncomingFiles {
         var name: String? = null
         var mime: String? = null
         if (uri.scheme == "content") {
-            name = boundedMetadata("name") {
+            name = boundedMetadata {
                 var found: String? = null
                 runCatching {
                     ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -603,7 +616,7 @@ object IncomingFiles {
                 }
                 found
             }
-            mime = boundedMetadata("mime") { runCatching { ctx.contentResolver.getType(uri) }.getOrNull() }
+            mime = boundedMetadata { runCatching { ctx.contentResolver.getType(uri) }.getOrNull() }
         }
         val rawName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
         val safe = stagedNameFor(rawName, mime)

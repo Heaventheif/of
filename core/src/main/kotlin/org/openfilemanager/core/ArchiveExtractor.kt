@@ -252,6 +252,7 @@ class ArchiveExtractor(
         }
     }
 
+    @Suppress("CyclomaticComplexMethod", "LongParameterList", "LongMethod")
     fun extract(
         archive: Path,
         destinationDir: Path,
@@ -261,7 +262,8 @@ class ArchiveExtractor(
         finalNameOverride: String? = null,
         onEntryWritten: (String) -> Unit = {},
         placeSelectedDirectly: Collection<String>? = null,
-        conflictPolicy: ConflictPolicy = ConflictPolicy.KEEP_BOTH
+        conflictPolicy: ConflictPolicy = ConflictPolicy.KEEP_BOTH,
+        placeConflictResolver: ConflictResolver? = null
     ): ExtractReport {
         val kind = ArchiveFormat.detect(archive)
         val archiveName = archive.fileName.toString()
@@ -296,7 +298,9 @@ class ArchiveExtractor(
             val hasOutput = session.written > 0 || session.dirsCreated
             var directDirsPlaced = false
             if (direct) {
-                directDirsPlaced = placeDirectly(root, destinationDir, placeSelectedDirectly!!, session, conflictPolicy)
+                directDirsPlaced = placeDirectly(
+                    root, destinationDir, placeSelectedDirectly!!, session, conflictPolicy, placeConflictResolver
+                )
             } else if (isSingleFile) {
                 if (singleSelected) AtomicIO.moveNoReplace(root.resolve(finalName), finalPath)
             } else if (hasOutput) {
@@ -507,21 +511,28 @@ class ArchiveExtractor(
             .setMemoryLimitKiB(memoryLimitKb)
             .get()
 
-    @Suppress("NestedBlockDepth")
+    @Suppress("NestedBlockDepth", "LongParameterList")
     private fun placeDirectly(
         root: Path,
         dest: Path,
         selected: Collection<String>,
         session: Session,
-        policy: ConflictPolicy
+        policy: ConflictPolicy,
+        resolver: ConflictResolver?
     ): Boolean {
         val names = selected.map { it.replace('\\', '/').trim('/') }
             .filter { it.isNotEmpty() }.distinct().sortedBy { n -> n.count { it == '/' } }
         // (new file, final target, replaced backup)
         val placed = ArrayList<Triple<Path, Path, Path?>>()
-        val ctx = DirectPlacement(root, dest, session, policy, placed)
+        val ctx = DirectPlacement(root, dest, session, policy, resolver, placed)
         try {
-            for (sel in names) placeOne(ctx, sel, replaceBackups, replaceOpId)
+            for (sel in names) {
+                // A stop request that arrives while items are being placed
+                // must abort the placement; the rollback below undoes every
+                // item placed so far.
+                session.checkCancelled()
+                placeOne(ctx, sel, replaceBackups, replaceOpId)
+            }
         } catch (t: Throwable) {
             for ((srcBack, target, backup) in placed.asReversed()) {
                 runCatching { AtomicIO.moveNoReplace(target, srcBack) }
@@ -553,11 +564,16 @@ class ArchiveExtractor(
         val dest: Path,
         val session: Session,
         val policy: ConflictPolicy,
+        val resolver: ConflictResolver?,
         val placed: MutableList<Triple<Path, Path, Path?>>,
         /** `"$sel/"` prefixes of entries that were skipped: descendants of a skipped directory must not be placed. */
         val skippedDirPrefixes: MutableSet<String> = HashSet(),
         /** True only when a real directory entry was placed in the destination. */
-        var dirsPlaced: Boolean = false
+        var dirsPlaced: Boolean = false,
+        /** Apply-to-all answer for file conflicts, when policy is ASK. */
+        var cachedDecision: ConflictDecision? = null,
+        /** Apply-to-all answer for folder conflicts, kept apart from files. */
+        var cachedFolderDecision: ConflictDecision? = null
     )
 
     @Suppress("ReturnCount")
@@ -587,9 +603,7 @@ class ArchiveExtractor(
             markPlaced(ctx, src, natural, null, isDir, entryNames)
             return
         }
-        when (ctx.policy) {
-            // ASK cannot be resolved here (no UI hook); mirror the ops engine,
-            // which treats unresolved ASK as SKIP.
+        when (effectivePlacePolicy(ctx, src, natural, isDir)) {
             ConflictPolicy.SKIP, ConflictPolicy.ASK -> skipPlacement(ctx, sel, isDir)
             ConflictPolicy.REPLACE -> {
                 val backup = ctx.dest.resolve(".fm-replaced-${UUID.randomUUID()}")
@@ -606,6 +620,34 @@ class ArchiveExtractor(
                 markPlaced(ctx, src, target, null, isDir, entryNames)
             }
         }
+    }
+
+    /**
+     * Resolves the policy for one conflicting item. With policy ASK the
+     * per-item resolver is asked (honoring an earlier apply-to-all answer);
+     * with no resolver installed the old SKIP fallback applies, so callers
+     * that never install a hook keep their previous behavior.
+     */
+    private fun effectivePlacePolicy(
+        ctx: DirectPlacement,
+        src: Path,
+        natural: Path,
+        isDir: Boolean
+    ): ConflictPolicy {
+        if (ctx.policy != ConflictPolicy.ASK) return ctx.policy
+        val cached = if (isDir) ctx.cachedFolderDecision else ctx.cachedDecision
+        return cached?.policy ?: askPlacePolicy(ctx, src, natural, isDir)
+    }
+
+    private fun askPlacePolicy(ctx: DirectPlacement, src: Path, natural: Path, isDir: Boolean): ConflictPolicy {
+        // Direct placement cannot merge folder contents, so the request never
+        // offers MERGE for these conflicts.
+        val decision = ctx.resolver?.resolve(ConflictRequest(source = src, target = natural, isDirectory = isDir))
+            ?: return ConflictPolicy.SKIP
+        if (decision.applyToAll) {
+            if (isDir) ctx.cachedFolderDecision = decision else ctx.cachedDecision = decision
+        }
+        return decision.policy
     }
 
     private fun skipPlacement(ctx: DirectPlacement, sel: String, isDir: Boolean) {

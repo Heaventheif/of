@@ -131,6 +131,7 @@
     <string name="ui_bg_color">Background color</string>
     <string name="ui_text_color">Text color</string>
     <string name="ui_reset_style">Reset</string>
+    <string name="ui_color_contrast">This color is too close to the background, so it was not applied. Pick a color with more contrast.</string>
     <string name="ui_font_family">Font</string>
     <string name="ui_font_default">Default</string>
     <string name="ui_font_serif">Serif</string>
@@ -199,8 +200,6 @@
     <string name="ui_theme_system">System default</string>
     <string name="ui_theme_light">Light</string>
     <string name="ui_theme_dark">Dark</string>
-    <string name="ui_dynamic_color">Dynamic color</string>
-    <string name="ui_dynamic_color_desc">Use colors from your wallpaper (Android 12+)</string>
     <string name="ui_settings_save_failed_title">Settings could not be saved to disk</string>
     <string name="ui_settings_save_failed_desc">Your changes are kept for this session and retries continue; they may be lost if the app closes before a save succeeds.</string>
     <string name="ui_settings_save_retry">Retry</string>
@@ -247,4 +246,8 @@
     <string name="incoming_confirm_title">Import large files?</string>
     <string name="incoming_confirm_message">Another app wants to import %1$d MB in total into this app\'s cache. Continue?</string>
     <string name="incoming_confirm_accept">Import</string>
+    <string name="ui_clear_search">Clear search</string>
+    <string name="ui_recovery_later">Later</string>
+    <string name="ui_image_load_failed">This image could not be shown</string>
+    <string name="ui_font_delete_body">This imported font will be removed from the app.</string>
 </resources>

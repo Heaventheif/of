@@ -502,8 +502,13 @@ class MusicPlaybackService : MediaSessionService() {
         if (repeat != RepeatMode.ONE) next()
     }
 
-    private fun titleOf(uri: String): String =
-        android.net.Uri.decode(uri.substringAfterLast('/')).substringBeforeLast('.')
+    private fun titleOf(uri: String): String {
+        val name = android.net.Uri.decode(uri.substringAfterLast('/'))
+        // A leading-dot file (".mp3") has no extension to strip: the whole
+        // name is the title (M5).
+        val dot = name.lastIndexOf('.')
+        return if (dot > 0) name.substring(0, dot) else name
+    }
 
     private fun publish() {
         val p = player

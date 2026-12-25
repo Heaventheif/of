@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import org.openfilemanager.core.NameRules
 
 /**
  * Imported-font storage for the text editor (extracted from
@@ -51,7 +52,7 @@ internal class EditorFontManager(
     ): String? = withContext(io) {
         runCatching {
             display ?: return@runCatching null
-            val ext = display.substringAfterLast('.', "").lowercase()
+            val ext = NameRules.extensionOf(display).lowercase()
             if (ext != "ttf" && ext != "otf") return@runCatching null
             val safe = sanitize(display) ?: return@runCatching null
             val dir = fontsDir.apply { mkdirs() }

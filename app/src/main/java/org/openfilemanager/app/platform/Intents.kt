@@ -11,7 +11,6 @@ import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import java.io.File
 import org.openfilemanager.app.R
-import org.openfilemanager.ui.components.show
 
 object PlatformMessages {
     @Volatile

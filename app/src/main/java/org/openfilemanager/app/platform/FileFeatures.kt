@@ -1,5 +1,6 @@
 package org.openfilemanager.app.platform
 import android.webkit.MimeTypeMap
+import org.openfilemanager.core.NameRules
 import org.openfilemanager.core.FileKinds
 import org.openfilemanager.core.MimeTypes
 import java.nio.file.Files
@@ -26,7 +27,7 @@ data class FileProperties(
 
 fun FileEntry.properties(): FileProperties {
     val mime = MimeTypeMap.getSingleton()
-        .getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase(Locale.ROOT))
+        .getMimeTypeFromExtension(NameRules.extensionOf(name).lowercase(Locale.ROOT))
     val coreMime = MimeTypes.byExtension(name)
     val createdAt: Long? = runCatching {
         Files.readAttributes(path, BasicFileAttributes::class.java).creationTime().toMillis()

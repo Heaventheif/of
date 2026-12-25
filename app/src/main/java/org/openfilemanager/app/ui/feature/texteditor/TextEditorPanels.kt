@@ -1,58 +1,42 @@
 package org.openfilemanager.app.ui.feature.texteditor
 
-import org.openfilemanager.core.AppDispatchers
+import androidx.compose.ui.semantics.selected
+import org.openfilemanager.ui.components.DialogMessage
+import org.openfilemanager.ui.components.OfmDivider
 import android.content.Context
-import androidx.core.content.edit
 import android.graphics.Typeface
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.remember
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -60,18 +44,30 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.io.File
-import java.io.InputStream
+import androidx.core.content.edit
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.openfilemanager.app.R
 import org.openfilemanager.app.editor.FontNote
 import org.openfilemanager.app.editor.ReadFailure
 import org.openfilemanager.app.editor.TextEditorState
+import org.openfilemanager.core.AppDispatchers
+import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.OfmBottomSheet
+import org.openfilemanager.ui.components.OfmChip
+import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
 import org.openfilemanager.ui.components.SwitchRow
 import org.openfilemanager.ui.theme.Dim
+import org.openfilemanager.ui.theme.OfmContentColors
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
+import java.io.File
+import java.io.InputStream
 
 
 /**
@@ -146,19 +142,11 @@ internal class EditorStyle(private val ctx: Context) {
     }
 }
 
-internal val BG_PRESETS: List<Color?> = listOf(
-    null, Color(0xFF1E1E1E), Color(0xFF0D1B2A), Color(0xFF14261A),
-    Color(0xFF2B2118), Color(0xFFFFFFFF), Color(0xFFF5ECD9), Color(0xFFE8EAED)
-)
-internal val TEXT_PRESETS: List<Color?> = listOf(
-    null, Color(0xFFFFFFFF), Color(0xFFD4D4D4), Color(0xFF00E476),
-    Color(0xFFFFC857), Color(0xFF7FDBFF), Color(0xFF111111), Color(0xFF3B2F1E)
-)
-
-internal fun luminance(c: Color): Float =
-    (c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f)
+internal val BG_PRESETS = OfmContentColors.EditorBackgrounds
+internal val TEXT_PRESETS = OfmContentColors.EditorForegrounds
 
 internal fun readableCombo(bg: Color?, fg: Color?, themeBg: Color, themeFg: Color): Boolean {
+    fun luminance(c: Color): Float = c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f
     val b = bg ?: themeBg
     val f = fg ?: themeFg
     return kotlin.math.abs(luminance(b) - luminance(f)) >= 0.25f
@@ -172,58 +160,100 @@ internal fun readFailureRes(f: ReadFailure?): Int = when (f) {
     ReadFailure.ReadError, null -> R.string.ui_err_read_file
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StyleSheet(style: EditorStyle, editor: TextEditorState, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = { style.save(); onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // Set when the user picked a pair that would be unreadable.
+    var contrastRejected by remember { mutableStateOf(false) }
+    OfmBottomSheet(onDismissRequest = { style.save(); onDismiss() }) {
         Column(
-            Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = Dim.Gutter + 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            Modifier.verticalScroll(rememberScrollState()).padding(
+                horizontal = Dim.Gutter + Spacing.sm
+            ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
-            Text(stringResource(R.string.ui_editor_style), style = MaterialTheme.typography.titleMedium)
+            OfmText(stringResource(R.string.ui_editor_style), style = OfmTheme.typography.itemTitle)
             SwitchRow(stringResource(R.string.ui_line_numbers), style.lineNumbers) { style.lineNumbers = it }
             FontPicker(style, editor)
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val minSize = EditorStyle.MIN_TEXT_EDITOR_FONT
                 val maxSize = EditorStyle.MAX_TEXT_EDITOR_FONT
-                Text(stringResource(R.string.ui_font_size), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                IconButton({ style.size = (style.size - 1).coerceAtLeast(minSize) }, enabled = style.size > minSize) {
-                    Icon(Icons.Outlined.Remove, stringResource(R.string.ui_font_size) + " −")
+                OfmText(stringResource(R.string.ui_font_size), Modifier.weight(1f), style = OfmTheme.typography.body)
+                OfmIconButton({ style.size = (style.size - 1).coerceAtLeast(minSize) }, enabled = style.size > minSize) {
+                    OfmIcon(Icons.Outlined.Remove, stringResource(R.string.ui_font_size) + " −")
                 }
-                Text("${style.size}", Modifier.width(32.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
-                IconButton({ style.size = (style.size + 1).coerceAtMost(maxSize) }, enabled = style.size < maxSize) {
-                    Icon(Icons.Outlined.Add, stringResource(R.string.ui_font_size) + " +")
+                OfmText(
+                    "${style.size}", Modifier.width(32.dp), textAlign = TextAlign.Center,
+                    style = OfmTheme.typography.mono
+                )
+                OfmIconButton({ style.size = (style.size + 1).coerceAtMost(maxSize) }, enabled = style.size < maxSize) {
+                    OfmIcon(Icons.Outlined.Add, stringResource(R.string.ui_font_size) + " +")
                 }
             }
 
-            Text(stringResource(R.string.ui_font_weight), style = MaterialTheme.typography.bodyLarge)
+            OfmText(stringResource(R.string.ui_font_weight), style = OfmTheme.typography.body)
             val labels = listOf(R.string.ui_weight_light, R.string.ui_weight_normal, R.string.ui_weight_medium, R.string.ui_weight_bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
                 labels.forEachIndexed { i, label ->
-                    FilterChip(selected = style.weight == i, onClick = { style.weight = i }, label = { Text(stringResource(label)) })
+                    OfmChip(
+                        selected = style.weight == i,
+                        role = Role.RadioButton,
+                        onClick = { style.weight = i },
+                        label = { OfmText(stringResource(label)) }
+                    )
                 }
             }
 
-            Text(stringResource(R.string.ui_bg_color), style = MaterialTheme.typography.bodyLarge)
-            val bgTheme = MaterialTheme.colorScheme.background
-            val fgTheme = MaterialTheme.colorScheme.onSurface
-            val currentFg = TEXT_PRESETS.getOrNull(style.fg) ?: fgTheme
-            Swatches(BG_PRESETS, style.bg, bgTheme) { pick ->
-                val pickedBg = BG_PRESETS.getOrNull(pick) ?: bgTheme
-                if (readableCombo(pickedBg, currentFg, bgTheme, fgTheme)) style.bg = pick
-            }
+            EditorColorSection(style, contrastRejected) { contrastRejected = it }
 
-            Text(stringResource(R.string.ui_text_color), style = MaterialTheme.typography.bodyLarge)
-            val currentBg = BG_PRESETS.getOrNull(style.bg) ?: bgTheme
-            Swatches(TEXT_PRESETS, style.fg, fgTheme) { pick ->
-                val pickedFg = TEXT_PRESETS.getOrNull(pick) ?: fgTheme
-                if (readableCombo(currentBg, pickedFg, bgTheme, fgTheme)) style.fg = pick
-            }
-
-            TextButton({ style.reset() }) { Text(stringResource(R.string.ui_reset_style)) }
-            Spacer(Modifier.size(12.dp))
+            OfmDivider(color = OfmTheme.colors.borderDecorative)
+            OfmTextButton({ style.reset() }) { OfmText(stringResource(R.string.ui_reset_style)) }
+            Spacer(Modifier.size(Spacing.md))
         }
+    }
+}
+
+@Composable
+private fun EditorColorSection(
+    style: EditorStyle,
+    contrastRejected: Boolean,
+    onReject: (Boolean) -> Unit
+) {
+    OfmText(stringResource(R.string.ui_bg_color), style = OfmTheme.typography.body)
+    val bgTheme = OfmTheme.colors.canvas
+    val fgTheme = OfmTheme.colors.textPrimary
+    val currentFg = TEXT_PRESETS.getOrNull(style.fg) ?: fgTheme
+    Swatches(BG_PRESETS, style.bg, bgTheme) { pick ->
+        val pickedBg = BG_PRESETS.getOrNull(pick) ?: bgTheme
+        if (readableCombo(pickedBg, currentFg, bgTheme, fgTheme)) {
+            style.bg = pick
+            onReject(false)
+        } else {
+            onReject(true)
+        }
+    }
+
+    OfmText(stringResource(R.string.ui_text_color), style = OfmTheme.typography.body)
+    val currentBg = BG_PRESETS.getOrNull(style.bg) ?: bgTheme
+    Swatches(TEXT_PRESETS, style.fg, fgTheme) { pick ->
+        val pickedFg = TEXT_PRESETS.getOrNull(pick) ?: fgTheme
+        if (readableCombo(currentBg, pickedFg, bgTheme, fgTheme)) {
+            style.fg = pick
+            onReject(false)
+        } else {
+            onReject(true)
+        }
+    }
+    if (contrastRejected) {
+        OfmText(
+            stringResource(R.string.ui_color_contrast),
+            style = OfmTheme.typography.supporting,
+            color = OfmTheme.colors.danger
+        )
     }
 }
 
@@ -267,17 +297,16 @@ internal fun FontPicker(style: EditorStyle, editor: TextEditorState) {
     val note = ui.fontNote
     var pendingFontDelete by remember { mutableStateOf<String?>(null) }
     pendingFontDelete?.let { name ->
-        AlertDialog(
-            onDismissRequest = { pendingFontDelete = null },
-            title = { Text(name.substringBeforeLast('.')) },
-            confirmButton = {
-                TextButton({
-                    editor.deleteImportedFont(name)
-                    if (style.font == "file:$name") style.font = "default"
-                    pendingFontDelete = null
-                }) { Text(stringResource(R.string.ui_delete)) }
-            },
-            dismissButton = { TextButton({ pendingFontDelete = null }) { Text(stringResource(R.string.ui_cancel)) } }
+        OfmDialog(
+            title = name.substringBeforeLast('.'),
+            onDismiss = { pendingFontDelete = null },
+            text = { DialogMessage(stringResource(R.string.ui_font_delete_body)) },
+            confirm = DialogAction(stringResource(R.string.ui_delete), {
+                editor.deleteImportedFont(name)
+                if (style.font == "file:$name") style.font = "default"
+                pendingFontDelete = null
+            }, destructive = true),
+            dismiss = DialogAction(stringResource(R.string.ui_cancel), { pendingFontDelete = null })
         )
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -292,65 +321,33 @@ internal fun FontPicker(style: EditorStyle, editor: TextEditorState) {
             }
         }
     }
-    Text(stringResource(R.string.ui_font_family), style = MaterialTheme.typography.bodyLarge)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    OfmText(stringResource(R.string.ui_font_family), style = OfmTheme.typography.body)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         listOf(
             "default" to R.string.ui_font_default, "sans" to R.string.ui_font_sans,
             "serif" to R.string.ui_font_serif, "mono" to R.string.ui_font_mono
         ).forEach { (key, label) ->
-            FilterChip(selected = style.font == key, onClick = { style.font = key }, label = { Text(stringResource(label)) })
+            OfmChip(
+                selected = style.font == key, role = Role.RadioButton, onClick = { style.font = key },
+                label = { OfmText(stringResource(label)) }
+            )
         }
         imported.forEach { name ->
-            val key = "file:$name"
-            FilterChip(
-                selected = style.font == key, onClick = { style.font = key },
-                label = { Text(name.substringBeforeLast('.'), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp)) },
-                trailingIcon = {
-                    Box(
-                        Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button) { pendingFontDelete = name },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Outlined.Close, stringResource(R.string.ui_delete), modifier = Modifier.size(18.dp))
-                    }
-                }
+            ImportedFontPill(
+                label = name.substringBeforeLast('.'),
+                selected = style.font == "file:$name",
+                onSelect = { style.font = "file:$name" },
+                onDelete = { pendingFontDelete = name }
             )
         }
     }
-    TextButton({ editor.onFontPickRequested(); picker.launch(arrayOf("*/*")) }) {
-        Icon(Icons.Outlined.FileOpen, null, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.ui_import_font))
+    OfmTextButton({ editor.onFontPickRequested(); picker.launch(arrayOf("*/*")) }) {
+        OfmIcon(Icons.Outlined.FileOpen, null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(Spacing.sm))
+        OfmText(stringResource(R.string.ui_import_font))
     }
-    Text(
-        stringResource(fontNoteRes(note)), style = MaterialTheme.typography.bodyMedium,
-        color = if (note == FontNote.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    OfmText(
+        stringResource(fontNoteRes(note)), style = OfmTheme.typography.body,
+        color = if (note == FontNote.Error) OfmTheme.colors.danger else OfmTheme.colors.textSecondary
     )
 }
-
-@Composable
-internal fun Swatches(colors: List<Color?>, selected: Int, themeColor: Color, onPick: (Int) -> Unit) {
-    Column {
-        colors.withIndex().chunked(SWATCHES_PER_LINE).forEach { line ->
-            Row {
-                line.forEach { (i, c) ->
-                    val fill = c ?: themeColor
-                    Box(Modifier.size(48.dp).clickable { onPick(i) }, contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier.size(34.dp).clip(CircleShape).background(fill)
-                                .border(if (i == selected) 2.dp else 1.dp, if (i == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (i == selected) {
-                                val luminance = fill.red * 0.299f + fill.green * 0.587f + fill.blue * 0.114f
-                                Icon(Icons.Filled.Check, null, tint = if (luminance > 0.55f) Color.Black else Color.White, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private const val SWATCHES_PER_LINE = 4
-

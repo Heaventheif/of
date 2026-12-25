@@ -1,5 +1,240 @@
 # CHANGES.md — current phase changes
 
+## Fix-plan revision — Phase 2 reliability + Phase 4 docs (2026-12-25, compiled + tested)
+
+- `app/.../archive/ArchiveCoordinator.kt`: runExtract wraps runExtractInner — pre-engine
+  failures journal a FAILED record before rethrowing (M2); EMPTY_ARCHIVE shows the new
+  `archive_empty` string (M1).
+- `app/src/main/res/values/strings.xml`, `values-en/strings.xml`: `archive_empty`.
+- `core/.../OpMessage.kt`: new `Timeout` typed code (+ decode) (M3).
+- `ops/.../FileOpOrchestrator.kt`: timeout journal writes use the typed code; the
+  `OpMessages.timeoutJournal` member was removed with its last implementer (M3).
+- `app/.../CoreMessageResolver.kt`: `Timeout` -> `op_timeout_journal` (M3).
+- `ops/.../OpResultInbox.kt`: pending outcomes are never evicted (M4).
+- `app/.../browser/BrowserClipboardOps.kt`, `BulkRenameController.kt`,
+  `BrowserViewModel.kt`: single rename routes through the journaled RenameCoordinator
+  under `opsCenter.withOpLock`; bulk/undo also hold the lock (M13).
+- `app/.../ops/FileOperationService.kt`: admission released on submit rejection (M17);
+  KDoc of `foregroundNotification` corrected (H7).
+- `core/.../NameRules.kt` + `FileKind.kt`: `extensionOf` — a leading-dot name has no
+  extension (M5); applied in BrowserListLogic (2 sites), FileViews, FileFeatures,
+  EditorFontManager, MusicPlaybackService titleOf, OfmDocumentsProvider.mimeOf.
+- `app/.../browser/BrowserViewModel.kt`, `BrowserDialogState.kt`: SavedStateHandle reads
+  snapshot on Main (`readSavedDialog`), disk probes on IO (M6); setSort reloads when the
+  listing was truncated (M7).
+- `app/.../platform/OfmDocumentsProvider.kt`: per-row canonicalization and root-path-set
+  rebuild removed from addRow (M9).
+- `app/.../platform/IncomingFiles.kt`: shared metadata executor lane with timeout-aware
+  replacement (M15).
+- `imageedit/.../engine/ImageExporter.kt`: the pre-cut bitmap is recycled immediately
+  after the cut (M12).
+- `reader/.../PdfEngine.kt`, `app/.../App.kt`: weak live-engine registry wired into
+  onTrimMemory (M16, ex-DEV-2).
+- `ui/.../layout/OfmPullToRefresh.kt`: retract moved from onPostScroll to onPreScroll (M14).
+- `app/.../feature/home/HomeScreen.kt`: dead `usedFraction` removed (M8 cleanup).
+- `documents/`: H8 — BUG-22/23/24, UI-17, DTK-4 renumbering + cross-references; REPORT
+  stale claims corrected; PITFALLS orphan header fragment removed.
+- New tests: `OpMessageTimeoutTest` (core), `OpResultInboxOutcomeRetentionTest` (ops).
+
+## Fix-plan revision — Phase 1 critical bugs (2026-12-25, compiled + JVM tested)
+
+- `app/.../browser/BrowserJail.kt`: new `isStagingRoot` decision (BUG-16).
+- `app/.../browser/BrowserViewModel.kt`: `navigate()` rejects `Location.Dir(stagingRoot)`;
+  `restoredStartLocation()` no longer restores the staging root.
+- `app/.../browser/BrowserScreenParts.kt`: `Crumb.onClick` is nullable (jail-root crumb is
+  display-only); `dirCrumbs` gains `rootClickable`.
+- `app/.../browser/BrowserScreen.kt`: passes `rootClickable = !vm.isJailed(loc.dir)`.
+- `core/.../FileOpEngine.kt`: new `ConflictResolver` fun interface (BUG-17).
+- `core/.../ArchiveExtractor.kt`: `extract`/`placeDirectly` take `placeConflictResolver`;
+  per-item ASK resolution with apply-to-all caches (file/folder apart, mirroring
+  `RunContext`); placement loop checks cancellation between items.
+- `core/.../ArchiveOpEngine.kt`, `core/.../SplitZip.kt`: resolver pass-through.
+- `app/.../archive/ArchiveCoordinator.kt`: `DirectPlaceConflictResolver` bridges the hook to
+  the suspending conflict dialog flow (stop/timeout noticed while waiting aborts).
+- `ops/.../OpRecoveryActions.kt`: RENAME recovery acknowledges only a genuinely FINISHED
+  result (BUG-18).
+- `reader/.../PdfReaderState.kt`: scan and search callbacks deliver with
+  `withContext(AppDispatchers.main)` instead of fire-and-forget `launch` (BUG-19).
+- `reader/.../PdfEngine.kt`, `reader/.../PdfTextIndex.kt`: progress/search callbacks are
+  `suspend`.
+- `app/.../media/MusicPlaybackLauncher.kt`: ClipData grant window starts at the selected
+  track; extracted `clipGrantWindow` (BUG-20).
+- `ops/.../FileOpOrchestrator.kt`: new `markUnsettledInterrupted(opIds)` (BUG-21).
+- `app/.../ops/FileOperationService.kt`: `TIMEOUT_SETTLE_MS` 5 s -> 2.5 s; unsettled ops
+  get INTERRUPTED persisted before `stopSelf()`.
+- `reader/build.gradle.kts`: `testImplementation(libs.kotlinx.coroutines.test)` for the
+  H3 regression test.
+- New external test package `Tests/` (runner `run-tests.sh`, `verify_manifest.py`,
+  `manifest.json`, regression tests; old package absent — see ISSUES.md TEST-4).
+
+## UX remediation WU-2 to WU-7 (2026-12-25, not compiled)
+
+- `:ui`: tonal secondary button, disabled states, chip check/semantics, text field, slider
+  (scroll-safe, ring, ticks), pull indicator, bottom sheet (clip, width, animation, BUG-15
+  height), drawer width and fling, dialog semantics and settings rows, `BidiText` locale.
+- `OfmScaffold` now owns the navigation-bar inset when its bottom bar is absent or empty.
+- `OfmTextButton` lays content out in a row (icon and label used to overlap).
+- Screens: narrow-width wrapping, BiDi isolates, accessibility roles and 48 dp targets,
+  Home/Recent/Media/History/Recovery/Settings refinements, image viewer immersive mode and
+  quick actions, editor and reader improvements, cut tool split into tabs.
+
+Choices that differ from the plan:
+
+- 3.2 is solved once in `OfmScaffold`, not screen by screen.
+- Dialog and drawer widths use a different modifier order; the planned order would not cap them.
+- The reader search strip always uses two lines.
+- History counts are not LTR-isolated: they are part of a localized sentence.
+
+Not done: PPTX font-size settings sheet; optional Home recovery chip; optional spacing
+change for custom-content `OfmButton`.
+
+## UX remediation WU-1 (2026-12-24, not compiled)
+
+Items 1.1-1.10: top progress strip no longer lifts the snackbar; snackbars queue (FIFO);
+inline copy feedback in file details and PDF text sheet; PDF line highlight restored;
+Back closes editor search; recovery scan error stays visible; browser scroll positions kept
+in the ViewModel; browser grid gaps; storage permission check off the main thread; circular
+loupe with crosshair and density-scaled strokes.
+
+## Calm Blue redesign, batches 2-8 (2026-12-24)
+
+- Components: outlined secondary button, 2dp field focus + error icon, borderless dark cards
+  and dialogs, 16dp sheet corners, bars that grow with font scale.
+- Patterns: one card per file (list and grid), 2dp accent selection, names aligned to UI start,
+  `EmptyState` accepts title/action, percentage in the operation progress strip.
+- Screens: spacing and corners from tokens; content colours moved to `OfmContentColors`/`OfmKindColors`.
+
+## Calm Blue redesign, batch 1: foundation (2026-12-24)
+
+| File | Change |
+|---|---|
+| `ui/.../theme/OfmColors.kt` | Editorial Dark/Light palettes replaced by `CalmDarkPalette`/`CalmLightPalette`. |
+| `ui/.../theme/OfmTypography.kt` | Scale is now 20/16/15/14/12 sp; `label` weight is Normal. `display` unchanged. |
+| `ui/.../theme/OfmShapes.kt` | Corners 4/8/8/12/16 dp (were 2/4/6/8/12). |
+| `ui/.../theme/OfmSpacing.kt` | `Dim.Tile` 48 -> 40 dp. |
+| `ui/.../theme/OfmTheme.kt` | Palette names. |
+| `ui/.../components/OfmControls.kt` | Checkbox uses `shapes.xs` so it keeps a 4 dp corner. |
+| `app/.../ui/components/KindStyle.kt` | Folder tint follows the new accent. |
+| `app/src/main/res/values{,-night}/colors.xml` | `ofm_primary`/`ofm_on_primary` follow the new accent. |
+| `reader/src/main/assets/docx/reader.css`, `reader/.../DocxReaderScreen.kt` | DOCX colours and the dark WebView background follow the new palette. |
+
+## Final polish pass (2026-12-23, late)
+
+| File | Change |
+|---|---|
+| `ui/.../layout/OfmNavigationDrawer.kt` | `content()` now has ONE call site: `Box(if (fraction > 0f) Modifier.clearAndSetSemantics {} else Modifier) { content() }`. The old `if/else` called `content()` from two branches, so opening or closing the drawer rebuilt the screen and lost its scroll position. |
+| `ui/.../components/OfmIconButton.kt` | New optional `onLongClick: (() -> Unit)? = null`; the gesture modifier is `combinedClickable` with that value (null keeps plain click behaviour). `interactionSource` still feeds press state. |
+| `imageedit/.../ui/ImageEditorScreen.kt` | Compare no longer compares `SystemClock.uptimeMillis()` with a stored press start: tap/keyboard/TalkBack take `onClick` and toggle, a hold takes the no-op `onLongClick` and only peeks through `isPressed`. `LONG_PRESS_MS` and the `SystemClock` import were removed. |
+| `ui/.../components/Sheets.kt` | `statusBarsPadding()` moved from the sheet `Column` to the outer scrim `Box` (after the background), so the padded area is the full-screen sheet host rather than the sheet body. |
+| `app/.../ui/components/FileViews.kt` | The file size part also goes through `monoSafe()`, so an Arabic size string is not forced into the monospace face. |
+| `app/.../ui/feature/home/HomeScreen.kt` | The used/free sentence on the primary and secondary storage cards uses `typography.body`, not `typography.mono`. |
+| `app/.../AppContainer.kt`, `app/.../ui/shell/OfmActivity.kt`, `app/.../ops/FileOperationService.kt` | POST_NOTIFICATIONS is no longer requested in `onCreate`. The started activity registers `AppContainer.requestNotificationPermission`; `FileOperationService.enqueue` calls it for every non-resume request and then continues. Denial is ignored. |
+| `ui/config/detekt/baseline.xml` | The three existing `OfmIconButton` (first overload) entry texts were refreshed for the new parameter. No baseline entry was added. |
+
+## Second static-review pass (2026-12-23, late)
+
+| File | Change |
+|---|---|
+| `ui/.../components/OfmSlider.kt` | The brush track is drawn at `Offset(0f, top)` with the disabled `alpha`; `valueRange` is a `pointerInput` key so the gesture no longer holds a stale range. |
+| `ui/.../components/OfmIconButton.kt` | `interactionSource` is passed to `clickable` with `LocalIndication.current`; file-level `@Suppress("LongParameterList")` keeps the signature unchanged. |
+| `imageedit/.../ui/ImageEditorScreen.kt` | Compare: the press time is recorded while pressed and a hold of `LONG_PRESS_MS` (500) only peeks at the original; the tool-row corner uses `OfmTheme.shapes.xl`. |
+| `ui/.../components/OfmDialog.kt` | `SingleChoiceDialog` option column scrolls; no global scroll added to `OfmDialog`. |
+| `app/.../ui/components/FileViews.kt` | `monoSafe()` uses named `RTL_CODE_RANGES`; dates and parent names use monospace only without RTL characters. |
+| `app/.../ui/shell/AppDrawer.kt` | Drawer content has `statusBarsPadding()` and `navigationBarsPadding()`. |
+| `ui/.../layout/OfmNavigationDrawer.kt` | Background content is `clearAndSetSemantics {}` while open; the panel has a `paneTitle`; the scrim exposes a close description and click action. New `ui_navigation_menu`/`ui_close_drawer` strings in both locales. |
+| `ui/.../components/Sheets.kt` | `OfmBottomSheet` follows the finger with an `Animatable`, dismisses once on drag end, pads the status bar, and draws only a top border. |
+| `ui/.../components/OfmControls.kt` | Disabled checkbox and chip draw at 0.38 alpha, including the checked/selected state. |
+| `app/.../feature/texteditor/TextEditorPanels.kt` | Weight chips are a `FlowRow` with `Role.RadioButton`; the colour block moved to `EditorColorSection`, which shows `ui_color_contrast` when a pair is rejected; `luminance` is a local function. |
+| `app/.../feature/texteditor/TextEditorScreen.kt` | `navigationBarsPadding()` before `imePadding()`. |
+| `reader/.../ReaderChrome.kt` | `ThemeChips` and `ReaderErrorState` use `FlowRow`; theme chips pass `Role.RadioButton`. |
+| `imageedit/.../ui/CutToolPanel.kt`, `TextToolPanel.kt` | Wand chips and alignment chips use `FlowRow`; single-choice chips pass `Role.RadioButton`; `@file:OptIn(ExperimentalLayoutApi::class)` keeps signatures stable. |
+| `app/.../feature/browser/BrowserScreenParts.kt` | `SearchField` is 48 dp, bordered, has a clear button and uses `FocusOnReady`. |
+| `app/.../feature/home/HomeScreen.kt`, `player/PlayerScreen.kt`, `imageviewer/ImageViewerScreen.kt` | Storage figures, the player clock/counter and the viewer counter use `typography.mono`. |
+| `ui/.../theme/OfmTypography.kt` | `mono`/`monoSmall` set `fontFeatureSettings = "tnum"`. |
+| `app/src/main/AndroidManifest.xml`, `app/.../ui/shell/OfmActivity.kt` | Declared POST_NOTIFICATIONS and request it on Android 13+ at start; the result is ignored so operations continue. |
+| `app/.../platform/OfmDocumentsProvider.kt` | `leafVisibleInsideRoots` fails closed and takes an injectable `canonicalParentOf` mapper for tests. |
+| `core/.../PathRedactor.kt` | An apostrophe no longer ends a path; both path patterns stop only at a double quote. |
+| `reader/.../DocxReaderScreen.kt` | Dark WebView background is `#101110`. |
+| `app/src/main/res/values-night/colors.xml` | `ofm_on_primary` is `#172100`. |
+| `ui/config/detekt/baseline.xml`, `app/config/detekt/baseline.xml` | Removed the two stale `OfmTheme.kt` MagicNumber entries; refreshed the existing `OfmIconButton` and `leafVisibleInsideRoots` entry texts after their signatures changed. |
+| `Tests/suites/app/.../LeafVisibilityTest.kt`, `Tests/suites/core/.../PathRedactorTest.kt` | New tests: fail-closed canonical parent (+ positive case) and apostrophe redaction. |
+
+## Static-review defect pass (2026-12-23, evening)
+
+| File | Change |
+|---|---|
+| `ui/.../layout/OfmNavigationDrawer.kt` | Drag-to-close delta is `(if (rtl) -dx else dx) / widthPx`; the panel is always `Alignment.CenterStart` and hides with `-(1f - fraction) * widthPx` (offset already mirrors in RTL). Edge swipe waits for touch slop, needs mostly-horizontal movement, ignores already-consumed changes; `onDragCancel` settles like `onDragEnd`. |
+| `ui/.../components/OfmDialog.kt` | The scrim only calls `onDismiss` when `dismissOnClickOutside` is true; added status/navigation/IME padding; the text area is `weight(1f, fill = false)`; removed the unused scroll imports. |
+| `ui/.../components/OfmSlider.kt` | Value mapping moved to `SliderSpec`: touch x over the usable width, clamp + step snapping in `valueOf`, `setProgress` now reports a finished change. RTL fills from the thumb to the right edge. New `trackBrush` paints the whole track and is mirrored in RTL. |
+| `imageedit/.../ui/PanelPrimitives.kt` | `EditorSlider` passes `trackBrush` through and no longer forces `Modifier.height(32.dp)`. |
+| `ui/.../layout/OfmPullToRefresh.kt` | `onPreFling` always resets `pull` and calls `refresh()` only when the pull passed the threshold. |
+| `ui/.../components/OfmControls.kt` | `OfmSwitch` uses a 52x48 dp box with 3 dp thumb insets; disabled switch/radio draw at 0.38 alpha; `OfmChip` is 48 dp high and takes a `role` (default `Tab`). |
+| `ui/.../components/OfmButton.kt` | Disabled buttons dim their background and use `borderDecorative` for the outlined border. |
+| `ui/.../components/OfmProgress.kt` | `OfmLinearProgress` publishes `progressBarRangeInfo` and mirrors its fill and sweep in RTL. |
+| `ui/.../components/Sheets.kt` | Dismiss drag accumulates and compares against 48.dp; `SortSheet` rows are `selectable` radio rows, its direction chips pass `Role.RadioButton`, and its content scrolls. |
+| `app/.../ui/components/MiniPlayer.kt`, `ActionBar.kt` | 1 dp `borderDecorative` divider above the content. |
+| `app/.../ui/feature/home/HomeScreen.kt` | Secondary volumes moved above the quick-access title with an `OfmLinearProgress`; extracted `SecondaryStorageCard`; the fixed-height grid is now two-card rows that size to content. |
+| `app/.../ui/components/FileViews.kt` | Meta parts are `MetaPart(text, mono)`; monospace comes from the part type (size, extension, date, path), so "Folder" uses the normal face. |
+| `app/.../ui/shell/Hosts.kt` | Recovery dialog text scrolls inside the bounded dialog area. |
+| `ui/.../theme/OfmTheme.kt` | Removed the unused `BrandGreen`/`BrandGreenDark` tokens. |
+| `app/src/main/res/values-night/colors.xml` | `ofm_primary` is `#C5F36A` to match the dark accent; light stays `#006D3C`. |
+| `app/src/main/res/values{,-en}/ui_strings.xml` | Removed the unused `ui_dynamic_color*` strings. |
+| `imageedit/config/detekt/baseline.xml` | Removed the two stale Material 3 entries in `PanelPrimitives.kt` and `ImageEditorScreen.kt`. |
+
+
+## Device pass — simplify `BrowserScreen`, fix the meta line (2026-12-23)
+
+| File | Change |
+|---|---|
+| `app/.../ui/feature/browser/BrowserScreen.kt` | Removed the dead `last` scroll state (written, never read), the `snapshotStateOr` wrapper and the FQN calls (`AnimatedVisibility`, `mutableStateMapOf`, `derivedStateOf`, `rememberCoroutineScope`, `LazyListState`, `LazyGridState`); added `firstVisibleIndex`, `SCROLL_TOP_THRESHOLD`, the `NoticeLine` helper for the four notice rows, the `ScrollToTopButton` composable and the `SelectionActionBar` composable that replaces the two duplicated action lists. No behaviour change. |
+| `app/.../ui/components/FileViews.kt` | **UI-2**: `MetaLine` gave every part `weight(1f, fill = false)`, so the date was ellipsised on a narrow screen; only the last part takes the leftover width now. |
+| `ui/.../common/FocusOnReady.kt` | The retry count is the named constant `FOCUS_RETRY_FRAMES` instead of a literal 60. |
+
+## Editorial Dark redesign (v0.8.8-debugged) — current phase
+
+### Build files and dependencies
+
+| File | Change |
+|---|---|
+| `app/build.gradle.kts`, `ui/build.gradle.kts`, `reader/build.gradle.kts`, `imageedit/build.gradle.kts` | Removed `implementation(libs.compose.material3)`; added `compose-ui`, `compose-foundation`, `compose-animation`. Material 3 had supplied those three transitively, so removing it alone broke `:ui`. |
+| `gradle/libs.versions.toml` | Removed the `compose-material3` library entry; added `compose-ui`, `compose-foundation`, `compose-animation` (versions come from the BOM). |
+| `Tests/manifest.json` | Refreshed the SHA-256 of all ten tracked build files. |
+
+### `:app` screens — M3 to OFM widgets
+
+| File | Change |
+|---|---|
+| `app/.../ui/components/FileDetailsDialog.kt` | `AlertDialog` with `confirmButton`/`dismissButton` became `OfmDialog` with `DialogAction`s; the copy action is now the dismiss slot. |
+| `app/.../feature/history/OperationHistoryScreen.kt` | `Scaffold`/`TopAppBar` became `OfmScaffold` + app `OfmTopBar` with a `TopBarAction`. |
+| `app/.../feature/recent/RecentScreen.kt` | Same swap; the drawer icon and the clear action stay in the UI-level `OfmTopBar` slots. |
+| `app/.../feature/recovery/RecoveryCenterScreen.kt` | `Scaffold`/`TopAppBar` became `OfmScaffold` + app `OfmTopBar`. |
+| `app/.../feature/settings/SettingsScreen.kt` | `pinnedScrollBehavior`/`nestedScroll` removed; `OfmScaffold` + `OfmTopBar`; `M3TextButton` became `OfmTextButton`; the dynamic-colour switch was removed because `ThemeManager` no longer owns it. |
+| `app/.../feature/texteditor/TextEditorScreen.kt` | `Scaffold`/`TopAppBar` became `OfmScaffold`/`OfmTopBar` with the editor background colour; `OutlinedTextField` became `OfmTextField`; `ExperimentalMaterial3Api` dropped. |
+| `app/.../feature/texteditor/TextEditorPanels.kt` | `ModalBottomSheet` became `OfmBottomSheet`; the font-delete `AlertDialog` became `OfmDialog`; the chip `trailingIcon` (not in the OFM chip) became a separate `OfmIconButton`. |
+| `app/.../feature/library/MediaScreen.kt` | Selection and normal top bars merged into one `UiOfmTopBar`; `PullToRefreshBox` became `OfmPullToRefresh`; the drawer action is read outside the click lambda. |
+| `app/.../feature/home/HomeScreen.kt` | `Scaffold`/`TopAppBar` became `OfmScaffold`/`OfmTopBar`; `CardDefaults.cardColors(...)` became `color = ...`; `OfmLinearProgress { }` became a plain Float. |
+| `app/.../feature/player/PlayerScreen.kt` | `Scaffold`/`TopAppBar` became `OfmScaffold`/app `OfmTopBar`; `FilledIconButton` became `OfmIconButton(variant = Filled)`. |
+| `app/.../feature/browser/BrowserScreen.kt` | `Scaffold` became `OfmScaffold`; the three top bars became two `UiOfmTopBar` branches plus a new `SearchTopBar`; `PullToRefreshBox` became `OfmPullToRefresh`; progress bars take `progress = null`; the scroll-to-top button uses `variant = Raised`; the per-row `OfmDivider` was removed because `FileRow` already draws one. |
+| `app/.../feature/browser/BrowserScreenParts.kt` | `NameDialog` and the bulk-rename fields use `OfmDialog`/`OfmTextField`; `Button` became `OfmButton`; colour tokens `error`/`onSurface`/`onSurfaceVariant`/`outline` became `danger`/`textPrimary`/`textSecondary`/`borderInteractive`; progress lambdas became plain Floats. |
+
+### Design tokens
+
+| File | Change |
+|---|---|
+| `app/.../ui/components/KindStyle.kt` | Folder icon uses the accent token (`#C5F36A` dark, `#172100` light) instead of `BrandGreen`/`BrandGreenDark`. |
+| `app/.../ui/components/FileViews.kt` | `MetaLine` sets monospace only for parts without RTL letters or bidi isolates; Arabic names and paths keep the text face. |
+| `reader/src/main/assets/docx/reader.css` | Dark block uses the Editorial Dark tokens (`#101110`, `#F1F1EA`, `#C5F36A`, `#30352F`, `#202320`). |
+
+### Lint and static analysis
+
+| File | Change |
+|---|---|
+| `core/.../OpRecovery.kt` | Object got a justified `@Suppress("TooManyFunctions")`; `recoverRename` also suppresses `ReturnCount`; one long line wrapped. |
+| `imageedit/.../ui/CropToolPanel.kt`, `RotateToolPanel.kt`, `Shape*`, `EditorCanvasControls.kt`, `CutToolPanel.kt`, `ImageEditorScreen.kt`, `ImageToolPanel.kt` | 14 lines longer than 120 characters wrapped; no behaviour change. |
+| `app/config/detekt/baseline.xml`, `reader/config/detekt/baseline.xml`, `ui/config/detekt/baseline.xml` | NEW baselines for the style findings these modules always had but were never checked against (DTK-4). |
+
+## Earlier change units of this version (see `HISTORY.md` for the chronology)
+
 ## Image editor — cut/straighten correctness
 
 | File | Change |

@@ -3,6 +3,7 @@ package org.openfilemanager.app.ui.feature.browser
 import org.openfilemanager.app.platform.FileEntry
 import org.openfilemanager.app.ui.common.FileItem
 import org.openfilemanager.core.FolderSort
+import org.openfilemanager.core.NameRules
 import org.openfilemanager.core.SortDirectionCore
 import org.openfilemanager.core.SortFieldCore
 
@@ -12,8 +13,8 @@ internal fun sortedFileItems(items: List<FileItem>, sort: FolderSort, foldersFir
         SortFieldCore.SIZE -> compareBy { it.size }
         SortFieldCore.MODIFIED -> compareBy { it.modified }
         SortFieldCore.TYPE -> Comparator { a, b ->
-            val ea = a.name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
-            val eb = b.name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+            val ea = NameRules.extensionOf(a.name).lowercase(java.util.Locale.ROOT)
+            val eb = NameRules.extensionOf(b.name).lowercase(java.util.Locale.ROOT)
             ea.compareTo(eb).takeIf { it != 0 } ?: naturalCompare(a.name, b.name)
         }
     }
@@ -40,8 +41,8 @@ internal fun entryComparator(sort: FolderSort, foldersFirst: Boolean): Comparato
         SortFieldCore.SIZE -> compareBy { it.size }
         SortFieldCore.MODIFIED -> compareBy { it.modified }
         SortFieldCore.TYPE -> Comparator { a, b ->
-            val ea = a.name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
-            val eb = b.name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+            val ea = NameRules.extensionOf(a.name).lowercase(java.util.Locale.ROOT)
+            val eb = NameRules.extensionOf(b.name).lowercase(java.util.Locale.ROOT)
             ea.compareTo(eb).takeIf { it != 0 } ?: naturalCompare(a.name, b.name)
         }
     }

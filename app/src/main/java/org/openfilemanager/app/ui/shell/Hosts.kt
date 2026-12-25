@@ -1,22 +1,18 @@
 package org.openfilemanager.app.ui.shell
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.TextButton
-import org.openfilemanager.app.usecase.ArchiveConflicts
-import org.openfilemanager.core.AppDispatchers
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WarningAmber
+import org.openfilemanager.ui.components.OfmIcon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -35,21 +32,27 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.openfilemanager.app.platform.AppLog
-import org.openfilemanager.ops.OpRecoveryActions
 import org.openfilemanager.app.R
 import org.openfilemanager.app.appContainer
+import org.openfilemanager.app.ops.FileOperationService
+import org.openfilemanager.app.platform.AppLog
 import org.openfilemanager.app.ui.components.kindLabelRes
+import org.openfilemanager.app.usecase.ArchiveConflicts
+import org.openfilemanager.core.AppDispatchers
 import org.openfilemanager.core.ConflictDecision
 import org.openfilemanager.core.ConflictPolicy
 import org.openfilemanager.core.OpKind
-import org.openfilemanager.app.ops.FileOperationService
+import org.openfilemanager.ops.OpRecoveryActions
 import org.openfilemanager.ui.BidiText
 import org.openfilemanager.ui.common.LocalSnack
 import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.OfmCheckbox
 import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
 import org.openfilemanager.ui.components.SnackKind
-import org.openfilemanager.ui.components.show
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
 
 @Composable
 internal fun ConflictHost() {
@@ -71,17 +74,24 @@ internal fun ConflictHost() {
         onDismiss = { dismissOnce() },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.file_ops_conflict_message, src, dst))
+                OfmText(stringResource(R.string.file_ops_conflict_message, src, dst))
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    Modifier.fillMaxWidth().padding(top = Spacing.sm).heightIn(min = 48.dp)
                         .toggleable(value = all, role = Role.Checkbox, onValueChange = { all = it }),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Checkbox(all, null)
-                    Text(stringResource(R.string.file_ops_conflict_apply_all), Modifier.padding(start = 8.dp))
+                    OfmCheckbox(all, null)
+                    OfmText(stringResource(R.string.file_ops_conflict_apply_all), Modifier.padding(start = Spacing.sm))
                 }
                 if (p.request.isDirectory || p.request.canMerge) {
-                    Text(stringResource(R.string.file_ops_conflict_replace_folder_warning))
+                    Row(Modifier.padding(vertical = Spacing.sm), verticalAlignment = Alignment.Top) {
+                        OfmIcon(Icons.Outlined.WarningAmber, null, tint = OfmTheme.colors.warning)
+                        OfmText(
+                            stringResource(R.string.file_ops_conflict_replace_folder_warning),
+                            color = OfmTheme.colors.warning,
+                            modifier = Modifier.padding(start = Spacing.sm).weight(1f)
+                        )
+                    }
                 }
                 // Four choices do not fit the dialog's three button slots.
                 ConflictChoice(R.string.file_ops_conflict_replace, destructive = true) {
@@ -99,12 +109,11 @@ internal fun ConflictHost() {
 
 @Composable
 private fun ConflictChoice(label: Int, destructive: Boolean = false, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(label),
-            color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-        )
-    }
+    OfmTextButton(
+        stringResource(label), onClick,
+        modifier = Modifier.fillMaxWidth(),
+        color = if (destructive) OfmTheme.colors.danger else OfmTheme.colors.accent
+    )
 }
 
 @Composable
@@ -176,14 +185,15 @@ internal fun RecoveryHost() {
     OfmDialog(
         title = stringResource(R.string.ui_recovery_title),
         onDismiss = { postponed = true },
+        neutral = DialogAction(stringResource(R.string.ui_recovery_later), { postponed = true }),
         text = {
-            Column {
-                Text(stringResource(R.string.ui_recovery_message, kindLabel, src, dst))
-                Spacer(Modifier.height(8.dp))
-                Text(
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OfmText(stringResource(R.string.ui_recovery_message, kindLabel, src, dst))
+                Spacer(Modifier.height(Spacing.sm))
+                OfmText(
                     stringResource(R.string.ui_recovery_counts, op.ok, op.failed, op.skipped),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = OfmTheme.typography.supporting,
+                    color = OfmTheme.colors.textSecondary
                 )
             }
         },

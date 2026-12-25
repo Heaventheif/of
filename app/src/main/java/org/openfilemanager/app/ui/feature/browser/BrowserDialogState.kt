@@ -30,15 +30,18 @@ internal class BrowserDialogState(
         state.update { it.copy(dialog = null) }
     }
 
-    fun restoreDialog(): BrowserDialog? {
-        val kind = savedState.get<String>(KEY_DIALOG) ?: return null
-        val renamePath = savedState.get<String?>("dialog_rename_path")
+    // Complexity inherited from the original restoreDialog; the map-based
+    // reads (M6) only replaced the savedState accesses.
+    @Suppress("CyclomaticComplexMethod", "ReturnCount")
+    fun restoreDialog(saved: Map<String, Any?> = readSavedDialog()): BrowserDialog? {
+        val kind = saved[KEY_DIALOG] as? String ?: return null
+        val renamePath = saved["dialog_rename_path"] as? String
         // An archive-entry rename has no path; its requested/resolved state is
         // persisted separately so it restores as a rename, never as create.
-        val renameEntry = savedState.get<String?>("dialog_rename_entry")
-        val renameRequested = savedState.get<Boolean>("dialog_rename_requested") ?: (renamePath != null)
-        val openAsPath = savedState.get<String?>("dialog_openas_path")
-        val compress = savedState.get<Boolean>("dialog_compress") ?: false
+        val renameEntry = saved["dialog_rename_entry"] as? String
+        val renameRequested = (saved["dialog_rename_requested"] as? Boolean) ?: (renamePath != null)
+        val openAsPath = saved["dialog_openas_path"] as? String
+        val compress = (saved["dialog_compress"] as? Boolean) ?: false
         fun itemAt(path: String?): FileItem? =
             path?.let { p -> File(p).takeIf { it.exists() }?.toFileItem() }
         val renameItem = itemAt(renamePath)
@@ -46,8 +49,8 @@ internal class BrowserDialogState(
         if (!DialogRestorePolicy.canRestore(kind, compress, renameRequested, renameResolved)) return null
         return when (kind) {
             "name" -> BrowserDialog.Name(
-                titleKey = savedState.get<Int>("dialog_title") ?: 0,
-                initial = savedState.get<String>("dialog_initial") ?: "",
+                titleKey = (saved["dialog_title"] as? Int) ?: 0,
+                initial = (saved["dialog_initial"] as? String) ?: "",
                 renameItem = renameItem ?: renameEntry?.let { entry ->
                     // Rebuild the archive-entry FileItem (rename needs only
                     // entry/name/isArchiveEntry; there is no backing file).
@@ -66,10 +69,29 @@ internal class BrowserDialogState(
             "sort" -> BrowserDialog.Sort
             "create" -> BrowserDialog.Create
             "openas" -> itemAt(openAsPath)?.let { BrowserDialog.OpenAs(it) }
-            "details" -> BrowserDialog.Details(savedState.get<ArrayList<String>>("dialog_paths") ?: emptyList())
+            "details" -> BrowserDialog.Details(
+                (saved["dialog_paths"] as? ArrayList<String>) ?: emptyList()
+            )
             else -> null
         }
     }
+
+    /**
+     * Main-thread snapshot of every persisted dialog value the restore reads
+     * (M6): SavedStateHandle reads must stay on Main, while the restore's
+     * disk probes (existence checks) run on IO and use this snapshot.
+     */
+    fun readSavedDialog(): Map<String, Any?> = mapOf(
+        KEY_DIALOG to savedState.get<String>(KEY_DIALOG),
+        "dialog_rename_path" to savedState.get<String?>("dialog_rename_path"),
+        "dialog_rename_entry" to savedState.get<String?>("dialog_rename_entry"),
+        "dialog_rename_requested" to savedState.get<Boolean>("dialog_rename_requested"),
+        "dialog_openas_path" to savedState.get<String?>("dialog_openas_path"),
+        "dialog_compress" to savedState.get<Boolean>("dialog_compress"),
+        "dialog_title" to savedState.get<Int>("dialog_title"),
+        "dialog_initial" to savedState.get<String>("dialog_initial"),
+        "dialog_paths" to savedState.get<ArrayList<String>>("dialog_paths")
+    )
 
     private fun encodeDialog(d: BrowserDialog): String {
         var kind = ""

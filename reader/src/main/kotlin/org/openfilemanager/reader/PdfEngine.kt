@@ -32,6 +32,12 @@ class PdfEngine private constructor(
 ) {
     val pageCount: Int = renderer.pageCount
 
+    init {
+        // Registered weakly so App.onTrimMemory can trim readers that are
+        // on screen; see companion.live (M16).
+        live.add(java.lang.ref.WeakReference(this))
+    }
+
     private val lock = Mutex()
     private var closed = false
     private val closeScope = CoroutineScope(SupervisorJob() + AppDispatchers.io)
@@ -47,7 +53,7 @@ class PdfEngine private constructor(
         weigher = { _, bmp -> bmp.allocationByteCount.toLong() }
     )
 
-    suspend fun scanSizes(onProgress: (FloatArray) -> Unit) = withContext(AppDispatchers.io) {
+    suspend fun scanSizes(onProgress: suspend (FloatArray) -> Unit) = withContext(AppDispatchers.io) {
         val out = FloatArray(pageCount)
         var lastReport = 0L
         for (i in 0 until pageCount) {
@@ -120,6 +126,20 @@ class PdfEngine private constructor(
     companion object {
         internal const val DEFAULT_ASPECT = 0.707f
         private const val MAX_PIXELS = 10_000_000L
+
+        // Weak live engines: onTrimMemory trims the bitmap cache of readers
+        // still on screen; closed or dropped engines drop out by themselves
+        // and never block GC of the reader (M16).
+        private val live = java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<PdfEngine>>()
+
+        /** Trims the page cache of every live reader engine. */
+        fun trimAllMemory() {
+            val it = live.iterator()
+            while (it.hasNext()) {
+                val engine = it.next().get()
+                if (engine == null) it.remove() else runCatching { engine.trimMemory() }
+            }
+        }
 
         private fun cacheBudget(): Long {
             val max = Runtime.getRuntime().maxMemory()

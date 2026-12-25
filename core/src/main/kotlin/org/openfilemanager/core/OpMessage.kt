@@ -55,6 +55,9 @@ sealed interface OpMessage {
     }
     data object NotRenameOp : OpMessage { override fun encode(): String = "NOT_RENAME_OP" }
     data object OpInterrupted : OpMessage { override fun encode(): String = "OP_INTERRUPTED" }
+    /** Durable timeout reason for INTERRUPTED journal records (M3): the
+     *  journal stores the typed code, display localizes it. */
+    data object Timeout : OpMessage { override fun encode(): String = "OP_TIMEOUT" }
     data object OpAlreadyFinished : OpMessage { override fun encode(): String = "OP_ALREADY_FINISHED" }
     data class OpEmpty(val opId: String) : OpMessage {
         override fun encode(): String = build("OP_EMPTY", opId)
@@ -138,6 +141,7 @@ sealed interface OpMessage {
                 "NO_OPERATION" -> NoOperation(s(0))
                 "NOT_RENAME_OP" -> NotRenameOp
                 "OP_INTERRUPTED" -> OpInterrupted
+                "OP_TIMEOUT" -> Timeout
                 "OP_ALREADY_FINISHED" -> OpAlreadyFinished
                 "OP_EMPTY" -> OpEmpty(s(0))
                 "OP_ACTIVE" -> OpActive(s(0))

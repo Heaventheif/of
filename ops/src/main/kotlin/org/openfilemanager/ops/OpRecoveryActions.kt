@@ -21,7 +21,11 @@ object OpRecoveryActions {
         return when {
             op.kind == OpKind.RENAME -> {
                 val error = OpRecovery.recoverRename(journal, op.id, complete = resume).errors.firstOrNull()
-                onResultDelivered?.invoke(op.id)
+                // Acknowledge only a rename recovery that genuinely finished:
+                // a failed or stranded one stays recoverable, and its result
+                // must stay visible instead of being acknowledged away.
+                val finished = error == null && journal.op(op.id)?.state == OpState.FINISHED
+                if (finished) onResultDelivered?.invoke(op.id)
                 error
             }
 

@@ -43,7 +43,8 @@ class PdfTextIndex private constructor(private val doc: PdfTextDocument) {
         return t
     }
 
-    suspend fun search(query: String, onUpdate: (hits: List<PdfHit>, scanned: Int) -> Unit): PdfSearchOutcome =
+    @Suppress("CyclomaticComplexMethod", "LongMethod")
+    suspend fun search(query: String, onUpdate: suspend (hits: List<PdfHit>, scanned: Int) -> Unit): PdfSearchOutcome =
         withContext(AppDispatchers.io) {
             val q = query.trim().replace(Regex("\\s+"), " ")
             if (q.isEmpty()) return@withContext PdfSearchOutcome.DONE

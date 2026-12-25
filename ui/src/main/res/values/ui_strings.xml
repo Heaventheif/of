@@ -19,4 +19,8 @@
     <string name="ui_search">بحث</string>
     <string name="ui_search_in_file">بحث في الملف</string>
     <string name="ui_undo">تراجع</string>
+    <string name="ui_navigation_menu">قائمة التنقل</string>
+    <string name="ui_close_drawer">إغلاق القائمة</string>
+    <string name="ui_close">إغلاق</string>
+    <string name="ui_bottom_sheet">لوحة سفلية</string>
 </resources>

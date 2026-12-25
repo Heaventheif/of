@@ -19,4 +19,8 @@
     <string name="ui_search">Search</string>
     <string name="ui_search_in_file">Search in file</string>
     <string name="ui_undo">Undo</string>
+    <string name="ui_navigation_menu">Navigation menu</string>
+    <string name="ui_close_drawer">Close menu</string>
+    <string name="ui_close">Close</string>
+    <string name="ui_bottom_sheet">Bottom sheet</string>
 </resources>

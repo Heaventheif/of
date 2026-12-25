@@ -66,6 +66,20 @@ class BrowserViewModel(
     /** Jail root that applies while browsing [dir] (staging dir or null). */
     fun jailOf(dir: File): File? = BrowserJail.jailRootOf(dir, stagingRoot)
 
+    // Kept here so positions survive the screen being disposed by navigation.
+    private val scrollPositions = HashMap<String, Int>()
+    private val scrollOrder = ArrayDeque<String>()
+
+    fun scrollPositionOf(key: String): Int? = scrollPositions[key]
+
+    fun rememberScrollPosition(key: String, index: Int) {
+        if (key !in scrollPositions) scrollOrder.addLast(key)
+        scrollPositions[key] = index
+        while (scrollOrder.size > MAX_REMEMBERED_SCROLL_POSITIONS) {
+            scrollPositions.remove(scrollOrder.removeFirst())
+        }
+    }
+
     /** True while browsing inside the incoming-share staging sandbox. */
     fun isJailed(dir: File): Boolean = jailOf(dir) != null
 
@@ -86,12 +100,15 @@ class BrowserViewModel(
     )
     val state: StateFlow<BrowserUiState> = _state.asStateFlow()
 
-    private fun restoredStartLocation(): Location {
-        // savedState reads stay on the caller (Main) thread; only the
-        // directory probe is disk I/O.
-        val saved = savedState.get<String>(KEY_BROWSER_DIR)
-        val dir = saved?.let { File(it) }
-        return Location.Dir(dir?.takeIf { it.isDirectory } ?: root)
+    private fun restoredStartLocation(savedPath: String?): Location {
+        // The savedState read happened on Main (see init); this directory
+        // probe is disk I/O and runs on the IO dispatcher.
+        // The staging root itself is never restored: its listing would show
+        // every other import batch.
+        val dir = savedPath?.let { File(it) }
+        return Location.Dir(
+            dir?.takeIf { it.isDirectory && !BrowserJail.isStagingRoot(it, stagingRoot) } ?: root
+        )
     }
 
     private fun recomputeVisible(s: BrowserUiState): BrowserUiState {
@@ -231,7 +248,12 @@ class BrowserViewModel(
         host = this
     )
     private val bulkRenameCtl: BulkRenameController by lazy {
-        BulkRenameController(viewModelScope, RenameCoordinator(opsCenter.journal, opsCenter::acknowledgeDeliveredResult), this)
+        BulkRenameController(
+            viewModelScope,
+            RenameCoordinator(opsCenter.journal, opsCenter::acknowledgeDeliveredResult),
+            this,
+            opsCenter
+        )
     }
 
     override fun archiveState() = ArchiveBrowserController.ArchiveState(zipSession.file, zipSession.load, zipSession.pendingNav, zipSession.pendingSourceDeletes.toList())
@@ -270,6 +292,10 @@ class BrowserViewModel(
             root = Environment.getExternalStorageDirectory()
         }
         viewModelScope.launch {
+            // SavedStateHandle reads are Main-thread-only (M6): snapshot the
+            // saved values here, before the switch to IO below.
+            val savedDirPath = savedState.get<String>(KEY_BROWSER_DIR)
+            val savedDialog = dialogState.readSavedDialog()
             withContext(AppDispatchers.io) {
                 // Load settings BEFORE the first listing: the cold start used
                 // to list the directory once with defaults and reload after
@@ -287,12 +313,12 @@ class BrowserViewModel(
                     }
                     val currentDir = (withSettings.location as? Location.Dir)?.dir
                     if (BrowserRestorePolicy.shouldApplyRestoredLocation(currentDir ?: root, root, userNavigated)) {
-                        withSettings.copy(location = restoredStartLocation())
+                        withSettings.copy(location = restoredStartLocation(savedDirPath))
                     } else {
                         withSettings
                     }
                 }
-                dialogState.restoreDialog()?.let { d -> _state.update { it.copy(dialog = d) } }
+                dialogState.restoreDialog(savedDialog)?.let { d -> _state.update { it.copy(dialog = d) } }
             }
             load()
         }
@@ -383,6 +409,10 @@ class BrowserViewModel(
     }
 
     private fun navigate(loc: Location, force: Boolean = false) {
+        // The staging root must never be listed: its children are other
+        // import batches. Descendant batch dirs stay reachable; only the
+        // root itself is rejected.
+        if (loc is Location.Dir && BrowserJail.isStagingRoot(loc.dir, stagingRoot)) return
         userNavigated = true
         val cur = _state.value.location
         val leaving = cur is Location.Archive && !(loc is Location.Archive && loc.file == cur.file)
@@ -442,6 +472,7 @@ class BrowserViewModel(
     fun setSort(sort: FolderSort) {
         userAdjustedOptions = true
         settings.defaultSort = sort
+        val listingTruncated = _state.value.dirTruncated
         _state.update {
             recomputeVisible(
                 it.copy(
@@ -451,6 +482,10 @@ class BrowserViewModel(
                 )
             )
         }
+        // A truncated listing is the bounded top-N of the OLD sort order:
+        // re-sorting that subset in place would present it as a complete
+        // "sorted" view. Reload under the new sort instead (M7).
+        if (listingTruncated) load()
     }
     fun setGrid(grid: Boolean) {
         userAdjustedOptions = true
@@ -466,3 +501,5 @@ class BrowserViewModel(
     }
 
 }
+
+private const val MAX_REMEMBERED_SCROLL_POSITIONS = 128

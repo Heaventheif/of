@@ -5,6 +5,7 @@ import org.openfilemanager.core.ConflictRequest
 import org.openfilemanager.core.EntryFilter
 import org.openfilemanager.core.FileOpProgress
 import org.openfilemanager.core.OpKind
+import org.openfilemanager.core.OpMessage
 import org.openfilemanager.core.OperationCancelledException
 import java.nio.charset.Charset
 import java.nio.file.Files
@@ -18,7 +19,9 @@ import org.openfilemanager.ops.OpRequest
 import org.openfilemanager.ops.OpsCenter
 import org.openfilemanager.ops.SpaceBoundLimits
 import org.openfilemanager.app.platform.AppLog
+import org.openfilemanager.core.ConflictResolver
 import org.openfilemanager.ui.BidiText
+import kotlinx.coroutines.runBlocking
 
 internal class ArchiveCoordinator(
     private val opsCenter: OpsCenter,
@@ -93,6 +96,42 @@ internal class ArchiveCoordinator(
 
     /** Reports the outcome; the orchestrator owns all result publishing. */
     suspend fun runExtract(request: OpRequest.Extract, configuredPolicy: ConflictPolicy): ArchiveRunResult {
+        val opId = request.opId
+        // Pre-engine failures (unsupported format, replace-backup move,
+        // unique-name failure, ...) happen BEFORE ArchiveOpEngine wrote a
+        // journal record. Journal a terminal FAILED record so the op leaves a
+        // durable trace (M2), then let the caller's error path run.
+        try {
+            return runExtractInner(request, configuredPolicy)
+        } catch (t: Throwable) {
+            if (opsCenter.journal.op(opId) == null) {
+                runCatching {
+                    opsCenter.journal.startOp(
+                        org.openfilemanager.core.OpRecord(
+                            id = opId, kind = OpKind.EXTRACT, state = org.openfilemanager.core.OpState.RUNNING,
+                            sources = listOf(request.archive.toString()),
+                            targetDir = request.targetDir.toString(),
+                            createdAt = System.currentTimeMillis()
+                        ),
+                        emptyList()
+                    )
+                    opsCenter.journal.finishOp(
+                        opId, org.openfilemanager.core.OpState.FAILED, 0, 1, 0,
+                        t.message ?: OpMessage.ExtractFailed.encode()
+                    )
+                }.onFailure { AppLog.e("ops", "pre-engine terminal record failed for $opId", it) }
+            }
+            throw t
+        }
+    }
+
+    // Complexity/length debt inherited unchanged from the original runExtract
+    // body (kept as one verbatim block so the M2 wrapper stays reviewable).
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount", "ThrowsCount")
+    private suspend fun runExtractInner(
+        request: OpRequest.Extract,
+        configuredPolicy: ConflictPolicy
+    ): ArchiveRunResult {
         val opId = request.opId
         val archiveFile = request.archive.toFile()
         // Local capture: smart casts on public-API properties from another
@@ -214,7 +253,12 @@ internal class ArchiveCoordinator(
                 filter = if (selected == null) EntryFilter.ALL else EntryFilter.only(selected.toSet()),
                 finalNameOverride = finalNameOverride,
                 placeSelectedDirectly = if (request.placeDirectly) selected else null,
-                conflictPolicy = configuredPolicy
+                conflictPolicy = configuredPolicy,
+                placeConflictResolver = if (request.placeDirectly && configuredPolicy == ConflictPolicy.ASK) {
+                    // Per-item conflict hook (H2): prompts for every direct
+                    // placement clash instead of silently skipping it.
+                    DirectPlaceConflictResolver(opId, resolveConflict, opsCenter, timedOut)
+                } else null
             )
             // The replace backup may only be dropped when the intended output
             // replacement was POSITIVELY established (see ExtractDisposition):
@@ -223,16 +267,21 @@ internal class ArchiveCoordinator(
             extractionSucceeded = stats.disposition == org.openfilemanager.core.ExtractDisposition.WRITTEN ||
                 stats.disposition == org.openfilemanager.core.ExtractDisposition.DIRECTORIES_ONLY
             val finalName = stats.finalPath?.fileName?.toString() ?: naturalName
-            val message = if (extractionSucceeded) {
-                pluralArg(
+            val message = when {
+                extractionSucceeded -> pluralArg(
                     R.plurals.plurals_archive_extracted, stats.ok, stats.ok, BidiText.wrap(finalName)
                 ) + if (stats.skipped > 0) textArg(R.string.archive_extracted_links, stats.skipped) else ""
-            } else {
-                // Prefer the typed reason carried by the stats: the journal only
-                // stores the message text, which loses e.g. UNREADABLE_SPACE.
-                val reason = stats.limitReason?.let { ArchiveRejections.reasonOf(it) }
-                    ?: ArchiveRejections.reasonOf(opsCenter.journal.op(opId)?.message)
-                text(reason?.let(ArchiveRejections::messageRes) ?: R.string.archive_extract_failed)
+                // An empty archive is not an extraction failure (M1): say so
+                // instead of the generic error.
+                stats.disposition == org.openfilemanager.core.ExtractDisposition.EMPTY_ARCHIVE ->
+                    text(R.string.archive_empty)
+                else -> {
+                    // Prefer the typed reason carried by the stats: the journal only
+                    // stores the message text, which loses e.g. UNREADABLE_SPACE.
+                    val reason = stats.limitReason?.let { ArchiveRejections.reasonOf(it) }
+                        ?: ArchiveRejections.reasonOf(opsCenter.journal.op(opId)?.message)
+                    text(reason?.let(ArchiveRejections::messageRes) ?: R.string.archive_extract_failed)
+                }
             }
             completed = ArchiveRunResult(
                 message = message,
@@ -290,5 +339,27 @@ internal class ArchiveCoordinator(
 
     private fun moveWithoutReplacement(source: Path, target: Path) {
         org.openfilemanager.core.AtomicIO.moveNoReplace(source, target)
+    }
+}
+
+/**
+ * Bridges the synchronous per-item conflict hook of direct placement to the
+ * suspending UI conflict flow. The extract call already blocks its worker
+ * thread for the whole run, so waiting here is consistent: the dialog
+ * completes the answer from the main thread. A stop/timeout noticed while
+ * waiting aborts the whole placement; the extractor rolls back every item
+ * placed so far.
+ */
+private class DirectPlaceConflictResolver(
+    private val opId: String,
+    private val ask: suspend (ConflictRequest) -> ConflictDecision,
+    private val opsCenter: OpsCenter,
+    private val timedOut: () -> Boolean
+) : ConflictResolver {
+    override fun resolve(request: ConflictRequest): ConflictDecision {
+        if (opsCenter.isStopRequested(opId) || opsCenter.queueCancelRequested || timedOut()) {
+            throw OperationCancelledException()
+        }
+        return runBlocking { ask(request) }
     }
 }

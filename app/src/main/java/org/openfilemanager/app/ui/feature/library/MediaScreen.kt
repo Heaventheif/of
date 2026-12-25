@@ -1,109 +1,113 @@
 package org.openfilemanager.app.ui.feature.library
 
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import org.openfilemanager.ui.theme.OfmContentColors
+import org.openfilemanager.app.ui.components.EmptyState
+import androidx.compose.foundation.border
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.createSavedStateHandle
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.edit
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.createSavedStateHandle
+import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
-import org.openfilemanager.app.ops.FileOperationService
+import org.openfilemanager.app.R
+import org.openfilemanager.app.media.LibraryTab
 import org.openfilemanager.app.media.MediaAccess
 import org.openfilemanager.app.media.MediaAccessState
+import org.openfilemanager.app.media.MediaLibrary
 import org.openfilemanager.app.media.MediaLoadErrorKind
 import org.openfilemanager.app.media.MediaPermissions
-import org.openfilemanager.ops.OpRequest
-import org.openfilemanager.app.platform.shareFiles
-import java.io.File
-import org.openfilemanager.app.media.LibraryTab
-import org.openfilemanager.app.R
-import org.openfilemanager.app.ui.components.ActionBar
-import org.openfilemanager.app.ui.components.ActionBarItem
-import org.openfilemanager.app.ui.components.FileRow
-import org.openfilemanager.app.ui.components.FileDetailsDialog
-import org.openfilemanager.app.ui.common.FileItem
+import org.openfilemanager.app.media.MusicPlaybackLauncher
+import org.openfilemanager.app.ops.FileOperationService
 import org.openfilemanager.app.platform.installApk
 import org.openfilemanager.app.platform.openUriWithSystem
 import org.openfilemanager.app.platform.openWithSystem
+import org.openfilemanager.app.platform.shareFiles
+import org.openfilemanager.app.ui.common.FileItem
+import org.openfilemanager.app.ui.components.ActionBar
+import org.openfilemanager.app.ui.components.ActionBarItem
+import org.openfilemanager.app.ui.components.FileDetailsDialog
+import org.openfilemanager.app.ui.components.FileRow
 import org.openfilemanager.core.FileKinds
-import org.openfilemanager.app.media.MediaLibrary
+import org.openfilemanager.ops.OpRequest
 import org.openfilemanager.ui.common.LocalOpenDrawer
 import org.openfilemanager.ui.common.LocalSnack
 import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.OfmChip
+import org.openfilemanager.ui.components.OfmCircularProgress
 import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
 import org.openfilemanager.ui.components.SnackKind
-import org.openfilemanager.ui.components.show
+import org.openfilemanager.ui.layout.OfmPullToRefresh
+import org.openfilemanager.ui.layout.OfmScaffold
+import org.openfilemanager.ui.layout.OfmTopBar as UiOfmTopBar
 import org.openfilemanager.ui.theme.Dim
-import org.openfilemanager.app.media.MusicPlaybackLauncher
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
+import java.io.File
 
 private val TABS = listOf(
     LibraryTab.IMAGES to R.string.ui_images, LibraryTab.VIDEOS to R.string.ui_videos,
     LibraryTab.AUDIO to R.string.ui_music, LibraryTab.DOCUMENTS to R.string.ui_documents, LibraryTab.APK to R.string.ui_apps
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaScreen(
     initialTab: LibraryTab,
@@ -159,19 +163,28 @@ fun MediaScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    val openDrawer = LocalOpenDrawer.current
+    OfmScaffold(
         topBar = {
-            if (s.selecting) TopAppBar(
-                title = { Text(stringResource(R.string.ui_selected_count, s.selection.size)) },
-                navigationIcon = { IconButton({ vm.clearSelection() }) { Icon(Icons.Outlined.Close, stringResource(R.string.ui_cancel)) } },
-                actions = { IconButton({ vm.selectAll() }) { Icon(Icons.Outlined.SelectAll, stringResource(R.string.ui_select_all)) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-            ) else TopAppBar(
-                title = { Text(stringResource(R.string.ui_library)) },
+            UiOfmTopBar(
+                title = if (s.selecting) {
+                    stringResource(R.string.ui_selected_count, s.selection.size)
+                } else stringResource(R.string.ui_library),
+                containerColor = if (s.selecting) OfmTheme.colors.surfaceSelected else OfmTheme.colors.canvas,
                 navigationIcon = {
-                    IconButton(LocalOpenDrawer.current) {
-                        Icon(Icons.Outlined.Menu, stringResource(R.string.drawer_menu))
+                    OfmIconButton({ if (s.selecting) vm.clearSelection() else openDrawer() }) {
+                        if (s.selecting) {
+                            OfmIcon(Icons.Outlined.Close, stringResource(R.string.ui_cancel))
+                        } else {
+                            OfmIcon(Icons.Outlined.Menu, stringResource(R.string.drawer_menu))
+                        }
+                    }
+                },
+                actions = {
+                    if (s.selecting) {
+                        OfmIconButton({ vm.selectAll() }) {
+                            OfmIcon(Icons.Outlined.SelectAll, stringResource(R.string.ui_select_all))
+                        }
                     }
                 }
             )
@@ -193,52 +206,46 @@ fun MediaScreen(
         }
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            LazyRow(contentPadding = PaddingValues(horizontal = Dim.Gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = Dim.Gutter, vertical = Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
                 items(TABS.size) { i ->
                     val (t, label) = TABS[i]
-                    FilterChip(selected = s.tab == t, onClick = { vm.setTab(t); onTabChange(t) }, label = { Text(stringResource(label)) })
+                    OfmChip(selected = s.tab == t, onClick = { vm.setTab(t); onTabChange(t) }, label = { OfmText(stringResource(label)) })
                 }
             }
             if (s.accessState == MediaAccessState.LIMITED) {
-                Text(
+                OfmText(
                     stringResource(R.string.ui_media_limited),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Dim.Gutter, vertical = 4.dp)
+                    style = OfmTheme.typography.supporting,
+                    color = OfmTheme.colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = Dim.Gutter, vertical = Spacing.xs)
                 )
             }
-            PullToRefreshBox(
+            OfmPullToRefresh(
                 isRefreshing = vm.pullRefreshing,
                 onRefresh = { vm.pullRefresh() },
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
                 key(vm.refreshGeneration) { when {
-                    s.loading && s.media.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    s.loading && s.media.isEmpty() -> OfmCircularProgress(Modifier.align(Alignment.Center))
                     s.media.isEmpty() -> Column(
                         // Scrollable so the pull gesture also works on an empty tab.
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            s.error.let { err ->
-                                when (s.errorKind) {
-                                    MediaLoadErrorKind.PERMISSION_DENIED ->
-                                        stringResource(R.string.ui_media_permission_denied)
-                                    MediaLoadErrorKind.QUERY_FAILED ->
-                                        stringResource(R.string.ui_media_error, err ?: "")
-                                    null -> if (err != null) {
-                                        stringResource(R.string.ui_media_error, err)
-                                    } else {
-                                        stringResource(R.string.ui_no_media)
-                                    }
-                                }
+                        EmptyState(
+                            if (s.error == null && s.errorKind == null) {
+                                Icons.Outlined.PhotoLibrary
+                            } else {
+                                Icons.Outlined.ErrorOutline
                             },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
+                            mediaEmptyText(s)
                         )
                         if (s.errorKind == MediaLoadErrorKind.PERMISSION_DENIED) {
-                            TextButton(onClick = {
+                            OfmTextButton(onClick = {
                                 val kind = MediaAccess.kindForTab(s.tab)
                                 val perms = if (kind != null) {
                                     MediaAccess.permissionsToRequest(kind, s.accessState, android.os.Build.VERSION.SDK_INT)
@@ -255,7 +262,7 @@ fun MediaScreen(
                                         )
                                     )
                                 }
-                            }) { Text(stringResource(R.string.ui_grant_permission)) }
+                            }) { OfmText(stringResource(R.string.ui_grant_permission)) }
                         }
                     }
                     s.tab == LibraryTab.IMAGES || s.tab == LibraryTab.VIDEOS -> MediaGrid(vm, s, onViewImages)
@@ -293,17 +300,14 @@ fun MediaScreen(
                                         }
                                         s.tab == LibraryTab.APK && p != null -> {
                                             // Match BrowserScreen: a blocked
-                                            // install (unknown-sources
-                                            // refused) must tell the user why.
-                                            // MediaScreen has no ViewModel
-                                            // message channel, so a toast
-                                            // carries the hint directly.
+                                            // install must tell the user why.
                                             if (!installApk(ctx, p)) {
-                                                android.widget.Toast.makeText(
-                                                    ctx,
-                                                    org.openfilemanager.app.R.string.ui_allow_installs,
-                                                    android.widget.Toast.LENGTH_LONG
-                                                ).show()
+                                                scope.launch {
+                                                    snack.show(
+                                                        ctx.getString(R.string.ui_allow_installs),
+                                                        SnackKind.ERROR
+                                                    )
+                                                }
                                             }
                                         }
                                         p != null -> onOpenExternal(ctx, p)
@@ -311,6 +315,7 @@ fun MediaScreen(
                                     }
                                 }, onLongClick = { vm.longSelect(m.idKey) }, onMore = {}, showMore = false)
                             }
+                            if (s.loading) item { PageLoading() }
                         }
                     }
                 } }
@@ -323,7 +328,7 @@ fun MediaScreen(
         MediaDialog.ConfirmDelete -> OfmDialog(
             title = stringResource(R.string.ui_delete_title, s.selection.size),
             onDismiss = { vm.closeDialog() },
-            text = { Text(stringResource(R.string.ui_delete_body)) },
+            text = { OfmText(stringResource(R.string.ui_delete_body)) },
             confirm = DialogAction(stringResource(R.string.ui_delete), {
                 vm.closeDialog()
                 val plan = MediaDeletePlan.of(s.media, s.selection)
@@ -367,15 +372,16 @@ private fun MediaGrid(
         if (nearEnd && !s.loading && !s.exhausted && s.media.isNotEmpty()) vm.loadMore()
     }
     LazyVerticalGrid(
-        GridCells.Adaptive(104.dp), state = gridState, contentPadding = PaddingValues(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+        GridCells.Adaptive(Dim.GridCell), state = gridState, contentPadding = PaddingValues(Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         modifier = Modifier.fillMaxSize()
     ) {
         items(s.media.size, key = { s.media[it].idKey }) { i ->
             val m = s.media[i]
             val picked = m.idKey in s.selection
             Box(
-                Modifier.aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceContainer)
+                Modifier.aspectRatio(1f).clip(OfmTheme.shapes.sm).background(OfmTheme.colors.surface)
                     .semantics { if (s.selecting) selected = picked }
                     .combinedClickable(
                         onClick = {
@@ -388,16 +394,47 @@ private fun MediaGrid(
                         onLongClick = { vm.longSelect(m.idKey) }
                     )
             ) {
-                AsyncImage(m.uri, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                if (picked) {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)))
+                AsyncImage(m.uri, m.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                if (s.tab == LibraryTab.VIDEOS) {
                     Box(
-                        Modifier.align(Alignment.TopStart).padding(6.dp).size(22.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
+                        Modifier.align(Alignment.Center).size(32.dp)
+                            .background(OfmTheme.colors.scrim, CircleShape),
                         contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp)) }
+                    ) { OfmIcon(Icons.Filled.PlayArrow, null, tint = OfmContentColors.OnMedia) }
+                }
+                if (picked) {
+                    Box(
+                        Modifier.fillMaxSize().background(OfmTheme.colors.accent.copy(alpha = 0.25f))
+                            .border(Dim.StrokeSelected, OfmTheme.colors.accent, OfmTheme.shapes.sm)
+                    )
+                    Box(
+                        Modifier.align(Alignment.TopStart).padding(Spacing.sm).size(22.dp).clip(CircleShape)
+                            .background(OfmTheme.colors.accent),
+                        contentAlignment = Alignment.Center
+                    ) { OfmIcon(Icons.Filled.Check, null, tint = OfmTheme.colors.onAccent, modifier = Modifier.size(14.dp)) }
                 }
             }
         }
+        if (s.loading && s.media.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) { PageLoading() }
+        }
+    }
+}
+
+@Composable
+private fun PageLoading() {
+    Box(Modifier.fillMaxWidth().padding(Spacing.md), contentAlignment = Alignment.Center) {
+        OfmCircularProgress(Modifier.size(24.dp))
+    }
+}
+
+@Composable
+private fun mediaEmptyText(s: MediaUiState): String {
+    val err = s.error
+    return when {
+        s.errorKind == MediaLoadErrorKind.PERMISSION_DENIED -> stringResource(R.string.ui_media_permission_denied)
+        s.errorKind == MediaLoadErrorKind.QUERY_FAILED -> stringResource(R.string.ui_media_error, err ?: "")
+        err != null -> stringResource(R.string.ui_media_error, err)
+        else -> stringResource(R.string.ui_no_media)
     }
 }

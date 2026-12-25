@@ -26,6 +26,14 @@ internal object BrowserJail {
     }
 
     /**
+     * True when [dir] is the incoming staging root itself. The browser must
+     * never list it: its children are the other import batches. Descendant
+     * batch dirs stay browsable.
+     */
+    fun isStagingRoot(dir: File, stagingRoot: File?): Boolean =
+        stagingRoot != null && dir == stagingRoot
+
+    /**
      * True when the browser must stop ascending at [dir]: it is the jail root
      * itself, a known storage root, or the default storage root. A dir
      * DIRECTLY under the jail root (an incoming-import batch dir) also blocks

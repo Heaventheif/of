@@ -12,6 +12,7 @@ import org.openfilemanager.core.FileOpProgress
 import org.openfilemanager.core.FileOpStats
 import org.openfilemanager.core.OpJournal
 import org.openfilemanager.core.OpKind
+import org.openfilemanager.core.OpMessage
 import org.openfilemanager.core.OpState
 import org.openfilemanager.core.OperationCancelledException
 import org.openfilemanager.core.ReplaceBackupStore
@@ -83,7 +84,6 @@ interface OpMessages {
     fun stopped(cause: String): String
     fun fatalStopped(label: String): String
     fun targetInsideSource(cause: String?): String
-    fun timeoutJournal(): String
     fun fatalJournal(label: String): String
     fun queueFull(limit: Int): String
     fun duplicateRejected(): String
@@ -236,6 +236,25 @@ class FileOpOrchestrator(
         hub.requestStopOp(activeOpId)
         hub.requestCancelQueue()
         hub.cancelPendingConflictDecision()
+    }
+
+    /**
+     * Data-sync timeout fallback: an operation did not settle within the
+     * service's bounded wait. Persist INTERRUPTED for the still-active op
+     * ids so a scope cancellation cannot leave them RUNNING in the journal
+     * (their recovery must be driven by the recovery flow, not by a lost
+     * terminal state). Counts mirror the timedOut branch of runOp.
+     */
+    fun markUnsettledInterrupted(opIds: Collection<String>) {
+        for (opId in opIds) {
+            runCatching {
+                val items = hub.journal.items(opId)
+                val done = items.count { it.state == org.openfilemanager.core.ItemState.DONE }
+                val failed = items.count { it.state == org.openfilemanager.core.ItemState.FAILED }
+                val skipped = items.count { it.state == org.openfilemanager.core.ItemState.SKIPPED }
+                hub.journal.finishOp(opId, OpState.INTERRUPTED, done, failed, skipped, OpMessage.Timeout.encode())
+            }.onFailure { logError("ops", "timeout fallback journal write failed for $opId", it) }
+        }
     }
 
     fun shutdown() {
@@ -457,7 +476,7 @@ class FileOpOrchestrator(
                 val failed = items.count { it.state == org.openfilemanager.core.ItemState.FAILED }
                 val skipped = items.count { it.state == org.openfilemanager.core.ItemState.SKIPPED }
                 runCatching {
-                    journal.finishOp(opId, OpState.INTERRUPTED, done, failed, skipped, messages.timeoutJournal())
+                    journal.finishOp(opId, OpState.INTERRUPTED, done, failed, skipped, OpMessage.Timeout.encode())
                 }
                 val message = messages.timeout()
                 publishAbortOutcome(request, opId, failed = failed, skipped = skipped, ok = done)

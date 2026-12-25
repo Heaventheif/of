@@ -1,23 +1,23 @@
 package org.openfilemanager.app.ui.shell
 
-import androidx.core.net.toUri
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.content.Intent
 import android.os.Environment
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,13 +32,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.openfilemanager.core.AppDispatchers
 import org.openfilemanager.app.R
+import org.openfilemanager.core.AppDispatchers
+import org.openfilemanager.ui.components.OfmButton
+import org.openfilemanager.ui.components.OfmButtonVariant
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
 
 @Composable
 fun PermissionGate(content: @Composable () -> Unit) {
@@ -64,41 +72,54 @@ fun PermissionGate(content: @Composable () -> Unit) {
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
     when (granted) {
-        null -> Spacer(Modifier.fillMaxSize()) // not yet determined: draw nothing
+        // Not yet determined: paint the canvas so launch does not flash blank.
+        null -> Spacer(Modifier.fillMaxSize().background(OfmTheme.colors.canvas))
         else -> if (granted == true || limitedChosen) {
             content()
         } else {
+        val c = OfmTheme.colors
         Column(
-            Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center,
+            Modifier.fillMaxSize().background(c.canvas)
+                .statusBarsPadding().navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.xl),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(Icons.Outlined.Storage, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
-            Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.ui_perm_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.ui_perm_body), style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(24.dp))
-            Button({
-                try {
-                    ctx.startActivity(
-                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, "package:${ctx.packageName}".toUri())
-                    )
-                } catch (e: android.content.ActivityNotFoundException) {
-                    runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
-                }
-            }) { Text(stringResource(R.string.ui_perm_grant)) }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                stringResource(R.string.ui_perm_limited_hint), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = { limitedChosen = true }) {
-                Text(stringResource(R.string.ui_perm_limited))
+            Box(
+                Modifier.padding(Spacing.xs).background(c.surfaceHighest, OfmTheme.shapes.sm)
+                    .border(1.dp, c.borderInteractive, OfmTheme.shapes.sm).padding(Spacing.lg),
+                contentAlignment = Alignment.Center
+            ) {
+                OfmIcon(Icons.Outlined.Storage, null, tint = c.accent, size = 44.dp)
             }
+            Spacer(Modifier.height(Spacing.lg))
+            OfmText(stringResource(R.string.ui_perm_title), style = OfmTheme.typography.screenTitle, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(Spacing.sm))
+            OfmText(
+                stringResource(R.string.ui_perm_body), style = OfmTheme.typography.body,
+                color = c.textSecondary, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(Spacing.xl))
+            OfmButton(
+                stringResource(R.string.ui_perm_grant),
+                onClick = {
+                    try {
+                        ctx.startActivity(
+                            Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, "package:${ctx.packageName}".toUri())
+                        )
+                    } catch (e: android.content.ActivityNotFoundException) {
+                        runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+                    }
+                }
+            )
+            Spacer(Modifier.height(Spacing.md))
+            OfmText(
+                stringResource(R.string.ui_perm_limited_hint), style = OfmTheme.typography.supporting,
+                color = c.textSecondary, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(Spacing.sm))
+            OfmTextButton(stringResource(R.string.ui_perm_limited), onClick = { limitedChosen = true })
         }
         }
     }

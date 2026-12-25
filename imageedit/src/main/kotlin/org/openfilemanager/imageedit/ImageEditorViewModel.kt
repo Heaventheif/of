@@ -36,7 +36,6 @@ import org.openfilemanager.core.imageedit.FloatRect
 import org.openfilemanager.core.imageedit.ImageTransform
 import java.nio.file.Paths
 import java.util.concurrent.atomic.AtomicLong
-import org.openfilemanager.ui.components.show
 
 internal const val DRAFT_DEBOUNCE_MS = 600L
 

@@ -1,8 +1,11 @@
 package org.openfilemanager.imageedit.ui
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
-import androidx.compose.material.icons.outlined.FormatAlignCenter
-import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.FontDownload
+import androidx.compose.material.icons.outlined.FormatAlignCenter
 import androidx.compose.material.icons.outlined.FormatBold
 import androidx.compose.material.icons.outlined.FormatItalic
 import androidx.compose.material.icons.outlined.FormatSize
@@ -23,12 +26,7 @@ import androidx.compose.material.icons.outlined.FormatUnderlined
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.StrikethroughS
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,13 +38,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import org.openfilemanager.imageedit.R
-import org.openfilemanager.imageedit.ImageEditorViewModel
 import org.openfilemanager.imageedit.EditorUiState
+import org.openfilemanager.imageedit.ImageEditorViewModel
+import org.openfilemanager.imageedit.R
+import org.openfilemanager.imageedit.engine.EditorFonts
 import org.openfilemanager.imageedit.model.EditLayer
 import org.openfilemanager.imageedit.model.EditorFontFamily
 import org.openfilemanager.imageedit.model.TextAlignment
-import org.openfilemanager.imageedit.engine.EditorFonts
+import org.openfilemanager.ui.components.OfmButton
+import org.openfilemanager.ui.components.OfmButtonVariant
+import org.openfilemanager.ui.components.OfmChip
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextField
+import org.openfilemanager.ui.theme.Spacing
 
 private enum class TextTab(val icon: ImageVector, val label: Int) {
     TEXT(Icons.Outlined.TextFields, R.string.ie_tab_text),
@@ -63,10 +68,10 @@ internal fun TextToolPanel(vm: ImageEditorViewModel, state: EditorUiState) {
     if (sel == null) {
         PanelColumn {
             PanelLabel(stringResource(R.string.ie_text_intro))
-            FilledTonalButton(onClick = { vm.addTextLayer() }) {
-                Icon(Icons.Outlined.TextFields, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.ie_add_text))
+            OfmButton(variant = OfmButtonVariant.Secondary, onClick = { vm.addTextLayer() }) {
+                OfmIcon(Icons.Outlined.TextFields, null)
+                Spacer(Modifier.width(Spacing.sm))
+                OfmText(stringResource(R.string.ie_add_text))
             }
         }
         return
@@ -75,16 +80,16 @@ internal fun TextToolPanel(vm: ImageEditorViewModel, state: EditorUiState) {
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextTab.entries.forEach { t ->
-                FilterChip(
+                OfmChip(
                     selected = tab == t,
                     onClick = { tab = t },
-                    label = { Text(stringResource(t.label), maxLines = 1) },
-                    leadingIcon = { Icon(t.icon, null, Modifier.size(18.dp)) }
+                    label = { OfmText(stringResource(t.label), maxLines = 1) },
+                    leadingIcon = { OfmIcon(t.icon, null, Modifier.size(18.dp)) }
                 )
             }
         }
@@ -106,12 +111,13 @@ internal fun TextToolPanel(vm: ImageEditorViewModel, state: EditorUiState) {
 
 @Composable
 private fun TextContentSection(vm: ImageEditorViewModel, sel: EditLayer.Text) {
-    OutlinedTextField(
+    OfmTextField(
         value = sel.text,
         onValueChange = { v -> vm.updateSelectedText { it.copy(text = v) } },
-        label = { Text(stringResource(R.string.ie_text_hint)) },
+        label = stringResource(R.string.ie_text_hint),
         modifier = Modifier.fillMaxWidth(),
-        minLines = 1, maxLines = 4
+        singleLine = false,
+        maxLines = 4
     )
 }
 
@@ -155,17 +161,17 @@ private fun FontChip(selected: Boolean, label: String, family: EditorFontFamily,
     val fontFamily = remember(family) {
         FontFamily(fonts.resolve(family))
     }
-    FilterChip(
+    OfmChip(role = Role.RadioButton,
         selected = selected,
         onClick = onClick,
-        label = { Text(label, fontFamily = fontFamily, maxLines = 1, softWrap = false) }
+        label = { OfmText(label, fontFamily = fontFamily, maxLines = 1, softWrap = false) }
     )
 }
 
 @Composable
 private fun TextFontSection(vm: ImageEditorViewModel, sel: EditLayer.Text) {
     PanelLabel(stringResource(R.string.ie_font_group_arabic))
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         EditorFontFamily.ARABIC_LIST.forEach { f ->
             FontChip(sel.fontFamily == f, arabicFontName(f), f, vm.fonts) {
                 vm.updateSelectedText { it.copy(fontFamily = f) }
@@ -173,7 +179,7 @@ private fun TextFontSection(vm: ImageEditorViewModel, sel: EditLayer.Text) {
         }
     }
     PanelLabel(stringResource(R.string.ie_font_group_english))
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         EditorFontFamily.ENGLISH_LIST.forEach { f ->
             FontChip(sel.fontFamily == f, englishFontName(f), f, vm.fonts) {
                 vm.updateSelectedText { it.copy(fontFamily = f) }
@@ -197,28 +203,40 @@ private fun TextSlider(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TextStyleSection(vm: ImageEditorViewModel, sel: EditLayer.Text, state: EditorUiState) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = sel.bold, onClick = { vm.updateSelectedText { it.copy(bold = !it.bold) } },
-            label = { Icon(Icons.Outlined.FormatBold, stringResource(R.string.ie_bold)) })
-        FilterChip(selected = sel.italic, onClick = { vm.updateSelectedText { it.copy(italic = !it.italic) } },
-            label = { Icon(Icons.Outlined.FormatItalic, stringResource(R.string.ie_italic)) })
-        FilterChip(selected = sel.underline, onClick = { vm.updateSelectedText { it.copy(underline = !it.underline) } },
-            label = { Icon(Icons.Outlined.FormatUnderlined, stringResource(R.string.ie_underline)) })
-        FilterChip(selected = sel.strike, onClick = { vm.updateSelectedText { it.copy(strike = !it.strike) } },
-            label = { Icon(Icons.Outlined.StrikethroughS, stringResource(R.string.ie_strike)) })
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        OfmChip(
+            role = Role.Checkbox,
+            selected = sel.bold, onClick = { vm.updateSelectedText { it.copy(bold = !it.bold) } },
+            label = { OfmIcon(Icons.Outlined.FormatBold, stringResource(R.string.ie_bold)) })
+        OfmChip(
+            role = Role.Checkbox,
+            selected = sel.italic, onClick = { vm.updateSelectedText { it.copy(italic = !it.italic) } },
+            label = { OfmIcon(Icons.Outlined.FormatItalic, stringResource(R.string.ie_italic)) })
+        OfmChip(
+            role = Role.Checkbox,
+            selected = sel.underline, onClick = { vm.updateSelectedText { it.copy(underline = !it.underline) } },
+            label = { OfmIcon(Icons.Outlined.FormatUnderlined, stringResource(R.string.ie_underline)) })
+        OfmChip(
+            role = Role.Checkbox,
+            selected = sel.strike, onClick = { vm.updateSelectedText { it.copy(strike = !it.strike) } },
+            label = { OfmIcon(Icons.Outlined.StrikethroughS, stringResource(R.string.ie_strike)) })
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = sel.alignment == TextAlignment.START,
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        OfmChip(role = Role.RadioButton, selected = sel.alignment == TextAlignment.START,
             onClick = { vm.updateSelectedText { it.copy(alignment = TextAlignment.START) } },
-            label = { Icon(Icons.AutoMirrored.Outlined.FormatAlignLeft, stringResource(R.string.ie_align_start)) })
-        FilterChip(selected = sel.alignment == TextAlignment.CENTER,
+            label = { OfmIcon(Icons.AutoMirrored.Outlined.FormatAlignLeft, stringResource(R.string.ie_align_start)) })
+        OfmChip(role = Role.RadioButton, selected = sel.alignment == TextAlignment.CENTER,
             onClick = { vm.updateSelectedText { it.copy(alignment = TextAlignment.CENTER) } },
-            label = { Icon(Icons.Outlined.FormatAlignCenter, stringResource(R.string.ie_align_center)) })
-        FilterChip(selected = sel.alignment == TextAlignment.END,
+            label = { OfmIcon(Icons.Outlined.FormatAlignCenter, stringResource(R.string.ie_align_center)) })
+        OfmChip(role = Role.RadioButton, selected = sel.alignment == TextAlignment.END,
             onClick = { vm.updateSelectedText { it.copy(alignment = TextAlignment.END) } },
-            label = { Icon(Icons.AutoMirrored.Outlined.FormatAlignRight, stringResource(R.string.ie_align_end)) })
+            label = { OfmIcon(Icons.AutoMirrored.Outlined.FormatAlignRight, stringResource(R.string.ie_align_end)) })
     }
     TextSlider(vm, stringResource(R.string.ie_font_size), sel.fontSizePx * state.previewScale, 10f..140f) { t, v ->
         t.copy(fontSizePx = v / state.previewScale)
@@ -236,8 +254,10 @@ private fun TextStyleSection(vm: ImageEditorViewModel, sel: EditLayer.Text, stat
 
 @Composable
 private fun TextEffectsSection(vm: ImageEditorViewModel, sel: EditLayer.Text, state: EditorUiState) {
-    FilterChip(selected = sel.outline, onClick = { vm.updateSelectedText { it.copy(outline = !it.outline) } },
-        label = { Text(stringResource(R.string.ie_outline)) })
+    OfmChip(
+        role = Role.Checkbox,
+        selected = sel.outline, onClick = { vm.updateSelectedText { it.copy(outline = !it.outline) } },
+        label = { OfmText(stringResource(R.string.ie_outline)) })
     if (sel.outline) {
         PanelLabel(stringResource(R.string.ie_outline_color))
         EditorColorRow(sel.outlineColor ?: 0xFF000000) { c -> vm.updateSelectedText { it.copy(outlineColor = c) } }
@@ -246,17 +266,19 @@ private fun TextEffectsSection(vm: ImageEditorViewModel, sel: EditLayer.Text, st
             t.copy(outlineWidthPx = v / state.previewScale)
         }
     }
-    FilterChip(selected = sel.shadow, onClick = { vm.updateSelectedText { it.copy(shadow = !it.shadow) } },
-        label = { Text(stringResource(R.string.ie_shadow)) })
+    OfmChip(
+        role = Role.Checkbox,
+        selected = sel.shadow, onClick = { vm.updateSelectedText { it.copy(shadow = !it.shadow) } },
+        label = { OfmText(stringResource(R.string.ie_shadow)) })
     if (sel.shadow) {
         PanelLabel(stringResource(R.string.ie_shadow_color))
         EditorColorRow(sel.shadowColor or 0xFF000000L) { c ->
             vm.updateSelectedText { it.copy(shadowColor = (c and 0x00FFFFFFL) or (it.shadowColor and 0xFF000000L)) }
         }
     }
-    FilterChip(selected = sel.bgColor != null,
+    OfmChip(role = Role.Checkbox, selected = sel.bgColor != null,
         onClick = { vm.updateSelectedText { it.copy(bgColor = if (it.bgColor == null) 0xCC000000 else null) } },
-        label = { Text(stringResource(R.string.ie_background)) })
+        label = { OfmText(stringResource(R.string.ie_background)) })
     val bg = sel.bgColor
     if (bg != null) {
         PanelLabel(stringResource(R.string.ie_bg_color))

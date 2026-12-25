@@ -281,4 +281,36 @@
     <string name="ie_export_bg_white">White</string>
     <string name="ie_export_bg_black">Black</string>
     <string name="ie_export_bg_transparent">Transparent</string>
+    <string name="ie_crop_custom_range">Enter a number from 1 to 100</string>
+    <string-array name="ie_color_names_top">
+        <item>White</item>
+        <item>Light gray</item>
+        <item>Dark gray</item>
+        <item>Black</item>
+        <item>Red</item>
+        <item>Crimson pink</item>
+        <item>Purple</item>
+        <item>Deep purple</item>
+        <item>Indigo</item>
+        <item>Blue</item>
+        <item>Light blue</item>
+    </string-array>
+    <string-array name="ie_color_names_bottom">
+        <item>Cyan</item>
+        <item>Teal</item>
+        <item>Green</item>
+        <item>Bright green</item>
+        <item>Lime</item>
+        <item>Yellow</item>
+        <item>Amber</item>
+        <item>Orange</item>
+        <item>Deep orange</item>
+        <item>Brown</item>
+        <item>Peach</item>
+        <item>Light pink</item>
+    </string-array>
+    <string name="ie_invalid_name">Invalid file name</string>
+    <string name="ie_cut_tab_mode">Mode</string>
+    <string name="ie_cut_tab_refine">Refine</string>
+    <string name="ie_cut_tab_backdrop">Backdrop</string>
 </resources>

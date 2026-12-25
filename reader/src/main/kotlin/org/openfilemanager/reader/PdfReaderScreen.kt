@@ -1,30 +1,21 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package org.openfilemanager.reader
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -33,31 +24,28 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,31 +54,42 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import org.openfilemanager.ui.BidiText
-import org.openfilemanager.ui.common.LocalSnack
-import org.openfilemanager.ui.components.ActionSheet
-import org.openfilemanager.ui.components.SheetAction
-import org.openfilemanager.ui.components.SnackKind
-import org.openfilemanager.ui.components.show
-import org.openfilemanager.ui.theme.Dim
 import org.openfilemanager.ui.R as UiR
+import org.openfilemanager.ui.components.ActionSheet
+import org.openfilemanager.ui.components.OfmBottomSheet
+import org.openfilemanager.ui.components.OfmCircularProgress
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmSwitch
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
+import org.openfilemanager.ui.components.SheetAction
+import org.openfilemanager.ui.theme.Dim
+import org.openfilemanager.ui.theme.OfmContentColors
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
+import kotlin.math.roundToInt
 
 private val DARK_FILTER = ColorFilter.colorMatrix(
     ColorMatrix(
@@ -176,9 +175,9 @@ fun PdfReaderScreen(path: String, store: ReaderStore, openWithSystem: (android.c
             }
         }
     ) { pad ->
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(pad)) {
+        Box(Modifier.fillMaxSize().background(OfmTheme.colors.canvas).padding(pad)) {
             when (val s = state.status) {
-                ReaderStatus.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                ReaderStatus.Loading -> OfmCircularProgress(Modifier.align(Alignment.Center))
                 is ReaderStatus.Error -> ReaderErrorState(
                     stringResource(s.message),
                     onOpenExternal = if (s.canOpenExternally) ({ openWithSystem(ctx, path) }) else null,
@@ -215,26 +214,26 @@ fun PdfReaderScreen(path: String, store: ReaderStore, openWithSystem: (android.c
             onConfirm = { state.addBookmark(it); addBookmark = false }, onDismiss = { addBookmark = false }
         )
         if (showSettings) ReaderSettingsSheet({ showSettings = false }) {
-            Text(stringResource(R.string.rd_zoom), style = MaterialTheme.typography.labelLarge)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ state.zoomBy(1f / 1.25f) }) { Icon(Icons.Outlined.Remove, stringResource(R.string.rd_zoom_out)) }
-                Text(
-                    "⁦${(state.zoom * 100).roundToInt()}%⁩", style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.width(72.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            OfmText(stringResource(R.string.rd_zoom), style = OfmTheme.typography.label)
+            FlowRow(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                OfmIconButton({ state.zoomBy(1f / 1.25f) }) { OfmIcon(Icons.Outlined.Remove, stringResource(R.string.rd_zoom_out)) }
+                OfmText(
+                    "⁦${(state.zoom * 100).roundToInt()}%⁩", style = OfmTheme.typography.itemTitle,
+                    modifier = Modifier.width(72.dp).align(Alignment.CenterVertically),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
-                IconButton({ state.zoomBy(1.25f) }) { Icon(Icons.Outlined.Add, stringResource(R.string.rd_zoom_in)) }
-                TextButton({ state.fitWidth() }) { Text(stringResource(R.string.rd_fit_width)) }
-                TextButton({ state.resetZoom() }) { Text(stringResource(R.string.rd_reset_zoom)) }
+                OfmIconButton({ state.zoomBy(1.25f) }) { OfmIcon(Icons.Outlined.Add, stringResource(R.string.rd_zoom_in)) }
+                OfmTextButton({ state.resetZoom() }) { OfmText(stringResource(R.string.rd_reset_zoom)) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.rd_pdf_dark), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        stringResource(R.string.rd_pdf_dark_hint), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    OfmText(stringResource(R.string.rd_pdf_dark), style = OfmTheme.typography.body)
+                    OfmText(
+                        stringResource(R.string.rd_pdf_dark_hint), style = OfmTheme.typography.body,
+                        color = OfmTheme.colors.textSecondary
                     )
                 }
-                Switch(state.prefs.pdfDark, { state.setDark(it) })
+                OfmSwitch(state.prefs.pdfDark, { state.setDark(it) })
             }
         }
     }
@@ -314,7 +313,7 @@ private fun PdfPages(state: PdfReaderState) {
                                     Modifier.fillMaxWidth()
                                         .offset(y = with(density) { (b[0] * heightPx).toFloat().toDp() })
                                         .height(with(density) { (b[1] * heightPx).toFloat().coerceAtLeast(6f).toDp() })
-                                        .background(Color(0x66FFD600))
+                                        .background(OfmContentColors.Highlight)
                                 )
                             }
                         }
@@ -339,8 +338,8 @@ private fun PdfPage(state: PdfReaderState, index: Int, renderWidth: Int, dark: B
     }
     val desc = stringResource(R.string.rd_page_of, index + 1, state.pageCount)
     Box(
-        Modifier.fillMaxSize().background(if (dark) Color.Black else Color.White)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+        Modifier.fillMaxSize().background(if (dark) OfmContentColors.PageDark else OfmContentColors.PageLight)
+            .border(0.5.dp, OfmTheme.colors.borderDecorative)
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center
     ) {
@@ -352,24 +351,24 @@ private fun PdfPage(state: PdfReaderState, index: Int, renderWidth: Int, dark: B
                 colorFilter = if (dark) DARK_FILTER else null, modifier = Modifier.fillMaxSize()
             )
         } else if (failed) {
-            Text(stringResource(R.string.rd_err_render), color = Color.Gray)
+            OfmText(stringResource(R.string.rd_err_render), color = OfmContentColors.PagePlaceholder)
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private const val COPY_FEEDBACK_MS = 1500L
+
 @Composable
 private fun PdfTextSheet(sel: PdfSelection, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val snack = LocalSnack.current
-    val scope = rememberCoroutineScope()
+    var copied by remember(sel) { mutableStateOf(0) }
     val scroll = rememberScrollState()
     var layout by remember(sel) { mutableStateOf<TextLayoutResult?>(null) }
     val hasLine = sel.hlStart in 0 until sel.hlEnd && sel.hlEnd <= sel.text.length
     val annotated = remember(sel) {
         buildAnnotatedString {
             append(sel.text)
-            if (hasLine) addStyle(SpanStyle(background = Color(0x66FFD600)), sel.hlStart, sel.hlEnd)
+            if (hasLine) addStyle(SpanStyle(background = OfmContentColors.Highlight), sel.hlStart, sel.hlEnd)
         }
     }
     LaunchedEffect(layout) {
@@ -379,29 +378,48 @@ private fun PdfTextSheet(sel: PdfSelection, onDismiss: () -> Unit) {
     fun copy(text: String) {
         val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
         cm?.setPrimaryClip(android.content.ClipData.newPlainText("pdf", text))
-        scope.launch {
-            snack.show(ctx.getString(R.string.rd_copied), SnackKind.SUCCESS)
+        copied++
+    }
+    // Inline confirmation: the app snackbar would be hidden behind the sheet window.
+    var showCopied by remember(sel) { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied > 0) {
+            showCopied = true
+            delay(COPY_FEEDBACK_MS)
+            showCopied = false
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Dim.Gutter + 8.dp)) {
-            Text(stringResource(R.string.rd_select_title, sel.page + 1), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
+    OfmBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = Dim.Gutter + Spacing.sm)) {
+            OfmText(
+                stringResource(R.string.rd_select_title, sel.page + 1),
+                style = OfmTheme.typography.itemTitle,
+                modifier = Modifier.padding(vertical = Spacing.sm)
+            )
             if (sel.text.isBlank()) {
-                Text(stringResource(R.string.rd_select_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OfmText(stringResource(R.string.rd_select_empty), color = OfmTheme.colors.textSecondary)
             } else {
-                Text(stringResource(R.string.rd_select_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(8.dp))
+                OfmText(stringResource(R.string.rd_select_hint), style = OfmTheme.typography.supporting, color = OfmTheme.colors.textSecondary)
+                Spacer(Modifier.height(Spacing.sm))
                 Box(Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(scroll)) {
                     SelectionContainer {
-                        Text(annotated, style = MaterialTheme.typography.bodyLarge, onTextLayout = { layout = it })
+                        OfmText(annotated, style = OfmTheme.typography.body, onTextLayout = { layout = it })
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton({ copy(sel.text) }) { Text(stringResource(R.string.rd_copy_page)) }
-                    if (hasLine) TextButton({ copy(sel.text.substring(sel.hlStart, sel.hlEnd).trim()) }) { Text(stringResource(R.string.rd_copy_line)) }
+                if (showCopied) OfmText(
+                    stringResource(R.string.rd_copied),
+                    style = OfmTheme.typography.supporting, color = OfmTheme.colors.success,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = Spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    OfmTextButton({ copy(sel.text) }) { OfmText(stringResource(R.string.rd_copy_page)) }
+                    if (hasLine) OfmTextButton({ copy(sel.text.substring(sel.hlStart, sel.hlEnd).trim()) }) { OfmText(stringResource(R.string.rd_copy_line)) }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Spacing.lg))
         }
     }
 }

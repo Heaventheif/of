@@ -1,5 +1,28 @@
 # HISTORY.md — how this tree got here
 
+## 3. Editorial Dark redesign (2026-12-23)
+
+- `:ui` gained a Material-free design system (theme, components, layout) and 48
+  M3-importing files were migrated by script; `:reader` and `:imageedit` were migrated by
+  hand and compiled clean.
+- The 256 remaining `:app` compile errors in 12 files were rewritten by hand: M3
+  `Scaffold`/`TopAppBar` became `OfmScaffold`/`OfmTopBar`, `AlertDialog` became
+  `OfmDialog`, `PullToRefreshBox` became `OfmPullToRefresh`, dialogs and text fields moved
+  to their OFM counterparts, and progress bars take plain Floats.
+- Removing Material 3 exposed that `:ui` never declared Compose Foundation, UI or
+  Animation; M3 had supplied them transitively. All four UI modules now declare the three
+  dependencies explicitly (a real dependency-graph defect, not a stylistic one).
+- Phase 0 polish landed: one divider per file row, accent folder tokens, monospace meta
+  text only for LTR parts, Editorial Dark tokens in the reader CSS.
+- Detekt was run on all six modules for the first time: `:core` (2 code fixes + 1 justified
+  suppress), `:imageedit` (14 long lines wrapped), `:app`/`:reader`/`:ui` (pre-existing
+  style debt, baselined as DTK-2).
+- Verification: all six modules compile, `grep androidx.compose.material3` = 0, manifest
+  verifier PASS, 703 tests / 0 failures / 0 errors, detekt PASS. The redesign was not
+  rendered on a device (UI-1), and release/R8/lint were not run.
+- Archived issue: the 256-error `:app` breakage was closed by the per-file rewrite above
+  (compile evidence in `VERIFICATION.md`).
+
 Chronological record of the campaigns that produced OpenFileManager 0.8.8-debugged.
 Status details live in `ISSUES.md`; commands and counts in `VERIFICATION.md`; per-file
 changes in `CHANGES.md`.
@@ -114,3 +137,29 @@ and all device verification (DEV-1). Release/R8 execution remains NOT VERIFIED.
 - Final suite: 687 tests, 0 failures, 0 errors across six modules; 102 test files.
 - Documents were cleaned of superseded rows and now match the final runs
   (`VERIFICATION.md`).
+
+## 2026-12-25 — fix-plan revision (Phase 0/1/2/4)
+
+- BUG-16 (H1 staging-root jail): navigate/restore now reject the staging root; jail-root
+  crumb display-only — fixed, 5 JVM tests (BrowserJailTest).
+- BUG-17 (H2 direct-placement conflicts): per-item ConflictResolver through
+  core→coordinator, apply-to-all, cancel rollback — fixed, 5 JVM tests.
+- BUG-18 (H4 recovery ack): acknowledge only when FINISHED and error==null — fixed,
+  3 JVM tests.
+- BUG-19 (H3 PDF delivery): suspend callbacks deliver via withContext(main) — fixed,
+  1 JVM test on a real one-page PDF.
+- BUG-20 (H6 clip window): 64-URI grant starts at the selected track — fixed, 4 tests.
+- BUG-21 (H5 timeout settle): 2.5 s wait + markUnsettledInterrupted persists
+  INTERRUPTED — fixed, 2 tests.
+- BUG-25..38 (M1-M9, M12-M17): empty-archive message, pre-engine terminal record,
+  typed timeout code, no outcome eviction, journaled+locked renames, admission leak,
+  leading-dot names, Main-thread savedState, truncated-sort reload, provider row cost,
+  shared metadata lane, export bitmap recycling, reader trim wiring, PTR retract — fixed;
+  M10/M11/M18 UNCONFIRMED (no defect found).
+- DOC-2/DOC-3 (H7/H8): notification KDoc corrected; duplicate issue IDs renumbered,
+  REPORT contradictions removed, PITFALLS orphan line removed.
+- Environment: repositories reachable this session (unlike earlier passes); Corretto JDK
+  21 + Android SDK (platform-36, build-tools 35.0.0) installed under the workspace.
+  Baseline: all six modules compile, detekt green (no baseline expansion), new external
+  test package 20 tests / 0 failures (old 706-test suite BLOCKED — TEST-4). Phase 3
+  (UI/a11y) not attempted — OPEN in REPORT.md.

@@ -1,15 +1,16 @@
 package org.openfilemanager.reader
 
-import androidx.core.net.toUri
+import androidx.compose.ui.graphics.toArgb
+import org.openfilemanager.ui.theme.CalmDarkPalette
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.view.View
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -27,17 +28,11 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,11 +44,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import kotlin.math.roundToInt
+import androidx.core.net.toUri
 import org.openfilemanager.ui.BidiText
-import org.openfilemanager.ui.components.ActionSheet
-import org.openfilemanager.ui.components.SheetAction
 import org.openfilemanager.ui.R as UiR
+import org.openfilemanager.ui.components.ActionSheet
+import org.openfilemanager.ui.components.OfmCircularProgress
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmSlider
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.SheetAction
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
+import kotlin.math.roundToInt
 
 @Composable
 @Suppress("BidiSpoofing")
@@ -118,7 +121,7 @@ fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (Context,
             if (ready) {
                 val pct = (state.progress * 100).roundToInt()
                 val label = "⁦" + stringResource(R.string.rd_progress, pct) + "⁩" +
-                    (if (state.currentHeading.isNotBlank()) "  ·  " + state.currentHeading else "")
+                    (if (state.currentHeading.isNotBlank()) "  ·  " + BidiText.wrap(state.currentHeading) else "")
                 ReaderBottomBar(
                     locationLabel = label,
                     progress = state.progress,
@@ -131,9 +134,9 @@ fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (Context,
             }
         }
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad).background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize().padding(pad).background(OfmTheme.colors.canvas)) {
             when (val s = state.status) {
-                ReaderStatus.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                ReaderStatus.Loading -> OfmCircularProgress(Modifier.align(Alignment.Center))
                 is ReaderStatus.Error -> ReaderErrorState(
                     stringResource(s.message),
                     onOpenExternal = if (s.canOpenExternally) ({ openWithSystem(ctx, path) }) else null,
@@ -141,7 +144,7 @@ fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (Context,
                 )
                 ReaderStatus.Ready -> {
                     DocxWebView(state, dark)
-                    if (!state.contentReady) CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    if (!state.contentReady) OfmCircularProgress(Modifier.align(Alignment.Center))
                 }
             }
         }
@@ -169,22 +172,26 @@ fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (Context,
             onConfirm = { state.addBookmark(it); addBookmark = false }, onDismiss = { addBookmark = false }
         )
         if (showSettings) ReaderSettingsSheet({ showSettings = false }) {
-            Text(stringResource(R.string.rd_theme), style = MaterialTheme.typography.labelLarge)
+            OfmText(stringResource(R.string.rd_theme), style = OfmTheme.typography.label)
             ThemeChips(state.prefs.theme, state::setTheme)
-            Text(stringResource(R.string.rd_text_size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 16.dp))
+            OfmText(
+                stringResource(R.string.rd_text_size),
+                style = OfmTheme.typography.label,
+                modifier = Modifier.padding(top = Spacing.lg)
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ state.setFontSize(state.prefs.docxFontPx - 1) }) { Icon(Icons.Outlined.Remove, stringResource(R.string.rd_zoom_out)) }
-                Slider(
+                OfmIconButton({ state.setFontSize(state.prefs.docxFontPx - 1) }) { OfmIcon(Icons.Outlined.Remove, stringResource(R.string.rd_zoom_out)) }
+                OfmSlider(
                     value = state.prefs.docxFontPx.toFloat(), onValueChange = { state.setFontSize(it.roundToInt()) },
                     valueRange = ReaderPrefs.MIN_DOCX_FONT.toFloat()..ReaderPrefs.MAX_DOCX_FONT.toFloat(),
                     steps = ReaderPrefs.MAX_DOCX_FONT - ReaderPrefs.MIN_DOCX_FONT - 1, modifier = Modifier.weight(1f)
                 )
-                IconButton({ state.setFontSize(state.prefs.docxFontPx + 1) }) { Icon(Icons.Outlined.Add, stringResource(R.string.rd_zoom_in)) }
-                Text("⁦${state.prefs.docxFontPx}⁩", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp), textAlign = TextAlign.Center)
+                OfmIconButton({ state.setFontSize(state.prefs.docxFontPx + 1) }) { OfmIcon(Icons.Outlined.Add, stringResource(R.string.rd_zoom_in)) }
+                OfmText("⁦${state.prefs.docxFontPx}⁩", style = OfmTheme.typography.itemTitle, modifier = Modifier.width(36.dp), textAlign = TextAlign.Center)
             }
-            Text(
-                stringResource(R.string.rd_docx_note), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp)
+            OfmText(
+                stringResource(R.string.rd_docx_note), style = OfmTheme.typography.body,
+                color = OfmTheme.colors.textSecondary, modifier = Modifier.padding(top = Spacing.md)
             )
         }
     }
@@ -227,7 +234,8 @@ private fun buildToc(headings: List<DocxHeading>): List<TocEntry> {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun DocxWebView(state: DocxReaderState, dark: Boolean) {
-    val bg = if (dark) AndroidColor.BLACK else AndroidColor.WHITE
+    // Match the reader panel so the WebView does not flash black.
+    val bg = if (dark) CalmDarkPalette.canvas.toArgb() else AndroidColor.WHITE
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { ctx -> createWebView(ctx, state, bg).also { state.webView = it; it.loadUrl(state.startUrl) } },

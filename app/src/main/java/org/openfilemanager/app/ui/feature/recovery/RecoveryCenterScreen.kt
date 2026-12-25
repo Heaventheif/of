@@ -1,9 +1,14 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package org.openfilemanager.app.ui.feature.recovery
 
-import org.openfilemanager.core.AppDispatchers
+import org.openfilemanager.ui.components.DialogMessage
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.style.TextOverflow
+import org.openfilemanager.ui.uiStartAlign
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
-import org.openfilemanager.app.ui.components.kindIcon
-import org.openfilemanager.app.ui.components.kindLabelRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,25 +20,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,27 +37,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import android.text.format.DateUtils
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.openfilemanager.app.platform.AppLog
-import org.openfilemanager.app.ops.FileOperationService
-import org.openfilemanager.ops.RecoveryOutcome
 import org.openfilemanager.app.R
+import org.openfilemanager.app.ops.FileOperationService
+import org.openfilemanager.app.platform.AppLog
 import org.openfilemanager.app.recovery.RecoveryCenterModel
 import org.openfilemanager.app.ui.components.EmptyState
+import org.openfilemanager.app.ui.components.OfmTopBar
+import org.openfilemanager.app.ui.components.kindIcon
+import org.openfilemanager.app.ui.components.kindLabelRes
+import org.openfilemanager.core.AppDispatchers
 import org.openfilemanager.core.OpKind
 import org.openfilemanager.core.OpRecord
+import org.openfilemanager.ops.RecoveryOutcome
 import org.openfilemanager.ui.BidiText
 import org.openfilemanager.ui.common.LocalSnack
 import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.OfmCircularProgress
 import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.OfmDivider
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
 import org.openfilemanager.ui.components.SnackKind
-import org.openfilemanager.ui.components.show
+import org.openfilemanager.ui.layout.OfmScaffold
 import org.openfilemanager.ui.theme.Dim
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecoveryCenterScreen(
     opsCenter: org.openfilemanager.ops.OpsCenter,
@@ -145,13 +149,9 @@ fun RecoveryCenterScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    OfmScaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.ui_recovery_center)) },
-                navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) } }
-            )
+            OfmTopBar(title = stringResource(R.string.ui_recovery_center), onBack = onBack)
         }
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
@@ -161,52 +161,53 @@ fun RecoveryCenterScreen(
                     Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(12.dp))
-                    Text(
+                    OfmCircularProgress()
+                    Spacer(Modifier.height(Spacing.md))
+                    OfmText(
                         stringResource(R.string.ui_recovery_center_loading),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = OfmTheme.typography.body,
+                        color = OfmTheme.colors.textSecondary
                     )
                 }
                 current.error != null -> Column(
-                    Modifier.align(Alignment.Center).padding(32.dp),
+                    Modifier.align(Alignment.Center).padding(Spacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
+                    OfmText(
                         stringResource(R.string.ui_recovery_center_error),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = OfmTheme.typography.body,
+                        color = OfmTheme.colors.textSecondary
                     )
-                    Spacer(Modifier.height(12.dp))
-                    TextButton({ refreshKey++ }) { Text(stringResource(R.string.ui_recovery_center_retry)) }
+                    Spacer(Modifier.height(Spacing.md))
+                    OfmTextButton({ refreshKey++ }) { OfmText(stringResource(R.string.ui_recovery_center_retry)) }
                 }
-                current.ops.isEmpty() -> EmptyState(
+                // A failed scan must stay visible (with Retry) even when nothing was found.
+                current.ops.isEmpty() && recoveryStatus !is RecoveryOutcome.Failed -> EmptyState(
                     Icons.Outlined.Restore,
                     stringResource(R.string.ui_recovery_center_empty),
                     Modifier.align(Alignment.Center)
                 )
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.xl)) {
                     val failedStatus = recoveryStatus as? RecoveryOutcome.Failed
                     if (failedStatus != null) {
                         item(key = "recovery-scan-failure") {
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                Text(
+                            Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
+                                OfmText(
                                     stringResource(
                                         R.string.recovery_failed,
                                         failedStatus.cause.message ?: failedStatus.cause.javaClass.simpleName
                                     ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error
+                                    style = OfmTheme.typography.body,
+                                    color = OfmTheme.colors.danger
                                 )
-                                TextButton({
+                                OfmTextButton({
                                     refreshKey++
                                     opsCenter.requestRecoveryCheck()
-                                }) { Text(stringResource(R.string.ui_recovery_center_retry)) }
+                                }) { OfmText(stringResource(R.string.ui_recovery_center_retry)) }
                             }
                         }
                     }
-                    items(current.ops, key = { it.id }) { op ->
+                    itemsIndexed(current.ops, key = { _, op -> op.id }) { index, op ->
                         val route = remember(op.id) { model.routeOf(op) }
                         RecoveryEntryRow(
                             op = op,
@@ -216,6 +217,7 @@ fun RecoveryCenterScreen(
                             onRollBack = { decide(op, resume = false) },
                             onDismissRequest = { confirmDismissFor = op }
                         )
+                        if (index < current.ops.lastIndex) OfmDivider(color = OfmTheme.colors.borderDecorative)
                     }
                 }
             }
@@ -226,7 +228,13 @@ fun RecoveryCenterScreen(
         OfmDialog(
             title = stringResource(R.string.ui_recovery_center_dismiss_title),
             onDismiss = { confirmDismissFor = null },
-            text = { Text(stringResource(R.string.ui_recovery_center_dismiss_body)) },
+            text = {
+                DialogMessage(
+                    stringResource(kindLabelRes(op.kind)) + "\n" +
+                        stringResource(R.string.ui_recovery_center_counts, op.ok, op.failed, op.skipped) + "\n\n" +
+                        stringResource(R.string.ui_recovery_center_dismiss_body)
+                )
+            },
             confirm = DialogAction(stringResource(R.string.ui_recovery_center_dismiss), {
                 confirmDismissFor = null
                 removeConfirmed(op)
@@ -252,39 +260,44 @@ private fun RecoveryEntryRow(
     onDismissRequest: () -> Unit
 ) {
     val kindLabel = stringResource(kindLabelRes(op.kind))
-    Column(Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter + 4.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter + Spacing.xs, vertical = Spacing.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(kindIcon(op.kind), kindLabel, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
+            OfmIcon(kindIcon(op.kind), kindLabel, tint = OfmTheme.colors.accent)
+            Spacer(Modifier.width(Spacing.md))
             Column(Modifier.weight(1f)) {
-                Text(kindLabel, style = MaterialTheme.typography.titleSmall)
-                Text(
+                OfmText(kindLabel, style = OfmTheme.typography.itemTitle)
+                OfmText(
                     stringResource(
                         R.string.ui_recovery_center_from_to,
                         BidiText.wrap(route.first),
                         BidiText.wrap(route.second)
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    textAlign = uiStartAlign(),
+                    modifier = Modifier.fillMaxWidth(),
+                    style = OfmTheme.typography.supporting,
+                    color = OfmTheme.colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
+        Spacer(Modifier.height(Spacing.xs))
+        OfmText(
             stringResource(R.string.ui_recovery_center_counts, op.ok, op.failed, op.skipped),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = OfmTheme.typography.supporting,
+            color = OfmTheme.colors.textSecondary
         )
-        Text(
+        OfmText(
             DateUtils.getRelativeTimeSpanString(op.createdAt).toString(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = OfmTheme.typography.supporting,
+            color = OfmTheme.colors.textSecondary
         )
-        Row {
-            TextButton(onResume, enabled = !busy) { Text(stringResource(resumeLabelRes(op.kind))) }
-            TextButton(onRollBack, enabled = !busy) { Text(stringResource(rollBackLabelRes(op.kind))) }
-            TextButton(onDismissRequest, enabled = !busy) { Text(stringResource(R.string.ui_recovery_center_dismiss)) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            OfmTextButton(onResume, enabled = !busy) { OfmText(stringResource(resumeLabelRes(op.kind))) }
+            OfmTextButton(onRollBack, enabled = !busy) { OfmText(stringResource(rollBackLabelRes(op.kind))) }
+            OfmTextButton(onDismissRequest, enabled = !busy, color = OfmTheme.colors.danger) {
+                OfmText(stringResource(R.string.ui_recovery_center_dismiss))
+            }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

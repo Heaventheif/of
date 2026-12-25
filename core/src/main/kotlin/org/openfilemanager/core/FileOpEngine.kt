@@ -23,6 +23,17 @@ data class ConflictRequest(
     val canMerge: Boolean = false
 )
 
+/**
+ * Per-item conflict hook for archive direct placement ([ArchiveExtractor]
+ * invoked with a non-null `placeSelectedDirectly` and policy ASK). Called
+ * once for every selected item whose destination already exists. Throwing
+ * [OperationCancelledException] aborts the whole placement; every item
+ * placed so far is rolled back.
+ */
+fun interface ConflictResolver {
+    fun resolve(request: ConflictRequest): ConflictDecision
+}
+
 data class FileOpProgress(
     val itemIndex: Int,
     val itemCount: Int,

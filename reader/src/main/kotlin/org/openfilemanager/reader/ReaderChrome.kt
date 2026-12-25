@@ -1,15 +1,22 @@
 package org.openfilemanager.reader
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import org.openfilemanager.ui.components.DialogMessage
+import org.openfilemanager.ui.components.OfmDivider
+import org.openfilemanager.ui.uiStartAlign
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,8 +24,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Toc
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Toc
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
@@ -30,19 +37,6 @@ import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,14 +53,31 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.openfilemanager.ui.BidiText
-import org.openfilemanager.ui.common.FocusOnReady
-import org.openfilemanager.ui.components.avoidBySnackbar
-import org.openfilemanager.ui.theme.Dim
 import org.openfilemanager.ui.R as UiR
+import org.openfilemanager.ui.common.FocusOnReady
+import org.openfilemanager.ui.components.DialogAction
+import org.openfilemanager.ui.components.OfmBottomSheet
+import org.openfilemanager.ui.components.OfmDialog
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmIconButton
+import org.openfilemanager.ui.components.OfmLinearProgress
+import org.openfilemanager.ui.components.OfmSurface
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextButton
+import org.openfilemanager.ui.components.OfmTextField
+import org.openfilemanager.ui.components.avoidBySnackbar
+import org.openfilemanager.ui.components.cancelAction
+import org.openfilemanager.ui.layout.OfmScaffold
+import org.openfilemanager.ui.layout.OfmTopBar as UiOfmTopBar
+import org.openfilemanager.ui.theme.Dim
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
+
+private const val MAX_TOC_DEPTH = 4
+private const val TOC_INDENT_DP = 12
 
 data class TocEntry(val title: String, val level: Int, val target: String)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderScaffold(
     title: String,
@@ -78,19 +89,20 @@ fun ReaderScaffold(
     bottomBar: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit
 ) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    OfmScaffold(
+        containerColor = OfmTheme.colors.canvas,
         topBar = {
             Column {
-                TopAppBar(
-                    title = { Text(BidiText.wrap(title), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) },
+                UiOfmTopBar(
+                    title = BidiText.wrap(title),
+                    titleStyle = OfmTheme.typography.itemTitle,
                     navigationIcon = {
-                        IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(UiR.string.ui_back)) }
+                        OfmIconButton(onBack) { OfmIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(UiR.string.ui_back)) }
                     },
                     actions = {
-                        IconButton(onSearch) { Icon(Icons.Outlined.Search, stringResource(UiR.string.ui_search)) }
-                        if (onToc != null) IconButton(onToc) { Icon(Icons.AutoMirrored.Outlined.Toc, stringResource(R.string.rd_toc)) }
-                        IconButton(onMore) { Icon(Icons.Outlined.MoreVert, stringResource(UiR.string.ui_more)) }
+                        OfmIconButton(onSearch) { OfmIcon(Icons.Outlined.Search, stringResource(UiR.string.ui_search)) }
+                        if (onToc != null) OfmIconButton(onToc) { OfmIcon(Icons.AutoMirrored.Outlined.Toc, stringResource(R.string.rd_toc)) }
+                        OfmIconButton(onMore) { OfmIcon(Icons.Outlined.MoreVert, stringResource(UiR.string.ui_more)) }
                     }
                 )
                 if (searchStrip != null) searchStrip()
@@ -114,29 +126,34 @@ fun ReaderSearchStrip(
 ) {
     val focus = remember { FocusRequester() }
     FocusOnReady(focus)
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = 4.dp)) {
+    OfmSurface(color = OfmTheme.colors.surface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = Dim.Gutter, vertical = Spacing.xs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                OfmTextField(
                     value = query, onValueChange = onQuery, singleLine = true,
-                    placeholder = { Text(stringResource(UiR.string.ui_search_in_file)) },
+                    placeholder = stringResource(UiR.string.ui_search_in_file),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { onNext() }),
                     modifier = Modifier.weight(1f).focusRequester(focus)
                 )
-                Text(
-                    countLabel, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 6.dp)
-                )
-                IconButton(onPrev, enabled = hasResults) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(UiR.string.ui_prev_match)) }
-                IconButton(onNext, enabled = hasResults) { Icon(Icons.Outlined.KeyboardArrowDown, stringResource(UiR.string.ui_next_match)) }
-                IconButton(onClose) { Icon(Icons.Outlined.Close, stringResource(UiR.string.ui_cancel)) }
+                OfmIconButton(onClose) { OfmIcon(Icons.Outlined.Close, stringResource(UiR.string.ui_close)) }
             }
-            if (message != null) {
-                Text(
-                    message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 6.dp, start = 4.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OfmText(
+                    message.orEmpty(), style = OfmTheme.typography.body,
+                    color = OfmTheme.colors.textSecondary,
+                    modifier = Modifier.weight(1f).padding(start = Spacing.xs)
                 )
+                OfmText(
+                    "\u2066$countLabel\u2069", style = OfmTheme.typography.mono,
+                    color = OfmTheme.colors.textSecondary, modifier = Modifier.padding(horizontal = Spacing.sm)
+                )
+                OfmIconButton(onPrev, enabled = hasResults) {
+                    OfmIcon(Icons.Outlined.KeyboardArrowUp, stringResource(UiR.string.ui_prev_match))
+                }
+                OfmIconButton(onNext, enabled = hasResults) {
+                    OfmIcon(Icons.Outlined.KeyboardArrowDown, stringResource(UiR.string.ui_next_match))
+                }
             }
         }
     }
@@ -152,25 +169,31 @@ fun ReaderBottomBar(
     onBookmarks: () -> Unit,
     onSettings: () -> Unit
 ) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.navigationBarsPadding()) {
-            androidx.compose.material3.LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().thinProgress(),
-                color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.outlineVariant
+    OfmSurface(color = OfmTheme.colors.surface) {
+        Column {
+            OfmLinearProgress(
+                progress = progress.coerceIn(0f, 1f), modifier = Modifier.fillMaxWidth().thinProgress(),
+                color = OfmTheme.colors.accent, trackColor = OfmTheme.colors.borderDecorative
             )
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onGoTo, modifier = Modifier.heightIn(min = Dim.TouchTarget).weight(1f)) {
-                    Text(locationLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
-                }
-                IconButton(onToggleBookmark) {
-                    Icon(
-                        if (bookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                        stringResource(if (bookmarked) R.string.rd_bookmark_remove else R.string.rd_bookmark_add),
-                        tint = if (bookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OfmTextButton(onGoTo, modifier = Modifier.heightIn(min = Dim.TouchTarget).weight(1f)) {
+                    OfmText(
+                        locationLabel, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        textAlign = uiStartAlign(), modifier = Modifier.fillMaxWidth()
                     )
                 }
-                IconButton(onBookmarks) { Icon(Icons.Outlined.Bookmarks, stringResource(R.string.rd_bookmarks)) }
-                IconButton(onSettings) { Icon(Icons.Outlined.Tune, stringResource(R.string.rd_reader_settings)) }
+                OfmIconButton(onToggleBookmark) {
+                    OfmIcon(
+                        if (bookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                        stringResource(if (bookmarked) R.string.rd_bookmark_remove else R.string.rd_bookmark_add),
+                        tint = if (bookmarked) OfmTheme.colors.accent else OfmTheme.colors.textSecondary
+                    )
+                }
+                OfmIconButton(onBookmarks) { OfmIcon(Icons.Outlined.Bookmarks, stringResource(R.string.rd_bookmarks)) }
+                OfmIconButton(onSettings) { OfmIcon(Icons.Outlined.Tune, stringResource(R.string.rd_reader_settings)) }
             }
         }
     }
@@ -178,19 +201,18 @@ fun ReaderBottomBar(
 
 private fun Modifier.thinProgress(): Modifier = this.then(Modifier.heightIn(max = 2.dp))
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TableOfContentsSheet(entries: List<TocEntry>, onPick: (TocEntry) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding()) {
-            Text(
-                stringResource(R.string.rd_toc), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = Dim.Gutter + 8.dp, vertical = 8.dp)
+    OfmBottomSheet(onDismissRequest = onDismiss) {
+        Column {
+            OfmText(
+                stringResource(R.string.rd_toc), style = OfmTheme.typography.itemTitle,
+                modifier = Modifier.padding(horizontal = Dim.Gutter + Spacing.sm, vertical = Spacing.sm)
             )
             if (entries.isEmpty()) {
-                Text(
-                    stringResource(R.string.rd_toc_empty), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(Dim.Gutter + 8.dp)
+                OfmText(
+                    stringResource(R.string.rd_toc_empty), color = OfmTheme.colors.textSecondary,
+                    modifier = Modifier.padding(Dim.Gutter + Spacing.sm)
                 )
             } else {
                 LazyColumn(Modifier.fillMaxWidth()) {
@@ -198,12 +220,16 @@ fun TableOfContentsSheet(entries: List<TocEntry>, onPick: (TocEntry) -> Unit, on
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = Dim.TouchTarget + 4.dp)
                                 .clickable { onDismiss(); onPick(e) }
-                                .padding(start = Dim.Gutter + 8.dp + (e.level.coerceAtMost(6) * 16).dp, end = Dim.Gutter + 8.dp),
+                                .padding(
+                                    start = Dim.Gutter + Spacing.sm +
+                                        (e.level.coerceAtMost(MAX_TOC_DEPTH) * TOC_INDENT_DP).dp,
+                                    end = Dim.Gutter + Spacing.sm
+                                ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
+                            OfmText(
                                 BidiText.wrap(e.title), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                style = if (e.level == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
+                                style = if (e.level == 0) OfmTheme.typography.itemTitle else OfmTheme.typography.body
                             )
                         }
                     }
@@ -213,7 +239,6 @@ fun TableOfContentsSheet(entries: List<TocEntry>, onPick: (TocEntry) -> Unit, on
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookmarksSheet(
     bookmarks: List<Bookmark>,
@@ -224,38 +249,52 @@ fun BookmarksSheet(
     onDismiss: () -> Unit
 ) {
     var renaming by remember { mutableStateOf<Bookmark?>(null) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding()) {
-            Text(
-                stringResource(R.string.rd_bookmarks), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = Dim.Gutter + 8.dp, vertical = 8.dp)
+    var deleting by remember { mutableStateOf<Bookmark?>(null) }
+    OfmBottomSheet(onDismissRequest = onDismiss) {
+        Column {
+            OfmText(
+                stringResource(R.string.rd_bookmarks), style = OfmTheme.typography.itemTitle,
+                modifier = Modifier.padding(horizontal = Dim.Gutter + Spacing.sm, vertical = Spacing.sm)
             )
             if (bookmarks.isEmpty()) {
-                Text(
-                    stringResource(R.string.rd_bookmarks_empty), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(Dim.Gutter + 8.dp)
+                OfmText(
+                    stringResource(R.string.rd_bookmarks_empty), color = OfmTheme.colors.textSecondary,
+                    modifier = Modifier.padding(Dim.Gutter + Spacing.sm)
                 )
             } else {
                 LazyColumn(Modifier.fillMaxWidth()) {
-                    items(bookmarks, key = { it.id }) { b ->
+                    itemsIndexed(bookmarks, key = { _, b -> b.id }) { index, b ->
+                        if (index > 0) OfmDivider(color = OfmTheme.colors.borderDecorative)
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = Dim.SheetItem)
                                 .clickable { onDismiss(); onPick(b) }
-                                .padding(start = Dim.Gutter + 8.dp, end = 4.dp),
+                                .padding(start = Dim.Gutter + Spacing.sm, end = Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(BidiText.wrap(b.title), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-                                Text(subtitle(b), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OfmText(BidiText.wrap(b.title), maxLines = 1, overflow = TextOverflow.Ellipsis, style = OfmTheme.typography.body)
+                                OfmText(subtitle(b), style = OfmTheme.typography.body, color = OfmTheme.colors.textSecondary)
                             }
-                            IconButton({ renaming = b }) { Icon(Icons.Outlined.Edit, stringResource(R.string.rd_bookmark_rename)) }
-                            IconButton({ onDelete(b) }) { Icon(Icons.Outlined.Delete, stringResource(UiR.string.ui_delete), tint = MaterialTheme.colorScheme.error) }
+                            OfmIconButton({ renaming = b }) { OfmIcon(Icons.Outlined.Edit, stringResource(R.string.rd_bookmark_rename)) }
+                            OfmIconButton({ deleting = b }) {
+                                OfmIcon(
+                                    Icons.Outlined.Delete, stringResource(UiR.string.ui_delete),
+                                    tint = OfmTheme.colors.danger
+                                )
+                            }
                         }
                     }
                 }
             }
-            Spacer(Modifier.size(12.dp))
+            Spacer(Modifier.size(Spacing.md))
         }
+    }
+    deleting?.let { b ->
+        DeleteBookmarkDialog(
+            title = b.title,
+            onConfirm = { onDelete(b); deleting = null },
+            onDismiss = { deleting = null }
+        )
     }
     renaming?.let { b ->
         TextInputDialog(
@@ -267,17 +306,28 @@ fun BookmarksSheet(
 }
 
 @Composable
+private fun DeleteBookmarkDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    OfmDialog(
+        title = stringResource(UiR.string.ui_delete),
+        onDismiss = onDismiss,
+        text = { DialogMessage(stringResource(R.string.rd_bookmark_delete_body, BidiText.wrap(title))) },
+        confirm = DialogAction(stringResource(UiR.string.ui_delete), onConfirm, destructive = true),
+        dismiss = cancelAction(onDismiss)
+    )
+}
+
+@Composable
 fun TextInputDialog(
     title: String, label: String, initial: String, confirmLabel: String,
     onConfirm: (String) -> Unit, onDismiss: () -> Unit
 ) {
     var text by rememberSaveable { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { OutlinedTextField(text, { text = it.take(120) }, label = { Text(label) }, singleLine = true) },
-        confirmButton = { TextButton({ onConfirm(text.trim()) }, enabled = text.isNotBlank()) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(UiR.string.ui_cancel)) } }
+    OfmDialog(
+        title = title,
+        onDismiss = onDismiss,
+        text = { OfmTextField(text, { text = it.take(120) }, label = label, singleLine = true) },
+        confirm = DialogAction(confirmLabel, { onConfirm(text.trim()) }, enabled = text.isNotBlank()),
+        dismiss = cancelAction(onDismiss)
     )
 }
 
@@ -292,21 +342,20 @@ fun NumberDialog(
         val n = text.trim().toIntOrNull()
         if (n == null || n < min || n > max) invalid = true else onConfirm(n)
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
+    OfmDialog(
+        title = title,
+        onDismiss = onDismiss,
         text = {
-            OutlinedTextField(
+            OfmTextField(
                 value = text, onValueChange = { text = it.filter(Char::isDigit).take(7); invalid = false },
-                label = { Text(hint) }, singleLine = true, isError = invalid,
-                supportingText = if (invalid) ({ Text(invalidMessage) }) else null,
+                label = hint, singleLine = true, error = if (invalid) invalidMessage else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { submit() }),
                 modifier = Modifier.fillMaxWidth()
             )
         },
-        confirmButton = { TextButton({ submit() }) { Text(stringResource(R.string.rd_go)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(UiR.string.ui_cancel)) } }
+        confirm = DialogAction(stringResource(R.string.rd_go), { submit() }),
+        dismiss = cancelAction(onDismiss)
     )
 }
 
@@ -314,61 +363,77 @@ fun NumberDialog(
 // rule's way without a new detekt baseline entry.
 val linkConfirmDialog: @Composable (url: String, onOpen: () -> Unit, onDismiss: () -> Unit) -> Unit =
     { url, onOpen, onDismiss ->
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.rd_link_confirm_title)) },
+        OfmDialog(
+            title = stringResource(R.string.rd_link_confirm_title),
+            onDismiss = onDismiss,
             text = {
-                Column {
-                    Text(stringResource(R.string.rd_link_confirm_text), style = MaterialTheme.typography.bodyMedium)
-                    Text(
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    OfmText(stringResource(R.string.rd_link_confirm_text), style = OfmTheme.typography.body)
+                    OfmText(
                         BidiText.wrap(url),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 8.dp)
+                        style = OfmTheme.typography.supporting,
+                        modifier = Modifier.padding(top = Spacing.sm)
                     )
                 }
             },
-            confirmButton = { TextButton(onOpen) { Text(stringResource(R.string.rd_link_open)) } },
-            dismissButton = { TextButton(onDismiss) { Text(stringResource(UiR.string.ui_cancel)) } }
+            confirm = DialogAction(stringResource(R.string.rd_link_open), onOpen),
+            dismiss = cancelAction(onDismiss)
         )
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderSettingsSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Dim.Gutter + 8.dp)) {
-            Text(stringResource(R.string.rd_reader_settings), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
+    OfmBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = Dim.Gutter + Spacing.sm)) {
+            OfmText(
+                stringResource(R.string.rd_reader_settings),
+                style = OfmTheme.typography.itemTitle,
+                modifier = Modifier.padding(vertical = Spacing.sm)
+            )
             content()
-            Spacer(Modifier.size(16.dp))
+            Spacer(Modifier.size(Spacing.lg))
         }
     }
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun ReaderErrorState(message: String, onOpenExternal: (() -> Unit)?, onRetry: (() -> Unit)?, onBack: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center,
+        Modifier.fillMaxSize().padding(Spacing.xl), verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Spacer(Modifier.size(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onRetry != null) TextButton(onRetry) { Text(stringResource(R.string.rd_retry)) }
-            if (onOpenExternal != null) TextButton(onOpenExternal) { Text(stringResource(UiR.string.ui_open_with)) }
-            TextButton(onBack) { Text(stringResource(UiR.string.ui_back)) }
+        OfmText(message, style = OfmTheme.typography.body, color = OfmTheme.colors.danger, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Spacer(Modifier.size(Spacing.lg))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            if (onRetry != null) OfmTextButton(onRetry) { OfmText(stringResource(R.string.rd_retry)) }
+            if (onOpenExternal != null) OfmTextButton(onOpenExternal) { OfmText(stringResource(UiR.string.ui_open_with)) }
+            OfmTextButton(onBack) { OfmText(stringResource(UiR.string.ui_back)) }
         }
     }
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun ThemeChips(selected: ReaderTheme, onSelect: (ReaderTheme) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
         listOf(
             ReaderTheme.SYSTEM to R.string.rd_theme_system,
             ReaderTheme.LIGHT to R.string.rd_theme_light,
             ReaderTheme.DARK to R.string.rd_theme_dark
         ).forEach { (t, label) ->
-            androidx.compose.material3.FilterChip(selected = selected == t, onClick = { onSelect(t) }, label = { Text(stringResource(label)) })
+            org.openfilemanager.ui.components.OfmChip(
+                selected = selected == t,
+                onClick = { onSelect(t) },
+                role = androidx.compose.ui.semantics.Role.RadioButton,
+                label = { OfmText(stringResource(label)) }
+            )
         }
     }
 }

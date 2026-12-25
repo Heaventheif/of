@@ -14,9 +14,10 @@ object PathRedactor {
     // The lookbehind keeps us out of URLs: "https://x" must not match at
     // the "s:/" inside it. Path separators (and spaces inside a component)
     // are matched; the final component stops at whitespace so trailing prose
-    // survives.
+    // survives. Apostrophes are part of a name ("Ahmed's file"), so only a
+    // double quote ends a path.
     private val windowsPath = Regex(
-        """(?<![A-Za-z0-9])[A-Za-z]:[\\/](?:[^\\/"'`\n\r\t]*[\\/])*[^\\/"'`\n\r\t\s]*"""
+        """(?<![A-Za-z0-9])[A-Za-z]:[\\/](?:[^\\/"`\n\r\t]*[\\/])*[^\\/"`\n\r\t\s]*"""
     )
 
     fun token(path: String): String {
@@ -46,7 +47,7 @@ object PathRedactor {
             // (https://...) or inside a word; the body runs to end of line or
             // the next quote, whichever comes first.
             val pattern = Regex(
-                "(?<![A-Za-z0-9:])" + Regex.escape(prefix) + """[^\n"']*"""
+                "(?<![A-Za-z0-9:])" + Regex.escape(prefix) + """[^\n"]*"""
             )
             out = pattern.replace(out) { token(it.value) }
         }

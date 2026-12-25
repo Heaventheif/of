@@ -241,9 +241,16 @@ internal fun parseChildrenUriPath(segments: List<String>): String? = when {
  * renamed through the provider. A broken link (unresolvable target) stays
  * visible. Android-free and top-level so it is unit-testable on the JVM.
  */
-internal fun leafVisibleInsideRoots(f: File, rootFiles: List<File>): Boolean {
-    val parent = f.parentFile ?: return false
-    val canonicalParent = runCatching { parent.canonicalPath }.getOrDefault(parent.path)
+internal fun leafVisibleInsideRoots(
+    f: File,
+    rootFiles: List<File>,
+    canonicalParentOf: (File) -> String? = { p -> runCatching { p.canonicalPath }.getOrNull() }
+): Boolean {
+    // Fail closed: an unresolvable parent path must never fall back to the raw
+    // path, which could pass the prefix check with ".." segments.
+    val parent = f.parentFile
+    val canonicalParent = parent?.let(canonicalParentOf)
+    if (parent == null || canonicalParent == null) return false
     val leafPath = "$canonicalParent/${f.name}"
     val prefixOk = rootFiles.any { r -> leafPath == r.path || leafPath.startsWith(r.path + "/") }
     if (!prefixOk) return false
@@ -442,7 +449,7 @@ class OfmDocumentsProvider : DocumentsProvider() {
     }
 
     override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor =
-        MatrixCursor(projection ?: DOC_COLUMNS).also { addRow(it, fileFor(documentId)) }
+        MatrixCursor(projection ?: DOC_COLUMNS).also { addRow(it, fileFor(documentId), rootPaths()) }
 
     override fun queryChildDocuments(
         parentDocumentId: String,
@@ -471,6 +478,9 @@ class OfmDocumentsProvider : DocumentsProvider() {
         val c = MatrixCursor(projection ?: DOC_COLUMNS)
         val rootFiles = roots()
         val rootPaths = rootFiles.map { it.path }
+        // The set is shared by every addRow below: blocksTreeGrant used to
+        // rebuild it per row (M9).
+        val rootPathSet = rootPaths.toSet()
         var added = 0
         var examined = 0
         // Stream the directory instead of File.listFiles(): the latter builds
@@ -487,7 +497,7 @@ class OfmDocumentsProvider : DocumentsProvider() {
                     if (examined % CANCEL_CHECK_EVERY == 0) signal?.throwIfCanceled()
                     val child = p.toFile()
                     if (isProtectedAndroidDir(child.path, rootPaths) || !insideRoots(child, rootFiles)) continue
-                    addRow(c, child)
+                    addRow(c, child, rootPathSet)
                     added++
                 }
             }
@@ -712,7 +722,7 @@ class OfmDocumentsProvider : DocumentsProvider() {
      * deleted, renamed or written through this provider. Directories keep
      * their full behavior.
      */
-    private fun addRow(c: MatrixCursor, f: File) {
+    private fun addRow(c: MatrixCursor, f: File, rootPathSet: Set<String>) {
         val nofollow = java.nio.file.LinkOption.NOFOLLOW_LINKS
         val attrs = try {
             java.nio.file.Files.readAttributes(f.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java, nofollow)
@@ -726,7 +736,9 @@ class OfmDocumentsProvider : DocumentsProvider() {
         flags = flags or if (isDir && !isLink) Document.FLAG_DIR_SUPPORTS_CREATE else if (!isDir && !isLink) Document.FLAG_SUPPORTS_WRITE else 0
         // A whole-storage tree grant must not be obtainable: storage roots,
         // the Download folder and the Android folder refuse OPEN_DOCUMENT_TREE.
-        if (isDir && blocksTreeGrant(File(f.parentFile!!.canonicalFile, f.name).path, rootPaths())) {
+        // The listed path is already canonical-parent + raw leaf: the old code
+        // canonicalized the parent again for every directory row (M9).
+        if (isDir && blocksTreeGrant(f.path, rootPathSet)) {
             flags = flags or Document.FLAG_DIR_BLOCKS_OPEN_DOCUMENT_TREE
         }
         c.newRow().apply {
@@ -740,7 +752,9 @@ class OfmDocumentsProvider : DocumentsProvider() {
     }
 
     private fun mimeOf(f: File): String =
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "application/octet-stream"
+        MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(NameRules.extensionOf(f.name).lowercase())
+            ?: "application/octet-stream"
 
     private companion object {
         val OPEN_MODES = setOf("r", "w", "wt", "rw", "rwt", "wa")

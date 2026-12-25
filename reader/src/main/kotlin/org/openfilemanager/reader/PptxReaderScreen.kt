@@ -1,37 +1,21 @@
 package org.openfilemanager.reader
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
+import org.openfilemanager.ui.components.OfmTextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -44,30 +28,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.openfilemanager.core.AppDispatchers
 import org.openfilemanager.core.pptx.PptxException
 import org.openfilemanager.core.pptx.PptxReader
-import org.openfilemanager.core.pptx.Slide
-import org.openfilemanager.core.pptx.SlideBlock
 import org.openfilemanager.ui.BidiText
-import org.openfilemanager.ui.common.LocalSnack
-import org.openfilemanager.ui.components.ActionSheet
-import org.openfilemanager.ui.components.SheetAction
-import org.openfilemanager.ui.components.SnackKind
-import org.openfilemanager.ui.components.show
-import org.openfilemanager.ui.theme.Dim
 import org.openfilemanager.ui.R as UiR
+import org.openfilemanager.ui.components.ActionSheet
+import org.openfilemanager.ui.components.OfmCircularProgress
+import org.openfilemanager.ui.components.OfmLinearProgress
+import org.openfilemanager.ui.components.OfmSurface
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.SheetAction
+import org.openfilemanager.ui.theme.Dim
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
 
 @Composable
 fun PptxReaderScreen(path: String, readerStore: ReaderStore, openWithSystem: (android.content.Context, String) -> Boolean, onBack: () -> Unit) {
@@ -84,6 +64,7 @@ fun PptxReaderScreen(path: String, readerStore: ReaderStore, openWithSystem: (an
     var matchIdx by remember { mutableIntStateOf(0) }
     var showToc by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+    var showGoTo by remember { mutableStateOf(false) }
 
     LaunchedEffect(path, attempt) {
         status = ReaderStatus.Loading
@@ -144,23 +125,28 @@ fun PptxReaderScreen(path: String, readerStore: ReaderStore, openWithSystem: (an
             )
         }) else null,
         bottomBar = {
-            if (ready) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            if (ready) OfmSurface(color = OfmTheme.colors.surface) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                    LinearProgressIndicator(
-                        progress = { (current + 1f) / slides.size }, modifier = Modifier.fillMaxWidth().height(3.dp)
+                    OfmLinearProgress(
+                        progress = (current + 1f) / slides.size, modifier = Modifier.fillMaxWidth().height(3.dp)
                     )
-                    Text(
-                        stringResource(R.string.rd_slide_of, current + 1, slides.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = Dim.Gutter, vertical = 8.dp)
-                    )
+                    Row(
+                        Modifier.padding(horizontal = Dim.Gutter),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OfmText(
+                            stringResource(R.string.rd_slide_of, current + 1, slides.size),
+                            style = OfmTheme.typography.label, modifier = Modifier.weight(1f)
+                        )
+                        OfmTextButton({ showGoTo = true }) { OfmText(stringResource(R.string.rd_go_to_slide)) }
+                    }
                 }
             }
         }
     ) { pad ->
         when (val s = status) {
             ReaderStatus.Loading -> Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                OfmCircularProgress()
             }
             is ReaderStatus.Error -> Box(Modifier.fillMaxSize().padding(pad)) {
                 ReaderErrorState(
@@ -173,24 +159,31 @@ fun PptxReaderScreen(path: String, readerStore: ReaderStore, openWithSystem: (an
                 state = list,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = Dim.Gutter, end = Dim.Gutter, top = pad.calculateTopPadding() + 8.dp,
-                    bottom = pad.calculateBottomPadding() + 16.dp
+                    start = Dim.Gutter, end = Dim.Gutter, top = pad.calculateTopPadding() + Spacing.sm,
+                    bottom = pad.calculateBottomPadding() + Spacing.lg
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 item(key = "note") {
-                    Text(
-                        stringResource(R.string.rd_pptx_note), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp)
+                    OfmText(
+                        stringResource(R.string.rd_pptx_note), style = OfmTheme.typography.body,
+                        color = OfmTheme.colors.textSecondary, modifier = Modifier.padding(bottom = Spacing.xs)
                     )
                 }
                 itemsIndexed(slides, key = { _, s -> "s${s.number}" }) { i, slide ->
-                    SlideCard(slide, i, slides.size, scale, onClick = { goTo(i) })
+                    SlideCard(slide, scale, onClick = { goTo(i) })
                 }
             }
         }
     }
 
+    if (showGoTo) NumberDialog(
+        title = stringResource(R.string.rd_go_to_slide),
+        hint = stringResource(R.string.rd_slide_hint, slides.size),
+        invalidMessage = stringResource(R.string.rd_page_invalid, slides.size),
+        initial = current + 1, min = 1, max = slides.size,
+        onConfirm = { goTo(it - 1); showGoTo = false }, onDismiss = { showGoTo = false }
+    )
     if (showToc) TableOfContentsSheet(
         entries = toc, onPick = { runCatching { goTo(it.target.toInt()) } }, onDismiss = { showToc = false }
     )
@@ -232,122 +225,3 @@ internal object PptxLoad {
 }
 
 private const val DEFAULT_FONT_PX = 18f
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun SlideCard(
-    slide: Slide, index: Int, count: Int, scale: Float, onClick: () -> Unit
-) {
-    val clipboard = LocalClipboard.current
-    val ctx = LocalContext.current
-    val copied = stringResource(R.string.rd_copied)
-    val snack = LocalSnack.current
-    val scope = rememberCoroutineScope()
-    val hiddenLabel = stringResource(R.string.rd_pptx_hidden)
-    val notesLabel = stringResource(R.string.rd_pptx_notes)
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = {
-                    scope.launch {
-                        clipboard.setClipEntry(ClipEntry(android.content.ClipData.newPlainText("pptx", slide.searchText.trim())))
-                        snack.show(copied, SnackKind.SUCCESS)
-                    }
-                }
-            )
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
-                        .padding(horizontal = 10.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        slide.number.toString(), style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    slide.title.ifBlank { stringResource(R.string.rd_slide_number, slide.number) },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
-                if (slide.hidden) Text(
-                    hiddenLabel, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                )
-            }
-            if (slide.blocks.isEmpty() && slide.notes.isEmpty()) {
-                Text(
-                    stringResource(R.string.rd_pptx_no_text), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-            for (block in slide.blocks) when (block) {
-                is SlideBlock.Text -> Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (p in block.paragraphs) ParagraphRow(p.text, p.level, p.bullet, scale)
-                }
-                is SlideBlock.Table -> SlideTable(block, scale)
-            }
-            if (slide.notes.isNotBlank()) Column(Modifier.padding(top = 12.dp)) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Text(
-                    notesLabel, style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
-                )
-                Text(
-                    slide.notes, style = MaterialTheme.typography.bodyMedium, fontSize = (13 * scale).sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ParagraphRow(text: String, level: Int, bullet: Boolean, scale: Float) {
-    Row(Modifier.fillMaxWidth().padding(start = (level * 16).dp)) {
-        if (bullet) Text(
-            if (level % 2 == 0) "•" else "–", fontSize = (15 * scale).sp,
-            color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp)
-        )
-        Text(text, style = MaterialTheme.typography.bodyLarge, fontSize = (15 * scale).sp, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun SlideTable(table: SlideBlock.Table, scale: Float) {
-    val outline = MaterialTheme.colorScheme.outlineVariant
-    Column(
-        Modifier
-            .padding(top = 10.dp)
-            .horizontalScroll(rememberScrollState())
-            .border(1.dp, outline, RoundedCornerShape(8.dp))
-    ) {
-        for ((r, row) in table.rows.withIndex()) Row(Modifier.height(IntrinsicSize.Min)) {
-            for (cell in row) Box(
-                Modifier
-                    .width(112.dp)
-                    .fillMaxHeight()
-                    .background(if (r == 0) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
-                    .border(0.5.dp, outline)
-                    .padding(8.dp)
-            ) {
-                Text(
-                    cell, style = MaterialTheme.typography.bodyMedium, fontSize = (13 * scale).sp,
-                    fontWeight = if (r == 0) FontWeight.SemiBold else FontWeight.Normal
-                )
-            }
-        }
-    }
-}

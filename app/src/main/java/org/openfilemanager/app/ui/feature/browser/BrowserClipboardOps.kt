@@ -16,7 +16,7 @@ import org.openfilemanager.app.ui.common.Location
 import org.openfilemanager.core.AppDispatchers
 import org.openfilemanager.core.BatchRenameSpec
 import org.openfilemanager.core.NameRules
-import org.openfilemanager.core.SafeRename
+import org.openfilemanager.core.RenameOutcome
 import org.openfilemanager.core.ZipModel
 import java.io.File
 
@@ -84,10 +84,19 @@ internal class BrowserClipboardOps(
         if (item.isArchiveEntry) { archiveRename(item, newName); return }
         val path = item.path ?: return
         if (NameRules.problem(newName.trim()) != null) { sayErr(str(R.string.ui_err_bad_name)); return }
+        val dir = File(path).parentFile ?: return
+        val old = File(path).name
         scope.launch {
-            val ok = withContext(AppDispatchers.io) {
-                runCatching { SafeRename.rename(File(path).toPath(), newName.trim()) }.isSuccess
+            val outcome = withContext(AppDispatchers.io) {
+                runCatching {
+                    // Route the rename through the journaled coordinator under
+                    // the single-operation lock (M13): an interrupted rename
+                    // stays recoverable, and cannot interleave with a queued
+                    // operation on the same file.
+                    bulkRenameCtl().renameJournaled(dir.toPath(), listOf(old to newName.trim()))
+                }
             }
+            val ok = outcome.getOrNull() is RenameOutcome.Success
             sayResult(ok, if (ok) R.string.ui_renamed else R.string.ui_err_rename)
             reload()
         }

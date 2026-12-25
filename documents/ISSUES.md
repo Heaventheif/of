@@ -2,7 +2,121 @@
 
 All statuses use the L0–L5 verification levels of AGENT.md §12.
 New findings first get an ID here, then a fix, then the strongest verification that can
-actually run in this environment (JVM tests; no device/emulator is available).
+actually run in this environment (this session: Gradle compile + detekt + JVM unit tests
+all run; repositories were reachable — see VERIFICATION.md).
+
+## Fix-plan revision, Phase 2 reliability + Phase 4 docs (2026-12-25)
+
+The M-numbers are the user's plan units, not issue IDs; each maps to the ID below.
+
+| ID | Sev | Component | Finding | Status |
+|---|---|---|---|---|
+| BUG-25 | M | `app/.../archive/ArchiveCoordinator.kt` | M1: an EMPTY_ARCHIVE extract surfaced the generic "could not extract" error. | **FIXED + L2** — dedicated `archive_empty` message (values + values-en); disposition-based branch. L0+compile (no JVM test: coordinator needs the ops harness) |
+| BUG-26 | M | `app/.../archive/ArchiveCoordinator.kt` | M2: pre-engine exceptions (unsupported format, replace-backup move, unique-name failure) left NO terminal journal record. | **FIXED + L2** — runExtract wraps runExtractInner; journals FAILED before rethrow when no record exists. L0+compile |
+| BUG-27 | M | `core/.../OpMessage.kt`, `ops/.../FileOpOrchestrator.kt`, `app/.../CoreMessageResolver.kt` | M3: the timeout reason was persisted as a LOCALIZED string in the journal, breaking the typed-code contract. | **FIXED + L2** — new `OpMessage.Timeout` typed code written to the journal; resolver maps it to `op_timeout_journal`. 2 regression tests (`Tests/src/core/.../OpMessageTimeoutTest.kt`) PASS |
+| BUG-28 | M | `ops/.../OpResultInbox.kt` | M4: outcomes awaiting their result message were evicted past 8, so the result later rendered as a SUCCESS snackbar. | **FIXED + L2** — no eviction; map drains on result publish. 2 regression tests (`Tests/src/ops/.../OpResultInboxOutcomeRetentionTest.kt`) PASS |
+| BUG-29 | M | `app/.../browser/{BrowserClipboardOps,BulkRenameController,BrowserViewModel}.kt` | M13: the SINGLE rename bypassed the journal and the op lock: an interrupted rename left `.fm-ren-*` unrecoverable, and renames could interleave with queued operations. | **FIXED + L2** — single/bulk/undo renames run through RenameCoordinator under `opsCenter.withOpLock`. L0+compile |
+| BUG-30 | M | `app/.../ops/FileOperationService.kt` | M17: a request rejected by `orchestrator.submit` (duplicate) leaked its admission, later refusing look-alike ops as duplicates. | **FIXED + L2** — decodeIntent releases the admission on submit rejection. L0+compile |
+| BUG-31 | M | `core/.../{NameRules,FileKind}.kt`, `app` (5 call sites) | M5: a leading-dot name (".mp3", ".gitignore") got a bogus extension, routing ".mp3" to the player and showing MP3 badges; the playback title for such files became empty. | **FIXED + L2** — `NameRules.extensionOf` (dot<=0 = no extension) used by FileKinds, list sorting, meta badge, MIME map, font picker, player title. L0+compile |
+| BUG-32 | M | `app/.../browser/{BrowserViewModel,BrowserDialogState}.kt` | M6: `SavedStateHandle` reads (restored dir, dialog restore) ran on the IO dispatcher inside init. | **FIXED + L2** — values snapshotted on Main (`readSavedDialog`), disk probes stay on IO. L0+compile |
+| BUG-33 | M | `app/.../browser/BrowserViewModel.kt` | M7: sorting a TRUNCATED listing re-sorted the partial subset in place and presented it as a complete "sorted" view. | **FIXED + L2** — setSort triggers a reload when the listing was truncated. L0+compile |
+| BUG-34 | M | `app/.../platform/OfmDocumentsProvider.kt` | M9: addRow canonicalized the parent and rebuilt the root-path set for every directory row. | **FIXED + L2** — the listed path is already canonical-parent + raw leaf; the set is computed once per listing. L0+compile |
+| BUG-35 | M | `app/.../platform/IncomingFiles.kt` | M15: every provider metadata query created and destroyed its own single-thread executor. | **FIXED + L2** — one shared daemon lane with timeout-aware replacement. L0+compile |
+| BUG-36 | M | `imageedit/.../engine/ImageExporter.kt` | M12: base, cutBase and the render result coexisted (~3x cap-sized bitmaps). | **FIXED + L2** — the pre-cut bitmap is recycled as soon as the cut exists. L0+compile |
+| BUG-37 | M | `reader/.../PdfEngine.kt`, `app/.../App.kt` | M16 (ex-DEV-2 deferral): `PdfEngine.trimMemory` was never wired to onTrimMemory. | **FIXED + L2** — weak live-engine registry; `App.onTrimMemory` trims readers on screen. L0+compile |
+| BUG-38 | L | `ui/.../layout/OfmPullToRefresh.kt` | M14: the retract lived in onPostScroll, so an upward drag was consumed by the list first and the indicator stayed stuck until the list hit its top edge. | **FIXED + L2** — retract moved to onPreScroll (consumes the upward drag first). L0+compile |
+| — | — | `app/.../feature/home/HomeScreen.kt` | M8: no functional defect found; a dead `usedFraction` computation was removed. | CLEANUP — L0 |
+| — | — | player / MediaLibrary / ZipModel | M10, M11, M18: no defect located in this revision (lifecycle, advance/focus, teardown, queries, validation all inspected); the review's baseline text is not available to narrow them. | **UNCONFIRMED** |
+| DOC-2 | L | `app/.../ops/FileOperationService.kt` KDoc | H7: the `foregroundNotification` KDoc said the app asks for no notification permission, while `enqueue` deliberately requests POST_NOTIFICATIONS (device-verified in an earlier pass). | **FIXED** — KDoc corrected to describe the real behavior; README made no such claim, unchanged |
+| DOC-3 | L | `documents/` set | H8: duplicate IDs (BUG-2/3/4, UI-5, DTK-2 reused by newer passes), stale "not compiled/not tested" claims in REPORT.md, an orphaned header fragment in PITFALLS.md. | **FIXED** — renumbered to BUG-22/23/24, UI-17, DTK-4 with cross-references updated; REPORT statements now match this session's verification; orphan line removed |
+
+## Fix-plan revision, Phase 1 critical bugs (2026-12-25)
+
+The H-numbers are the user's plan units, not issue IDs; each maps to the ID below.
+
+| ID | Sev | Component | Finding | Status |
+|---|---|---|---|---|
+| BUG-16 | H | `app/.../browser/{BrowserViewModel,BrowserScreenParts,BrowserScreen,BrowserJail}.kt` | H1: the staging root could be listed (its children are the other import batches): the jail-root breadcrumb crumb was clickable and called `openDir(stagingRoot)`; `navigate()` and the saved-dir restore accepted `Location.Dir(stagingRoot)`. | **FIXED + L2** — `navigate()`/restore reject the staging root via `BrowserJail.isStagingRoot`; the jail-root crumb is display-only (`Crumb.onClick` nullable). 5 regression tests (`Tests/src/app/.../BrowserJailTest.kt`) PASS |
+| BUG-17 | H | `core/.../ArchiveExtractor.kt`, `core/.../ArchiveOpEngine.kt`, `core/.../SplitZip.kt`, `app/.../archive/ArchiveCoordinator.kt` | H2: direct archive placement treated ASK like SKIP — items skipped silently, no UI hook. | **FIXED + L2** — `ConflictResolver` per-item hook through the whole chain; :app bridges it to the existing conflict dialog (apply-to-all honoured, file/folder answers cached apart); resolver cancel or a stop request aborts and rolls back placed items. 5 regression tests (`Tests/src/core/.../PlaceDirectlyConflictTest.kt`) PASS. Device/dialog interaction NOT verified |
+| BUG-18 | H | `ops/.../OpRecoveryActions.kt` | H4: rename recovery acknowledged its delivered result unconditionally, so a failed/stranded recovery's result was acknowledged away instead of staying visible. | **FIXED + L2** — acknowledgement only when `error == null` AND journal state FINISHED. 3 regression tests (`Tests/src/ops/.../OpRecoveryAcknowledgeTest.kt`) PASS |
+| BUG-19 | H | `reader/.../{PdfReaderState,PdfEngine,PdfTextIndex}.kt` | H3: search/size-scan callbacks delivered main-thread updates with fire-and-forget `launch(main)` whose liveness guard raced the job's own completion — a fast one-page search never applied its hits. | **FIXED + L2** — callbacks are `suspend` and deliver with `withContext(main)` (generation checks kept). 1 regression test (`Tests/src/reader/.../PdfSearchDeliveryTest.kt`) PASS on a real one-page PDF |
+| BUG-20 | H | `app/.../media/MusicPlaybackLauncher.kt` | H6: the ClipData URI grant window took the FIRST 64 content URIs; a track deep in a long playlist (e.g. index 150 of 200) had no grant and could not play. | **FIXED + L2** — the window starts at the selected track (`clipGrantWindow`). 4 regression tests (`Tests/src/app/.../ClipGrantWindowTest.kt`) PASS. Binder grant itself is device behavior (DEV) |
+| BUG-21 | H | `app/.../ops/FileOperationService.kt`, `ops/.../FileOpOrchestrator.kt` | H5: `onTimeout` waited up to 5 s for the op to settle and then `stopSelf()` even when it had NOT settled, leaving the journal record RUNNING after scope cancellation (no INTERRUPTED saved). | **FIXED + L2** — wait reduced to 2.5 s; when not settled, `markUnsettledInterrupted(activeOps())` persists INTERRUPTED first. 2 regression tests (`Tests/src/ops/.../TimeoutInterruptedFallbackTest.kt`) PASS |
+| TEST-4 | M | `Tests/` | The original external test package is not in the supplied archive; its 706-test suite cannot run (BLOCKED). A new `Tests/` package (runner + manifest verifier + regression tests for the fixes above) was created; the runner injects sources for the Gradle run and removes them afterwards. | Old suite BLOCKED; new package JVM VERIFIED (16 tests, 0 failures) |
+
+
+## UX remediation plan (2026-12-25)
+
+| ID | Sev | Component | Finding | Status |
+|---|---|---|---|---|
+| UX-1 | M | all UI modules | Plan units WU-2 to WU-7. Items listed as not done in CHANGES.md stay open. | IMPLEMENTED (not compiled) |
+| UX-2 | M | WU-8 | Gradle compile, unit tests and the device matrix. | OPEN (BLOCKED here) |
+
+## Calm Blue redesign (2026-12-24)
+
+| ID | Sev | Component | Finding | Status |
+|---|---|---|---|---|
+| UI-17 | M | `:ui` theme, `KindStyle.kt`, `reader.css`, colour XML | Batches 1-8 change colours, type, corners and tile size. Not compiled, tested or seen on a device (see VERIFICATION.md). | IMPLEMENTED |
+
+## Editorial Dark redesign (2026-12-23)
+
+| ID | Sev | Component | Finding | Status |
+|---|---|---|---|---|
+| UI-1 | H | every redesigned screen (`browser`, `home`, `library`, `settings`, `texteditor`, `player`, readers, image editor) | The redesign compiles and its logic is covered by the suite. Device rendering was checked on an Android 16 phone for: permission gate, home, drawer, file list, grid, search, sort sheet, selection bar, settings, text editor and image viewer. Not yet opened on a device: media/library, player, PDF/DOCX readers, image editor, recovery center/history, operation dialogs, and RTL (Arabic) layout. | **PARTIALLY DEVICE VERIFIED (L4)** — see VERIFICATION.md 2026-12-23 device rows |
+| UI-2 | M | `app/.../ui/components/FileViews.kt` `MetaLine` | Every part of the meta line (size, kind, date/path) used `Modifier.weight(1f, fill = false)`, so each got an equal share of the row and the date was cut to `Dec 23, …` on a 360 dp screen. | **FIXED + DEVICE VERIFIED** — only the last part takes the leftover width; the row now shows `29 B · TXT · Dec 23, 2026` on the phone |
+| DTK-4 | M | `app`, `reader`, `ui` detekt | These modules were never checked by detekt before this pass and carry pre-existing style debt: `:app` 153 findings (MaxLineLength 58, MagicNumber 24, FunctionNaming 16, CyclomaticComplexMethod 15, LongMethod 11, rest small), `:reader` and `:ui` similar long-line/naming findings. Baselines were added (`<module>/config/detekt/baseline.xml`) instead of a 300-line style-only rewrite. Nothing new is hidden: `core`, `ops` and `imageedit` pass on code, and the `imageedit` redesign lines were fixed rather than baselined. | ACCEPTED (baseline) — cleanup OPEN, see DTK-3 |
+| DTK-3 | L | `app`/`reader`/`ui` UI composables | The baselined findings are mostly long composables and magic numbers in code the redesign touched. Splitting those screens is a separate, behaviour-risking task and was not done here. | OPEN |
+| ENV-4 | — | build environment | JDK 17 and the Android SDK live in `/tmp/tools` (outside the workspace) and do not survive a checkpoint restore; they must be reinstalled before any build. | RESOLVED for this pass (reinstall step recorded in VERIFICATION.md) |
+
+## Static-review defect pass (2026-12-23, evening)
+
+| ID | Sev | Component | Finding | Status |
+|---|---|---|---|---|
+| BUG-22 | H | `ui/.../layout/OfmNavigationDrawer.kt` | Drag-to-close used the wrong delta sign and anchored the panel to `CenterEnd` in RTL while also mirroring the offset, so the panel could move off the wrong edge; the edge swipe consumed every change near the edge, which broke taps and vertical scrolling there, and there was no drag-cancel settle. | **FIXED + PARTIALLY DEVICE VERIFIED (L4)** — RTL open and rightward drag-to-close seen on the phone; edge-swipe-open, drag cancel and the LTR direction are not device-checked. See VERIFICATION.md |
+| BUG-23 | H | `ui/.../components/OfmDialog.kt` | The scrim always called `onDismiss`, so an outside tap on the file-conflict dialog answered it as SKIP. No insets, and an unbounded text area could push the buttons off screen. | **FIXED + DEVICE VERIFIED (L4)** for the outside tap (a delete confirm stayed open); the conflict dialog itself was not triggered, and the IME/keyboard case was not tested |
+| BUG-24 | M | `ui/.../components/OfmSlider.kt` | In RTL the active track was drawn from the left edge, the touch x was mapped over the full width, `setProgress` neither clamped nor snapped, and there was no brush track. | **IMPLEMENTED** — L1/L2 only; not device-checked (no reachable slider was exercised) |
+| BUG-5 | M | `ui/.../layout/OfmPullToRefresh.kt` | `onPreFling` left `pull` non-zero when a short pull was released without downward velocity, so the indicator could stick. | **IMPLEMENTED** — smoke check on the phone (no stuck node); the failing case was not reproduced |
+| BUG-6 | L | `ui/.../components/Sheets.kt` | Drag-to-dismiss used a per-event 24 px delta instead of the total drag. | **IMPLEMENTED** — not device-checked |
+| UI-3 | M | `ui/.../components/{OfmControls,OfmButton,OfmProgress}.kt`, `Sheets.kt` | Switch track was squeezed into a 48 dp box with asymmetric thumb insets, disabled switch/radio/button had no clear disabled look, chips were 40 dp high and forced `Role.Tab`, the linear progress had no range semantics and did not mirror in RTL. | **IMPLEMENTED** — L1/L2; TalkBack and the RTL progress fill were not checked on the device |
+| UI-4 | L | `MiniPlayer`, `ActionBar`, `HomeScreen`, `FileViews` | Missing top dividers, secondary volumes sat under the quick-access title with no progress bar, the category grid had a hard-coded height, and the meta line chose monospace by script instead of by part type. | **PARTIALLY DEVICE VERIFIED (L4)** — RTL home and the category rows seen; the dividers and a secondary-volume card were not seen (the phone has one volume) |
+| CLN-1 | L | `ui/.../theme/OfmTheme.kt`, `app/src/main/res`, `imageedit/config/detekt/baseline.xml` | Unused `BrandGreen`/`BrandGreenDark`, unused `ui_dynamic_color*` strings, a night `ofm_primary` that did not match the dark accent, and two stale Material 3 baseline entries. | **FIXED** — compile and detekt pass; the night theme colour was not viewed on the device |
+
+## Second static-review pass (2026-12-23, late)
+
+| ID | Sev | Component | Finding | Status |
+|---|---|---|---|---|
+| BUG-7 | H | `ui/.../components/OfmSlider.kt` `drawOfmSlider` | The `trackBrush` gradient track was drawn at `Offset.Zero` (top edge, away from the thumb) and ignored the disabled alpha. | **FIXED + DEVICE VERIFIED (L4)** for the normal LTR track in the Settings pass; the HSV brush track in the image editor was not opened |
+| BUG-8 | M | `OfmSlider.kt` `pointerInput` | The gesture captured a `SliderSpec` built with the `valueRange` of the first composition; a range change left stale mapping. `valueRange` is now a key. | FIXED — L1/L2 |
+| BUG-9 | H | `ui/.../components/OfmIconButton.kt`, `ImageEditorScreen` | `interactionSource` was ignored, so press-to-compare never worked; a long press also fired `onClick` and left the sticky compare on. The source is now passed to `clickable`, and a hold of ≥500 ms no longer toggles. | IMPLEMENTED — L1/L2; not device-checked |
+| BUG-10 | H | `ui/.../components/OfmDialog.kt` `SingleChoiceDialog` | The option list had no scroll, so a long list in landscape or with a large font was clipped. The options column scrolls now; `OfmDialog` still does not scroll globally. | **PARTIALLY DEVICE VERIFIED (L4)** — dialog shown in portrait with three options; landscape instance dismissed by rotation |
+| BUG-11 | M | `app/.../ui/components/FileViews.kt` | Dates and parent names were always monospace, including Arabic text. Monospace is now used only for parts without RTL characters. | **DEVICE VERIFIED (L4)** — Arabic home meta line uses the sans face for Arabic and the mono face for figures |
+| BUG-12 | M | `app/.../ui/shell/AppDrawer.kt` | No status/navigation bar padding on the drawer content (edge-to-edge overlap). | **DEVICE VERIFIED (L4)** — Arabic drawer on the phone |
+| UI-5 | M | `TextEditorPanels`, `ReaderChrome`, `CutToolPanel`, `TextToolPanel` | Chip and button rows could overflow on 360 dp or a large font. The weight chips, theme chips, wand/align chips and the reader error buttons now use `FlowRow`. | IMPLEMENTED — L1/L2; 360 dp / 1.5x font not device-checked |
+| UI-6 | L | chip rows | Single-choice chips announced `Tab`. `Role.RadioButton` is passed for the weight, theme, wand, shape, backdrop and combine chips. | IMPLEMENTED — L1/L2 |
+| UI-7 | L | `OfmCheckbox`, `OfmChip` | Checked/selected controls kept full brightness when disabled. Both dim to 0.38. | IMPLEMENTED — L1/L2 |
+| UI-8 | M | `OfmNavigationDrawer` | TalkBack could reach the screen behind the drawer; no pane title and no accessible way to close from the scrim. The background is hidden with `clearAndSetSemantics`, the panel has a `paneTitle`, and the scrim exposes a close description and click action. | **PARTIALLY VERIFIED** — the accessibility tree behind the open drawer is empty (L4); the TalkBack run itself was inconclusive |
+| UI-9 | M | `Sheets.kt` `OfmBottomSheet` | Dismiss fired on every drag event past the threshold, the sheet did not follow the finger, there was no status-bar padding, and a border was drawn on all four sides. The sheet now drags with an `Animatable`, dismisses once on drag end, pads the status bar and draws only a top border. | IMPLEMENTED — L1/L2; drag not device-checked |
+| UI-10 | M | `BrowserScreenParts.kt` `SearchField` | 44 dp tall, no interactive border, no clear button, focus requested with a raw `LaunchedEffect`. Now 48 dp, bordered, with a clear button and `FocusOnReady`. | IMPLEMENTED — L1/L2 |
+| UI-11 | M | `TextEditorScreen` | Content ignored the navigation bar when the keyboard was closed. `navigationBarsPadding()` runs before `imePadding()`, so the bar inset is consumed and not doubled. | IMPLEMENTED — L1/L2; not device-checked |
+| UI-12 | L | `TextEditorPanels` | A rejected low-contrast colour did nothing. A localized message now explains why. | IMPLEMENTED — L1/L2 |
+| SEC-4 | M | `AndroidManifest.xml`, `OfmActivity` | Missing POST_NOTIFICATIONS; file-operation progress could be invisible on Android 13+. The permission is declared and requested at start; a denial is ignored so operations continue. | **DEVICE VERIFIED (L4)** for the prompt and the denial path; the ops strip with a real operation was not run after denial |
+| SEC-5 | M | `OfmDocumentsProvider.leafVisibleInsideRoots` | Canonicalization failure fell back to the raw parent path (fail-open). It now returns false; the mapper is injectable for the JVM test. | **JVM VERIFIED** — `LeafVisibilityTest` 6/6 |
+| SEC-6 | M | `core/.../PathRedactor.kt` | A path containing `'` was redacted only up to the apostrophe. Apostrophes are no longer treated as path terminators. | **JVM VERIFIED** — `PathRedactorTest` 10/10 |
+| SEC-7 | L | `Intents.uriFor`, `OfmActivity.finishPick` | Audit of the only two `FileProvider.getUriForFile` call sites against `file_paths.xml`. Both pass real user or staged files; paths outside the configured roots make `FileProvider` throw and both callers already use `runCatching`. No change made; the broad `external-path` root stays deliberate for a file manager. | AUDITED (L0) — no code change |
+| UI-13 | L | `DocxReaderScreen` | Dark WebView background was pure black, so the page flashed before CSS loaded. Now `#101110`. | IMPLEMENTED — L1/L2; not device-checked |
+| CLN-2 | L | `values-night/colors.xml`, `ImageEditorScreen`, `ui/.../baseline.xml`, `OfmTypography` | Night `ofm_on_primary` was `#00391D` (now `#172100`); the hardcoded 12 dp corner in the image editor tool row uses `OfmTheme.shapes.xl`; two stale baseline entries removed; `mono`/`monoSmall` carry `tnum` and are used for the storage figures, the player clock/counter and the viewer counter. | IMPLEMENTED — L1/L2; night palette not viewed after the change |
+
+## Final polish pass (2026-12-23, late)
+
+| ID | Sev | Component | Finding | Status |
+|---|---|---|---|---|
+| BUG-13 | H | `ui/.../layout/OfmNavigationDrawer.kt` | `content()` was called from two `if/else` branches, so every drawer open or close rebuilt the screen and reset its scroll position. It now has one call site with a conditional modifier. | **FIXED + DEVICE VERIFIED (L4)** — a long folder kept `file_24` at the top through open and close (VERIFICATION.md) |
+| BUG-14 | H | `imageedit/.../ui/ImageEditorScreen.kt`, `ui/.../components/OfmIconButton.kt` | Compare decided "hold" by comparing `SystemClock.uptimeMillis()` with a stored press start, so a slow tap or keyboard/TalkBack activation could be read as a hold. `OfmIconButton` now takes `onLongClick`; Compare passes a no-op long press and toggles in `onClick`. | **FIXED, PARTIALLY DEVICE VERIFIED (L4)** — tap, hold and Enter/Enter-key activation seen; TalkBack activation NOT RUN |
+| BUG-15 | M | `ui/.../components/Sheets.kt` `OfmBottomSheet` callers | In landscape the sort sheet is taller than the viewport and its bottom chip row is clipped; the sheet `Column` has no height bound, so the inner `verticalScroll` does not receive a bounded height. Pre-existing; not caused by the inset move. | **OPEN** — found during the L4 sheet check in this pass |
+| UI-14 | M | `ui/.../components/Sheets.kt` | `statusBarsPadding()` was on the sheet `Column`, so only the sheet body was padded. It is now on the outer scrim `Box` after the background. | **FIXED + DEVICE VERIFIED (L4)** — portrait sheets and the landscape sort sheet start below the status bar |
+| UI-15 | L | `app/.../ui/components/FileViews.kt` | The file size part was always monospace, so an Arabic size string was forced into the mono face. It now uses `monoSafe()`. | **IMPLEMENTED** — L1/L2; the Arabic size row was seen but the face change was not compared pixel by pixel |
+| UI-16 | L | `app/.../ui/feature/home/HomeScreen.kt` | The used/free sentence used `typography.mono` (added in the earlier pass). Back to `typography.body` on both storage cards. | **FIXED + DEVICE VERIFIED (L4)** — the Arabic home card shows the sentence in the proportional face |
+| SEC-8 | M | `app/.../ui/shell/OfmActivity.kt`, `AppContainer.kt`, `FileOperationService.kt` | POST_NOTIFICATIONS was requested in `onCreate`, before the user did anything. The request now runs from `FileOperationService.enqueue` for the first non-resume request, through a slot the activity sets in `onCreate` and clears in `onStop`. SEC-4 stays the manifest declaration. | **FIXED + DEVICE VERIFIED (L4)** — no prompt at launch; the dialog appeared at the first delete; a denial still let the delete finish |
 
 ## Security
 

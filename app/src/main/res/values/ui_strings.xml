@@ -131,6 +131,7 @@
     <string name="ui_bg_color">لون الخلفية</string>
     <string name="ui_text_color">لون الخط</string>
     <string name="ui_reset_style">إعادة الضبط</string>
+    <string name="ui_color_contrast">هذا اللون قريب جدًا من لون الخلفية، لذلك لم يُطبَّق. اختر لونًا أكثر تباينًا.</string>
     <string name="ui_font_family">نوع الخط</string>
     <string name="ui_font_default">افتراضي</string>
     <string name="ui_font_serif">Serif</string>
@@ -199,8 +200,6 @@
     <string name="ui_theme_system">حسب النظام</string>
     <string name="ui_theme_light">فاتح</string>
     <string name="ui_theme_dark">داكن</string>
-    <string name="ui_dynamic_color">ألوان ديناميكية</string>
-    <string name="ui_dynamic_color_desc">تستمدّ الألوان من خلفية الهاتف (أندرويد 12+)</string>
     <string name="ui_settings_save_failed_title">تعذّر حفظ الإعدادات على القرص</string>
     <string name="ui_settings_save_failed_desc">تعديلاتك محفوظة في الجلسة الحالية وتُعاد المحاولة تلقائياً؛ قد تضيع إن أُغلق التطبيق قبل نجاح الحفظ.</string>
     <string name="ui_settings_save_retry">إعادة المحاولة</string>
@@ -247,4 +246,8 @@
     <string name="incoming_confirm_title">استيراد ملفات كبيرة؟</string>
     <string name="incoming_confirm_message">يطلب تطبيق آخر استيراد ما مجموعه %1$d ميغابايت إلى مساحة التخزين المؤقت للتطبيق. هل تريد المتابعة؟</string>
     <string name="incoming_confirm_accept">استيراد</string>
+    <string name="ui_clear_search">مسح البحث</string>
+    <string name="ui_recovery_later">لاحقًا</string>
+    <string name="ui_image_load_failed">تعذّر عرض هذه الصورة</string>
+    <string name="ui_font_delete_body">سيُزال هذا الخط المستورد من التطبيق.</string>
 </resources>

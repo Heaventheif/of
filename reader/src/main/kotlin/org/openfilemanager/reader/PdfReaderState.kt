@@ -158,12 +158,14 @@ class PdfReaderState(
         val activeLoadGen = ++loadGeneration
         scope.launch {
             e.scanSizes { snapshot ->
-                // The callback marshals to Main and re-validates the scan job's
-                // liveness AND the load generation before mutating `aspects`:
-                // a stale snapshot after a new load() must not apply.
-                scope.launch(AppDispatchers.main) {
-                    val job = scanJob
-                    if (job == null || !job.isActive || activeLoadGen != loadGeneration) return@launch
+                // The callback marshals to Main and re-validates the load
+                // generation before mutating `aspects`. withContext - not
+                // launch - so the delivery completes BEFORE the scan job can
+                // finish: a fast scan must never lose its last update to the
+                // job's own completion (which is what the old fire-and-forget
+                // launch raced against).
+                withContext(AppDispatchers.main) {
+                    if (activeLoadGen != loadGeneration) return@withContext
                     val anchorPage = listState.firstVisibleItemIndex
                     val oldH = (pageHeightPx(anchorPage) + GAP_PX).coerceAtLeast(1)
                     val anchorFrac = (listState.firstVisibleItemScrollOffset.toFloat() / oldH).coerceIn(0f, 1f)
@@ -331,13 +333,16 @@ class PdfReaderState(
             if (idx == null) { searching = false; searchOutcome = PdfSearchOutcome.UNREADABLE; return@launch }
             val outcome = try {
                 idx.search(q) { found, done ->
-                    // The search callback runs on the IO dispatcher; Compose state
+                    // The callback runs on the IO dispatcher; Compose state
                     // must only be mutated on the main thread, and only while
-                    // THIS search is still the active one.
-                    scope.launch(AppDispatchers.main) {
-                        val job = searchJob
-                        if (job == null || !job.isActive || activeSearchGen != searchGeneration || query != q) {
-                            return@launch
+                    // THIS search is still the active one. withContext - not
+                    // launch - so a fast (e.g. one-page) search delivers its
+                    // hits BEFORE the search job completes; the old
+                    // fire-and-forget launch lost that race and never showed
+                    // the hits.
+                    withContext(AppDispatchers.main) {
+                        if (activeSearchGen != searchGeneration || query != q) {
+                            return@withContext
                         }
                         val first = hits.isEmpty() && found.isNotEmpty()
                         hits = found

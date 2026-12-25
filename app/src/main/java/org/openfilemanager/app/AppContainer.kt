@@ -43,6 +43,15 @@ class AppContainer(appContext: Context) {
 
     val processScope: CoroutineScope get() = containerScope
 
+    /**
+     * Set by the started OfmActivity. File operations call it once, before their
+     * first non-resume enqueue, so the Android 13+ notification prompt appears
+     * when a file operation starts rather than at launch. Null while no
+     * activity is started.
+     */
+    @Volatile
+    var requestNotificationPermission: (() -> Unit)? = null
+
     val settings: AppSettings by lazy { AppSettings.get(appContext) }
 
     val opsCenter: OpsCenter by lazy {

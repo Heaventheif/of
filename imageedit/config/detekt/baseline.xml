@@ -46,7 +46,6 @@
     <ID>FunctionNaming:PanelPrimitives.kt$@Composable fun EditorToolPanel( vm: ImageEditorViewModel, state: EditorUiState )</ID>
     <ID>FunctionNaming:PanelPrimitives.kt$@Composable fun PanelColumn(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -&gt; Unit)</ID>
     <ID>FunctionNaming:PanelPrimitives.kt$@Composable fun PanelLabel(text: String)</ID>
-    <ID>FunctionNaming:PanelPrimitives.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun LabeledSlider( label: String, value: Float, range: ClosedFloatingPointRange&lt;Float&gt;, steps: Int = 0, onCommit: (Float, Boolean) -&gt; Unit )</ID>
     <ID>FunctionNaming:RotateToolPanel.kt$@Composable internal fun RotateToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
     <ID>FunctionNaming:ShapesToolPanel.kt$@Composable internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState)</ID>
     <ID>FunctionNaming:ShapesToolPanel.kt$@Composable private fun ShapeIcon(kind: ShapeKind, tint: Color, modifier: Modifier = Modifier.size(28.dp))</ID>
@@ -323,7 +322,6 @@
     <ID>MaxLineLength:EditorSessionTypes.kt$internal</ID>
     <ID>MaxLineLength:ImageEditorScreen.kt$ToolbarItem(EditorTool.ROTATE, Icons.AutoMirrored.Outlined.RotateRight, R.string.ie_tool_rotate, R.string.ie_short_rotate)</ID>
     <ID>MaxLineLength:ImageEditorScreen.kt$confirm = DialogAction(stringResource(R.string.ie_discard), { showDiscard = false; vm.discardDraft(); onBack() }, destructive = true)</ID>
-    <ID>MaxLineLength:ImageEditorScreen.kt$tint = if (compareToggle) MaterialTheme.colorScheme.primary else androidx.compose.material3.LocalContentColor.current</ID>
     <ID>MaxLineLength:ImageEditorViewModel.kt$ImageEditorViewModel$_events.trySend(EditorEvent.Message(if (missing == 0) R.string.ie_draft_restored else R.string.ie_draft_partial))</ID>
     <ID>MaxLineLength:ImageEditorViewModel.kt$ImageEditorViewModel$val bmp = if (src.isFile) ImageDecoder.decodeOverlay(app, android.net.Uri.fromFile(src).toString()) else null</ID>
     <ID>MaxLineLength:ImageRenderer.kt$ImageRenderer$canvas.drawPath(framePath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (st.backgroundColor ?: 0xFFFFFFFF).toInt() })</ID>

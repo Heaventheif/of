@@ -2,11 +2,13 @@
 
 package org.openfilemanager.imageedit.ui
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
 import android.graphics.RectF
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -15,11 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,12 +32,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import org.openfilemanager.imageedit.R
-import org.openfilemanager.imageedit.ImageEditorViewModel
 import org.openfilemanager.imageedit.EditorUiState
+import org.openfilemanager.imageedit.ImageEditorViewModel
+import org.openfilemanager.imageedit.R
+import org.openfilemanager.imageedit.engine.ShapeRenderer
 import org.openfilemanager.imageedit.model.EditLayer
 import org.openfilemanager.imageedit.model.ShapeKind
-import org.openfilemanager.imageedit.engine.ShapeRenderer
+import org.openfilemanager.ui.components.OfmChip
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.components.OfmTextField
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
 
 private val SHAPE_ORDER = listOf(
     ShapeKind.LINE, ShapeKind.ARROW, ShapeKind.DOUBLE_ARROW, ShapeKind.BLOCK_ARROW,
@@ -92,8 +94,12 @@ private fun ShapeIcon(kind: ShapeKind, tint: Color, modifier: Modifier = Modifie
                 val ang = kotlin.math.atan2(y2 - y1, x2 - x1)
                 val len = w * 0.26f
                 val sp = Math.toRadians(28.0)
-                nc.drawLine(x2, y2, x2 - len * kotlin.math.cos(ang - sp).toFloat(), y2 - len * kotlin.math.sin(ang - sp).toFloat(), paint)
-                nc.drawLine(x2, y2, x2 - len * kotlin.math.cos(ang + sp).toFloat(), y2 - len * kotlin.math.sin(ang + sp).toFloat(), paint)
+                val dxMinus = (len * kotlin.math.cos(ang - sp)).toFloat()
+                val dyMinus = (len * kotlin.math.sin(ang - sp)).toFloat()
+                val dxPlus = (len * kotlin.math.cos(ang + sp)).toFloat()
+                val dyPlus = (len * kotlin.math.sin(ang + sp)).toFloat()
+                nc.drawLine(x2, y2, x2 - dxMinus, y2 - dyMinus, paint)
+                nc.drawLine(x2, y2, x2 - dxPlus, y2 - dyPlus, paint)
             }
             when (kind) {
                 ShapeKind.LINE -> nc.drawLine(pad, h - pad, w - pad, pad, paint)
@@ -126,7 +132,8 @@ private fun ShapeIcon(kind: ShapeKind, tint: Color, modifier: Modifier = Modifie
 @Composable
 internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState) {
     val sel = state.selected as? EditLayer.Shape
-    var bubbleText by remember(sel?.id) { mutableStateOf(sel?.bubbleText ?: "") }
+    // Keyed on the layer's text too, so undo and redo refresh the field.
+    var bubbleText by remember(sel?.id, sel?.bubbleText) { mutableStateOf(sel?.bubbleText ?: "") }
     val activeKind = sel?.kind ?: state.shapeKind
     val activeStroke = sel?.strokeColor ?: state.shapeStrokeColor
     val activeFill = if (sel != null) sel.fillColor else state.shapeFillColor
@@ -135,25 +142,31 @@ internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState) {
     PanelColumn {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             SHAPE_ORDER.forEach { kind ->
                 val chosen = activeKind == kind
-                val tint = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val tint = if (chosen) OfmTheme.colors.accent else OfmTheme.colors.textSecondary
                 val desc = stringResource(shapeLabel(kind))
                 Box(
                     Modifier
                         .size(48.dp)
                         .background(
-                            if (chosen) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                            RoundedCornerShape(12.dp)
+                            if (chosen) OfmTheme.colors.accentContainer else Color.Transparent,
+                            OfmTheme.shapes.lg
                         )
                         .border(
-                            BorderStroke(1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                            RoundedCornerShape(12.dp)
+                            BorderStroke(
+                                1.dp,
+                                if (chosen) OfmTheme.colors.accent else OfmTheme.colors.borderDecorative
+                            ),
+                            OfmTheme.shapes.lg
                         )
-                        .semantics { contentDescription = desc }
-                        .clickable {
+                        .semantics {
+                            contentDescription = desc
+                            selected = chosen
+                        }
+                        .clickable(role = Role.Button) {
                             vm.setShapeSettings(kind = kind)
                             if (sel != null) vm.updateSelectedShape { it.copy(kind = kind) }
                         },
@@ -167,7 +180,7 @@ internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState) {
             if (sel != null) vm.updateSelectedShape { it.copy(strokeColor = c) }
         }
         if (!activeKind.isLinear) {
-            FilterChip(
+            OfmChip(role = Role.Checkbox,
                 selected = activeFill != null,
                 onClick = {
                     if (activeFill == null) {
@@ -178,7 +191,7 @@ internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState) {
                         if (sel != null) vm.updateSelectedShape { it.copy(fillColor = null) }
                     }
                 },
-                label = { Text(stringResource(R.string.ie_shape_fill)) }
+                label = { OfmText(stringResource(R.string.ie_shape_fill)) }
             )
             if (activeFill != null) {
                 EditorColorRow(activeFill) { c ->
@@ -188,10 +201,10 @@ internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState) {
             }
         }
         val activeOutline = if (sel != null) sel.outlineColor else state.shapeOutlineColor
-        FilterChip(
+        OfmChip(role = Role.Checkbox,
             selected = activeOutline != null,
             onClick = { vm.setShapeOutline(if (activeOutline == null) 0xFFFFFFFF else null) },
-            label = { Text(stringResource(R.string.ie_shape_outline)) }
+            label = { OfmText(stringResource(R.string.ie_shape_outline)) }
         )
         if (activeOutline != null) EditorColorRow(activeOutline) { c -> vm.setShapeOutline(c) }
         LabeledSlider(stringResource(R.string.ie_shape_width), activeWidth, 2f..40f) { v, done ->
@@ -204,14 +217,15 @@ internal fun ShapesToolPanel(vm: ImageEditorViewModel, state: EditorUiState) {
         }
         if (sel != null) {
             if (sel.kind == ShapeKind.BUBBLE) {
-                OutlinedTextField(
+                OfmTextField(
                     value = bubbleText,
                     onValueChange = { v ->
                         bubbleText = v
                         vm.updateSelectedShape { it.copy(bubbleText = v) }
                     },
-                    label = { Text(stringResource(R.string.ie_bubble_text)) },
+                    label = stringResource(R.string.ie_bubble_text),
                     modifier = Modifier.fillMaxWidth(),
+                    singleLine = false,
                     maxLines = 2
                 )
             }

@@ -8,31 +8,47 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.openfilemanager.ui.components.OfmButton
+import org.openfilemanager.ui.components.OfmIcon
+import org.openfilemanager.ui.components.OfmText
+import org.openfilemanager.ui.theme.OfmTheme
+import org.openfilemanager.ui.theme.Spacing
 
+@Suppress("LongParameterList")
 @Composable
-fun EmptyState(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+fun EmptyState(
+    icon: ImageVector,
+    text: String,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
     Column(
-        modifier.padding(32.dp),
+        modifier.padding(Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Box(
-            Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+            Modifier.size(76.dp).background(OfmTheme.colors.surfaceRaised, OfmTheme.shapes.xl),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(34.dp))
+            OfmIcon(icon, null, tint = OfmTheme.colors.accent, size = 34.dp)
         }
-        Spacer(Modifier.height(16.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(Spacing.lg))
+        if (title != null) {
+            OfmText(title, style = OfmTheme.typography.sectionTitle, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(Spacing.xs))
+        }
+        OfmText(text, style = OfmTheme.typography.body, color = OfmTheme.colors.textSecondary, textAlign = TextAlign.Center)
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(Spacing.lg))
+            OfmButton(actionLabel, onAction)
+        }
     }
 }

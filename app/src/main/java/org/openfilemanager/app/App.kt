@@ -60,9 +60,9 @@ class App : Application() {
         if (level < TRIM_MEMORY_RUNNING_LOW_LEGACY) return
         runCatching { Coil.imageLoader(this).memoryCache?.trimMemory(level) }
         org.openfilemanager.imageedit.engine.CutEngine.trimMemory()
-        // NOTE: PdfEngine.trimMemory() is an instance method on the active
-        // reader engine (no static registry exists yet); wiring it needs a
-        // weak-reference holder — recorded as DEV-2 in ISSUES.md.
+        // Reader page caches: weak live-engine registry, so open readers
+        // release their bitmaps under memory pressure (M16, ex-DEV-2).
+        runCatching { org.openfilemanager.reader.PdfEngine.trimAllMemory() }
     }
 
     private companion object {

@@ -2,8 +2,8 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:PdfReaderState.kt$PdfReaderState$job == null || !job.isActive || searchGeneration != resultsGeneration || query != q</ID>
-    <ID>CyclomaticComplexMethod:DocxReaderScreen.kt$@Composable @Suppress("BidiSpoofing") fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
+    <ID>ComplexCondition:PdfReaderState.kt$PdfReaderState$job == null || !job.isActive || activeSearchGen != searchGeneration || query != q</ID>
+    <ID>CyclomaticComplexMethod:DocxReaderScreen.kt$@Composable @Suppress("BidiSpoofing") fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:DocxReaderState.kt$DocxReaderState$suspend fun load(systemDark: Boolean)</ID>
     <ID>CyclomaticComplexMethod:PdfReaderScreen.kt$@Composable private fun PdfPages(state: PdfReaderState)</ID>
     <ID>CyclomaticComplexMethod:PdfReaderScreen.kt$@OptIn(FlowPreview::class) @Composable @Suppress("BidiSpoofing") fun PdfReaderScreen(path: String, store: ReaderStore, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
@@ -11,29 +11,29 @@
     <ID>CyclomaticComplexMethod:PdfTextIndex.kt$PdfTextIndex$suspend fun search(query: String, onUpdate: (hits: List&lt;PdfHit&gt;, scanned: Int) -&gt; Unit): PdfSearchOutcome</ID>
     <ID>CyclomaticComplexMethod:PptxReaderScreen.kt$@Composable fun PptxReaderScreen(path: String, readerStore: ReaderStore, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
     <ID>FunctionNaming:DocumentReaderScreen.kt$@Composable fun DocumentReaderScreen( path: String, readerStore: ReaderStore, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit )</ID>
-    <ID>FunctionNaming:DocxReaderScreen.kt$@Composable @Suppress("BidiSpoofing") fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:DocxReaderScreen.kt$@Composable @Suppress("BidiSpoofing") fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
     <ID>FunctionNaming:DocxReaderScreen.kt$@SuppressLint("SetJavaScriptEnabled") @Composable private fun DocxWebView(state: DocxReaderState, dark: Boolean)</ID>
-    <ID>FunctionNaming:LegacyDocScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LegacyDocScreen(path: String, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:LegacyDocScreen.kt$@Composable fun LegacyDocScreen(path: String, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
     <ID>FunctionNaming:PdfReaderScreen.kt$@Composable private fun PdfPage(state: PdfReaderState, index: Int, renderWidth: Int, dark: Boolean)</ID>
     <ID>FunctionNaming:PdfReaderScreen.kt$@Composable private fun PdfPages(state: PdfReaderState)</ID>
-    <ID>FunctionNaming:PdfReaderScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun PdfTextSheet(sel: PdfSelection, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:PdfReaderScreen.kt$@Composable private fun PdfTextSheet(sel: PdfSelection, onDismiss: () -&gt; Unit)</ID>
     <ID>FunctionNaming:PdfReaderScreen.kt$@OptIn(FlowPreview::class) @Composable @Suppress("BidiSpoofing") fun PdfReaderScreen(path: String, store: ReaderStore, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
     <ID>FunctionNaming:PptxReaderScreen.kt$@Composable fun PptxReaderScreen(path: String, readerStore: ReaderStore, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
     <ID>FunctionNaming:PptxReaderScreen.kt$@Composable private fun ParagraphRow(text: String, level: Int, bullet: Boolean, scale: Float)</ID>
     <ID>FunctionNaming:PptxReaderScreen.kt$@Composable private fun SlideTable(table: SlideBlock.Table, scale: Float)</ID>
     <ID>FunctionNaming:PptxReaderScreen.kt$@OptIn(ExperimentalFoundationApi::class) @Composable private fun SlideCard( slide: Slide, index: Int, count: Int, scale: Float, onClick: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:ReaderChrome.kt$@Composable fun BookmarksSheet( bookmarks: List&lt;Bookmark&gt;, subtitle: (Bookmark) -&gt; String, onPick: (Bookmark) -&gt; Unit, onRename: (Bookmark, String) -&gt; Unit, onDelete: (Bookmark) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
     <ID>FunctionNaming:ReaderChrome.kt$@Composable fun NumberDialog( title: String, hint: String, invalidMessage: String, initial: Int, min: Int, max: Int, onConfirm: (Int) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
     <ID>FunctionNaming:ReaderChrome.kt$@Composable fun ReaderBottomBar( locationLabel: String, progress: Float, bookmarked: Boolean, onGoTo: () -&gt; Unit, onToggleBookmark: () -&gt; Unit, onBookmarks: () -&gt; Unit, onSettings: () -&gt; Unit )</ID>
     <ID>FunctionNaming:ReaderChrome.kt$@Composable fun ReaderErrorState(message: String, onOpenExternal: (() -&gt; Unit)?, onRetry: (() -&gt; Unit)?, onBack: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:ReaderChrome.kt$@Composable fun ReaderScaffold( title: String, onBack: () -&gt; Unit, onSearch: () -&gt; Unit, onToc: (() -&gt; Unit)?, onMore: () -&gt; Unit, searchStrip: (@Composable () -&gt; Unit)?, bottomBar: @Composable () -&gt; Unit, content: @Composable (PaddingValues) -&gt; Unit )</ID>
     <ID>FunctionNaming:ReaderChrome.kt$@Composable fun ReaderSearchStrip( query: String, onQuery: (String) -&gt; Unit, countLabel: String, message: String?, hasResults: Boolean, onPrev: () -&gt; Unit, onNext: () -&gt; Unit, onClose: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:ReaderChrome.kt$@Composable fun ReaderSettingsSheet(onDismiss: () -&gt; Unit, content: @Composable () -&gt; Unit)</ID>
+    <ID>FunctionNaming:ReaderChrome.kt$@Composable fun TableOfContentsSheet(entries: List&lt;TocEntry&gt;, onPick: (TocEntry) -&gt; Unit, onDismiss: () -&gt; Unit)</ID>
     <ID>FunctionNaming:ReaderChrome.kt$@Composable fun TextInputDialog( title: String, label: String, initial: String, confirmLabel: String, onConfirm: (String) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
     <ID>FunctionNaming:ReaderChrome.kt$@Composable fun ThemeChips(selected: ReaderTheme, onSelect: (ReaderTheme) -&gt; Unit)</ID>
-    <ID>FunctionNaming:ReaderChrome.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun BookmarksSheet( bookmarks: List&lt;Bookmark&gt;, subtitle: (Bookmark) -&gt; String, onPick: (Bookmark) -&gt; Unit, onRename: (Bookmark, String) -&gt; Unit, onDelete: (Bookmark) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
-    <ID>FunctionNaming:ReaderChrome.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ReaderScaffold( title: String, onBack: () -&gt; Unit, onSearch: () -&gt; Unit, onToc: (() -&gt; Unit)?, onMore: () -&gt; Unit, searchStrip: (@Composable () -&gt; Unit)?, bottomBar: @Composable () -&gt; Unit, content: @Composable (PaddingValues) -&gt; Unit )</ID>
-    <ID>FunctionNaming:ReaderChrome.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ReaderSettingsSheet(onDismiss: () -&gt; Unit, content: @Composable () -&gt; Unit)</ID>
-    <ID>FunctionNaming:ReaderChrome.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun TableOfContentsSheet(entries: List&lt;TocEntry&gt;, onPick: (TocEntry) -&gt; Unit, onDismiss: () -&gt; Unit)</ID>
     <ID>InstanceOfCheckForException:PdfReaderState.kt$PdfReaderState$t is kotlinx.coroutines.CancellationException</ID>
-    <ID>LongMethod:DocxReaderScreen.kt$@Composable @Suppress("BidiSpoofing") fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:DocxReaderScreen.kt$@Composable @Suppress("BidiSpoofing") fun DocxReaderScreen(path: String, store: ReaderStore, openWithSystem: (Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:PdfReaderScreen.kt$@Composable private fun PdfPages(state: PdfReaderState)</ID>
     <ID>LongMethod:PdfReaderScreen.kt$@OptIn(FlowPreview::class) @Composable @Suppress("BidiSpoofing") fun PdfReaderScreen(path: String, store: ReaderStore, openWithSystem: (android.content.Context, String) -&gt; Boolean, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:PdfReaderState.kt$PdfReaderState$suspend fun load()</ID>
@@ -97,11 +97,11 @@
     <ID>MagicNumber:ReaderChrome.kt$7</ID>
     <ID>MatchingDeclarationName:ReaderChrome.kt$TocEntry</ID>
     <ID>MaxLineLength:DocxReaderScreen.kt$&lt;no name provided&gt;$override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse</ID>
-    <ID>MaxLineLength:DocxReaderScreen.kt$IconButton({ state.setFontSize(state.prefs.docxFontPx + 1) }) { Icon(Icons.Outlined.Add, stringResource(R.string.rd_zoom_in)) }</ID>
-    <ID>MaxLineLength:DocxReaderScreen.kt$IconButton({ state.setFontSize(state.prefs.docxFontPx - 1) }) { Icon(Icons.Outlined.Remove, stringResource(R.string.rd_zoom_out)) }</ID>
+    <ID>MaxLineLength:DocxReaderScreen.kt$OfmIconButton({ state.setFontSize(state.prefs.docxFontPx + 1) }) { OfmIcon(Icons.Outlined.Add, stringResource(R.string.rd_zoom_in)) }</ID>
+    <ID>MaxLineLength:DocxReaderScreen.kt$OfmIconButton({ state.setFontSize(state.prefs.docxFontPx - 1) }) { OfmIcon(Icons.Outlined.Remove, stringResource(R.string.rd_zoom_out)) }</ID>
+    <ID>MaxLineLength:DocxReaderScreen.kt$OfmText("⁦${state.prefs.docxFontPx}⁩", style = OfmTheme.typography.itemTitle, modifier = Modifier.width(36.dp), textAlign = TextAlign.Center)</ID>
+    <ID>MaxLineLength:DocxReaderScreen.kt$OfmText(stringResource(R.string.rd_text_size), style = OfmTheme.typography.label, modifier = Modifier.padding(top = 16.dp))</ID>
     <ID>MaxLineLength:DocxReaderScreen.kt$SheetAction(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(UiR.string.ui_open_with)) { openWithSystem(ctx, path) }</ID>
-    <ID>MaxLineLength:DocxReaderScreen.kt$Text("⁦${state.prefs.docxFontPx}⁩", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp), textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:DocxReaderScreen.kt$Text(stringResource(R.string.rd_text_size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 16.dp))</ID>
     <ID>MaxLineLength:DocxReaderScreen.kt$fun</ID>
     <ID>MaxLineLength:DocxReaderScreen.kt$if (ready) SheetAction(Icons.Outlined.Bookmarks, stringResource(R.string.rd_bookmarks)) { showBookmarks = true } else null</ID>
     <ID>MaxLineLength:DocxReaderScreen.kt$if (ready) SheetAction(Icons.Outlined.Tune, stringResource(R.string.rd_reader_settings)) { showSettings = true } else null</ID>
@@ -114,18 +114,17 @@
     <ID>MaxLineLength:DocxReaderState.kt$DocxReaderState$val (exists, readable, length) = withContext(AppDispatchers.io) { Triple(file.exists(), file.canRead(), file.length()) }</ID>
     <ID>MaxLineLength:DocxReaderState.kt$DocxReaderState.Bridge$@JavascriptInterface fun onLink(json: String)</ID>
     <ID>MaxLineLength:DocxReaderState.kt$DocxReaderState.Companion$private const val CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self'"</ID>
-    <ID>MaxLineLength:LegacyDocScreen.kt$actions = { IconButton({ openWithSystem(ctx, path) }) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(UiR.string.ui_open_with)) } }</ID>
-    <ID>MaxLineLength:LegacyDocScreen.kt$navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(UiR.string.ui_back)) } }</ID>
-    <ID>MaxLineLength:LegacyDocScreen.kt$title = { Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) }</ID>
+    <ID>MaxLineLength:LegacyDocScreen.kt$actions = { OfmIconButton({ openWithSystem(ctx, path) }) { OfmIcon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(UiR.string.ui_open_with)) } }</ID>
+    <ID>MaxLineLength:LegacyDocScreen.kt$navigationIcon = { OfmIconButton(onBack) { OfmIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(UiR.string.ui_back)) } }</ID>
     <ID>MaxLineLength:PdfEngine.kt$PdfEngine$runCatching { renderer.openPage(i).use { it.width.toFloat() / it.height.toFloat() } }.getOrDefault(DEFAULT_ASPECT)</ID>
-    <ID>MaxLineLength:PdfReaderScreen.kt$IconButton({ state.zoomBy(1f / 1.25f) }) { Icon(Icons.Outlined.Remove, stringResource(R.string.rd_zoom_out)) }</ID>
     <ID>MaxLineLength:PdfReaderScreen.kt$LazyColumn</ID>
-    <ID>MaxLineLength:PdfReaderScreen.kt$ModalBottomSheet</ID>
+    <ID>MaxLineLength:PdfReaderScreen.kt$OfmIconButton({ state.zoomBy(1.25f) }) { OfmIcon(Icons.Outlined.Add, stringResource(R.string.rd_zoom_in)) }</ID>
+    <ID>MaxLineLength:PdfReaderScreen.kt$OfmIconButton({ state.zoomBy(1f / 1.25f) }) { OfmIcon(Icons.Outlined.Remove, stringResource(R.string.rd_zoom_out)) }</ID>
+    <ID>MaxLineLength:PdfReaderScreen.kt$OfmText(stringResource(R.string.rd_select_hint), style = OfmTheme.typography.supporting, color = OfmTheme.colors.textSecondary)</ID>
+    <ID>MaxLineLength:PdfReaderScreen.kt$OfmText(stringResource(R.string.rd_select_title, sel.page + 1), style = OfmTheme.typography.itemTitle, modifier = Modifier.padding(vertical = 8.dp))</ID>
     <ID>MaxLineLength:PdfReaderScreen.kt$SheetAction(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(UiR.string.ui_open_with)) { openWithSystem(ctx, path) }</ID>
-    <ID>MaxLineLength:PdfReaderScreen.kt$Text(stringResource(R.string.rd_select_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PdfReaderScreen.kt$Text(stringResource(R.string.rd_select_title, sel.page + 1), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))</ID>
     <ID>MaxLineLength:PdfReaderScreen.kt$fun</ID>
-    <ID>MaxLineLength:PdfReaderScreen.kt$if (hasLine) TextButton({ copy(sel.text.substring(sel.hlStart, sel.hlEnd).trim()) }) { Text(stringResource(R.string.rd_copy_line)) }</ID>
+    <ID>MaxLineLength:PdfReaderScreen.kt$if (hasLine) OfmTextButton({ copy(sel.text.substring(sel.hlStart, sel.hlEnd).trim()) }) { OfmText(stringResource(R.string.rd_copy_line)) }</ID>
     <ID>MaxLineLength:PdfReaderScreen.kt$if (ready) SheetAction(Icons.Outlined.Bookmarks, stringResource(R.string.rd_bookmarks)) { showBookmarks = true } else null</ID>
     <ID>MaxLineLength:PdfReaderScreen.kt$if (ready) SheetAction(Icons.Outlined.ContentCopy, stringResource(R.string.rd_select_text)) { state.selectAt(page, null) } else null</ID>
     <ID>MaxLineLength:PdfReaderScreen.kt$if (ready) SheetAction(Icons.Outlined.Tune, stringResource(R.string.rd_reader_settings)) { showSettings = true } else null</ID>
@@ -135,7 +134,6 @@
     <ID>MaxLineLength:PdfReaderScreen.kt$val page by remember(state) { derivedStateOf { if (state.status == ReaderStatus.Ready &amp;&amp; state.restored) state.currentPage() else 0 } }</ID>
     <ID>MaxLineLength:PdfReaderState.kt$PdfReaderState$val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { y &gt;= it.offset &amp;&amp; y &lt; it.offset + it.size } ?: return null</ID>
     <ID>MaxLineLength:PdfReaderState.kt$ReaderStatus$Error : ReaderStatus</ID>
-    <ID>MaxLineLength:PptxReaderScreen.kt$Text(text, style = MaterialTheme.typography.bodyLarge, fontSize = (15 * scale).sp, modifier = Modifier.weight(1f))</ID>
     <ID>MaxLineLength:PptxReaderScreen.kt$clipboard.setClipEntry(ClipEntry(android.content.ClipData.newPlainText("pptx", slide.searchText.trim())))</ID>
     <ID>MaxLineLength:PptxReaderScreen.kt$e.message?.startsWith("central directory exceeds") == true -&gt; R.string.archive_err_central_directory_too_large</ID>
     <ID>MaxLineLength:PptxReaderScreen.kt$fun</ID>
@@ -144,23 +142,19 @@
     <ID>MaxLineLength:PptxReaderScreen.kt$message = if (query.isNotBlank() &amp;&amp; matches.isEmpty()) stringResource(R.string.rd_search_none) else null</ID>
     <ID>MaxLineLength:PptxReaderScreen.kt$val current by remember(deck) { derivedStateOf { (list.firstVisibleItemIndex - 1).coerceIn(0, (slides.size - 1).coerceAtLeast(0)) } }</ID>
     <ID>MaxLineLength:ReaderChrome.kt$.</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(UiR.string.ui_back)) }</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$IconButton(onNext, enabled = hasResults) { Icon(Icons.Outlined.KeyboardArrowDown, stringResource(UiR.string.ui_next_match)) }</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$IconButton(onPrev, enabled = hasResults) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(UiR.string.ui_prev_match)) }</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$IconButton({ onDelete(b) }) { Icon(Icons.Outlined.Delete, stringResource(UiR.string.ui_delete), tint = MaterialTheme.colorScheme.error) }</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$IconButton({ renaming = b }) { Icon(Icons.Outlined.Edit, stringResource(R.string.rd_bookmark_rename)) }</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$ModalBottomSheet</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$Text(BidiText.wrap(b.title), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$Text(locationLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, textAlign = androidx.compose.ui.text.style.TextAlign.Center)</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$Text(stringResource(R.string.rd_reader_settings), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$Text(subtitle(b), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$androidx.compose.material3.FilterChip(selected = selected == t, onClick = { onSelect(t) }, label = { Text(stringResource(label)) })</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$if (onToc != null) IconButton(onToc) { Icon(Icons.AutoMirrored.Outlined.Toc, stringResource(R.string.rd_toc)) }</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$message</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$style = if (e.level == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$tint = if (bookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant</ID>
-    <ID>MaxLineLength:ReaderChrome.kt$title = { Text(BidiText.wrap(title), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) }</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmIconButton(onBack) { OfmIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(UiR.string.ui_back)) }</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmIconButton(onNext, enabled = hasResults) { OfmIcon(Icons.Outlined.KeyboardArrowDown, stringResource(UiR.string.ui_next_match)) }</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmIconButton(onPrev, enabled = hasResults) { OfmIcon(Icons.Outlined.KeyboardArrowUp, stringResource(UiR.string.ui_prev_match)) }</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmIconButton({ onDelete(b) }) { OfmIcon(Icons.Outlined.Delete, stringResource(UiR.string.ui_delete), tint = OfmTheme.colors.danger) }</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmIconButton({ renaming = b }) { OfmIcon(Icons.Outlined.Edit, stringResource(R.string.rd_bookmark_rename)) }</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmText(BidiText.wrap(b.title), maxLines = 1, overflow = TextOverflow.Ellipsis, style = OfmTheme.typography.body)</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmText(locationLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmText(message, style = OfmTheme.typography.body, color = OfmTheme.colors.danger, textAlign = androidx.compose.ui.text.style.TextAlign.Center)</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmText(stringResource(R.string.rd_reader_settings), style = OfmTheme.typography.itemTitle, modifier = Modifier.padding(vertical = 8.dp))</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$OfmText(subtitle(b), style = OfmTheme.typography.body, color = OfmTheme.colors.textSecondary)</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$if (onOpenExternal != null) OfmTextButton(onOpenExternal) { OfmText(stringResource(UiR.string.ui_open_with)) }</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$if (onToc != null) OfmIconButton(onToc) { OfmIcon(Icons.AutoMirrored.Outlined.Toc, stringResource(R.string.rd_toc)) }</ID>
+    <ID>MaxLineLength:ReaderChrome.kt$org.openfilemanager.ui.components.OfmChip(selected = selected == t, onClick = { onSelect(t) }, label = { OfmText(stringResource(label)) })</ID>
     <ID>MaxLineLength:ReaderStore.kt$ReaderStore$Bookmark(o.getString("i"), o.optString("t"), format, o.getInt("a"), o.optDouble("f", 0.0).toFloat(), o.optLong("c"))</ID>
     <ID>MaxLineLength:ReaderStore.kt$ReaderStore$ReadingPosition(o.getInt("a"), o.optDouble("f", 0.0).toFloat(), o.optDouble("p", 0.0).toFloat(), o.optLong("t"))</ID>
     <ID>MaxLineLength:ReaderStore.kt$ReaderStore$arr.put(JSONObject().put("i", b.id).put("t", b.title).put("a", b.a).put("f", b.f.toDouble()).put("c", b.created))</ID>

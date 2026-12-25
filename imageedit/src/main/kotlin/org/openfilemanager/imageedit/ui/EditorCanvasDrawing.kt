@@ -2,32 +2,33 @@
 
 package org.openfilemanager.imageedit.ui
 
+import androidx.compose.ui.graphics.drawscope.clipPath
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.drawText
+import org.openfilemanager.core.imageedit.CropHandle
+import org.openfilemanager.core.imageedit.FloatRect
 import org.openfilemanager.imageedit.EditorUiState
 import org.openfilemanager.imageedit.LiveCut
 import org.openfilemanager.imageedit.model.CutBackdrop
 import org.openfilemanager.imageedit.model.CutMode
-import org.openfilemanager.core.imageedit.CropHandle
 import org.openfilemanager.imageedit.model.EditLayer
 import org.openfilemanager.imageedit.model.EditorTool
 import org.openfilemanager.imageedit.model.isInteractiveWith
-import org.openfilemanager.core.imageedit.FloatRect
+import org.openfilemanager.ui.theme.OfmContentColors
 import kotlin.math.roundToInt
 
 
@@ -41,7 +42,9 @@ private val checkerBrush: androidx.compose.ui.graphics.ShaderBrush by lazy {
     c.drawRect(0f, 0f, cell.toFloat(), cell.toFloat(), p)
     c.drawRect(cell.toFloat(), cell.toFloat(), cell * 2f, cell * 2f, p)
     androidx.compose.ui.graphics.ShaderBrush(
-        android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+        android.graphics.BitmapShader(
+            bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT
+        )
     )
 }
 
@@ -64,9 +67,9 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
     // so the new edge is easy to judge. Preview only: it is never exported.
     when (if (state.tool == EditorTool.CUT) state.cutBackdrop else CutBackdrop.CHECKER) {
         CutBackdrop.CHECKER -> drawRect(brush = checkerBrush, topLeft = origin, size = frameSize)
-        CutBackdrop.WHITE -> drawRect(Color.White, topLeft = origin, size = frameSize)
-        CutBackdrop.BLACK -> drawRect(Color.Black, topLeft = origin, size = frameSize)
-        CutBackdrop.RED -> drawRect(Color(0xFFB3261E), topLeft = origin, size = frameSize)
+        CutBackdrop.WHITE -> drawRect(OfmContentColors.OnMedia, topLeft = origin, size = frameSize)
+        CutBackdrop.BLACK -> drawRect(OfmContentColors.MediaBackground, topLeft = origin, size = frameSize)
+        CutBackdrop.RED -> drawRect(OfmContentColors.BackdropRed, topLeft = origin, size = frameSize)
     }
     drawImage(
         image = bmp.asImageBitmap(),
@@ -86,11 +89,11 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
             moveTo(screen[0].x, screen[0].y)
             for (i in 1 until screen.size) lineTo(screen[i].x, screen[i].y)
         }
-        drawPath(p, Color(0xFF00E5FF), style = Stroke(2.5f))
+        drawPath(p, OfmContentColors.Guide, style = Stroke(scaled(2.5f)))
         for (pt in screen) {
-            drawCircle(Color.Black.copy(alpha = 0.55f), radius = 9f, center = pt)
-            drawCircle(Color(0xFF00E5FF), radius = 6.5f, center = pt)
-            drawCircle(Color.White, radius = 2.5f, center = pt)
+            drawCircle(OfmContentColors.MediaBackground.copy(alpha = 0.55f), radius = scaled(9f), center = pt)
+            drawCircle(OfmContentColors.Guide, radius = scaled(6.5f), center = pt)
+            drawCircle(OfmContentColors.OnMedia, radius = scaled(2.5f), center = pt)
         }
     }
     // Closed shape waiting to be applied: draggable corners.
@@ -101,11 +104,11 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
             for (i in 1 until screen.size) lineTo(screen[i].x, screen[i].y)
             close()
         }
-        drawPath(p, Color(0xFF00E5FF), style = Stroke(2.5f))
+        drawPath(p, OfmContentColors.Guide, style = Stroke(scaled(2.5f)))
         for (pt in screen) {
-            drawCircle(Color.Black.copy(alpha = 0.55f), radius = 10f, center = pt)
-            drawCircle(Color(0xFF00E5FF), radius = 7f, center = pt)
-            drawCircle(Color.White, radius = 2.5f, center = pt)
+            drawCircle(OfmContentColors.MediaBackground.copy(alpha = 0.55f), radius = scaled(10f), center = pt)
+            drawCircle(OfmContentColors.Guide, radius = scaled(7f), center = pt)
+            drawCircle(OfmContentColors.OnMedia, radius = scaled(2.5f), center = pt)
         }
     }
 
@@ -127,14 +130,18 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
         val center = if (loupe.y - r * 2f > 8f) Offset(loupe.x, loupe.y - r * 1.4f)
         else Offset(loupe.x, loupe.y + r * 1.4f)
         val dstOffset = Offset(center.x - r, center.y - r)
-        drawImage(
-            image = bmp.asImageBitmap(),
-            srcOffset = IntOffset(sx, sy),
-            srcSize = IntSize(side, side),
-            dstOffset = IntOffset(dstOffset.x.toInt(), dstOffset.y.toInt()),
-            dstSize = IntSize(dst.width.toInt(), dst.height.toInt())
-        )
-        drawCircle(Color.White, radius = r, center = center, style = Stroke(2f))
+        val lens = Path().apply { addOval(Rect(center = center, radius = r)) }
+        clipPath(lens) {
+            drawImage(
+                image = bmp.asImageBitmap(),
+                srcOffset = IntOffset(sx, sy),
+                srcSize = IntSize(side, side),
+                dstOffset = IntOffset(dstOffset.x.toInt(), dstOffset.y.toInt()),
+                dstSize = IntSize(dst.width.toInt(), dst.height.toInt())
+            )
+        }
+        drawCrosshair(center)
+        drawCircle(OfmContentColors.OnMedia, radius = r, center = center, style = Stroke(scaled(2f)))
     }
 
     if (state.tool != EditorTool.CROP && state.tool != EditorTool.DRAW && state.tool != EditorTool.CUT) {
@@ -147,15 +154,23 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
                     for (i in 1 until 4) lineTo(corners[i].x, corners[i].y)
                     close()
                 }
-                drawPath(path, Color.White.copy(alpha = 0.95f), style = Stroke(2f))
+                drawPath(path, OfmContentColors.OnMedia.copy(alpha = 0.95f), style = Stroke(scaled(2f)))
                 for (c in corners) {
-                    drawCircle(Color.Black.copy(alpha = 0.55f), radius = 5.5f * density, center = c)
-                    drawCircle(Color.White, radius = 4.5f * density, center = c)
+                    drawCircle(
+                        OfmContentColors.MediaBackground.copy(alpha = 0.55f),
+                        radius = 5.5f * density,
+                        center = c
+                    )
+                    drawCircle(OfmContentColors.OnMedia, radius = 4.5f * density, center = c)
                 }
                 val topMid = Offset((corners[0].x + corners[1].x) / 2f, (corners[0].y + corners[1].y) / 2f)
-                drawLine(Color.White, topMid, rotHandle, strokeWidth = 2f)
-                drawCircle(Color.Black.copy(alpha = 0.55f), radius = 5.5f * density, center = rotHandle)
-                drawCircle(Color.White, radius = 4.5f * density, center = rotHandle)
+                drawLine(OfmContentColors.OnMedia, topMid, rotHandle, strokeWidth = scaled(2f))
+                drawCircle(
+                    OfmContentColors.MediaBackground.copy(alpha = 0.55f),
+                    radius = 5.5f * density,
+                    center = rotHandle
+                )
+                drawCircle(OfmContentColors.OnMedia, radius = 4.5f * density, center = rotHandle)
             }
         }
     }
@@ -167,7 +182,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
         val maxX = c.maxOf { it.x }.coerceIn(0f, size.width)
         val minY = c.minOf { it.y }.coerceIn(0f, size.height)
         val maxY = c.maxOf { it.y }.coerceIn(0f, size.height)
-        val scrim = Color.Black.copy(alpha = 0.55f)
+        val scrim = OfmContentColors.MediaBackground.copy(alpha = 0.55f)
         drawRect(scrim, topLeft = Offset(0f, 0f), size = Size(size.width, minY))
         drawRect(scrim, topLeft = Offset(0f, maxY), size = Size(size.width, size.height - maxY))
         drawRect(scrim, topLeft = Offset(0f, minY), size = Size(minX, maxY - minY))
@@ -178,16 +193,16 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
             for (i in 1 until 4) lineTo(c[i].x, c[i].y)
             close()
         }
-        drawPath(border, Color.White, style = Stroke(2.5f))
+        drawPath(border, OfmContentColors.OnMedia, style = Stroke(scaled(2.5f)))
 
         if (state.cropSession?.showGrid != false) {
             for (i in 1..2) {
                 val f1 = Offset(c[0].x + (c[1].x - c[0].x) * i / 3f, c[0].y + (c[1].y - c[0].y) * i / 3f)
                 val f2 = Offset(c[3].x + (c[2].x - c[3].x) * i / 3f, c[3].y + (c[2].y - c[3].y) * i / 3f)
-                drawLine(Color.White.copy(alpha = 0.6f), f1, f2, strokeWidth = 1.2f)
+                drawLine(OfmContentColors.OnMedia.copy(alpha = 0.6f), f1, f2, strokeWidth = scaled(1.2f))
                 val h1 = Offset(c[0].x + (c[3].x - c[0].x) * i / 3f, c[0].y + (c[3].y - c[0].y) * i / 3f)
                 val h2 = Offset(c[1].x + (c[2].x - c[1].x) * i / 3f, c[1].y + (c[2].y - c[1].y) * i / 3f)
-                drawLine(Color.White.copy(alpha = 0.6f), h1, h2, strokeWidth = 1.2f)
+                drawLine(OfmContentColors.OnMedia.copy(alpha = 0.6f), h1, h2, strokeWidth = scaled(1.2f))
             }
         }
 
@@ -198,11 +213,11 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
                 handle == CropHandle.BOTTOM_RIGHT || handle == CropHandle.BOTTOM_LEFT
             if (isCorner) {
                 drawRect(
-                    Color.Black.copy(alpha = 0.55f),
+                    OfmContentColors.MediaBackground.copy(alpha = 0.55f),
                     topLeft = Offset(p.x - d / 2f, p.y - d / 2f), size = Size(d, d)
                 )
                 drawRect(
-                    Color.White,
+                    OfmContentColors.OnMedia,
                     topLeft = Offset(p.x - d / 2f + 2f, p.y - d / 2f + 2f),
                     size = Size(d - 4f, d - 4f)
                 )
@@ -210,11 +225,11 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
                 val horizontal = handle == CropHandle.TOP || handle == CropHandle.BOTTOM
                 val (w, h) = if (horizontal) edgeLen to 4f else 4f to edgeLen
                 drawRect(
-                    Color.Black.copy(alpha = 0.55f),
+                    OfmContentColors.MediaBackground.copy(alpha = 0.55f),
                     topLeft = Offset(p.x - w / 2f, p.y - h / 2f), size = Size(w, h)
                 )
                 drawRect(
-                    Color.White,
+                    OfmContentColors.OnMedia,
                     topLeft = Offset(p.x - w / 2f + 1f, p.y - h / 2f + 1f),
                     size = Size(w - 2f, h - 2f)
                 )
@@ -227,9 +242,9 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
             val textResult = textMeasurer.measure(
                 label,
                 style = androidx.compose.ui.text.TextStyle(
-                    color = Color.White,
+                    color = OfmContentColors.OnMedia,
                     fontSize = 12.sp,
-                    background = Color.Black.copy(alpha = 0.6f)
+                    background = OfmContentColors.MediaBackground.copy(alpha = 0.6f)
                 )
             )
             val cxScreen = (minX + maxX) / 2f
@@ -242,10 +257,10 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEditorFrame(
     }
 }
 
-private val CutKeepColor = Color(0xFF00E5FF)
-private val CutEraseColor = Color(0xFFFF5252)
-private val CutRestoreColor = Color(0xFF00E676)
-private val CutMosaicColor = Color(0xFFFFB300)
+private val CutKeepColor = OfmContentColors.CutKeep
+private val CutEraseColor = OfmContentColors.CutErase
+private val CutRestoreColor = OfmContentColors.CutRestore
+private val CutMosaicColor = OfmContentColors.CutMosaic
 
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiveCutOverlay(
     g: EditorCanvasGeom,
@@ -275,8 +290,8 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiveCutOverlay
                 }
                 val head = screen.last()
                 drawCircle(color.copy(alpha = 0.18f), radius = radius, center = head)
-                drawCircle(color, radius = radius, center = head, style = Stroke(1.5f))
-                drawCircle(color, radius = 3f, center = head)
+                drawCircle(color, radius = radius, center = head, style = Stroke(scaled(1.5f)))
+                drawCircle(color, radius = scaled(3f), center = head)
             }
             CutMode.KEEP, CutMode.ERASE -> {
                 if (live.points.size < 2) return@clipRect
@@ -294,20 +309,42 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiveCutOverlay
                             addPath(path)
                             fillType = PathFillType.EvenOdd
                         }
-                        drawPath(outside, Color.Black.copy(alpha = 0.62f))
+                        drawPath(outside, OfmContentColors.MediaBackground.copy(alpha = 0.62f))
                     }
                 } else {
                     drawPath(path, CutEraseColor.copy(alpha = 0.45f))
                 }
-                drawPath(path, Color.Black.copy(alpha = 0.55f), style = Stroke(5f))
-                drawPath(path, accent, style = Stroke(2.5f))
-                drawCircle(Color.Black.copy(alpha = 0.55f), radius = 9f, center = screen[0])
-                drawCircle(accent, radius = 6.5f, center = screen[0])
-                drawCircle(Color.White, radius = 2.5f, center = screen[0])
+                drawPath(path, OfmContentColors.MediaBackground.copy(alpha = 0.55f), style = Stroke(scaled(5f)))
+                drawPath(path, accent, style = Stroke(scaled(2.5f)))
+                drawCircle(
+                    OfmContentColors.MediaBackground.copy(alpha = 0.55f),
+                    radius = scaled(9f),
+                    center = screen[0]
+                )
+                drawCircle(accent, radius = scaled(6.5f), center = screen[0])
+                drawCircle(OfmContentColors.OnMedia, radius = scaled(2.5f), center = screen[0])
                 val head = screen.last()
-                drawCircle(Color.White, radius = 5f, center = head)
+                drawCircle(OfmContentColors.OnMedia, radius = scaled(5f), center = head)
             }
             CutMode.WAND -> Unit
         }
+    }
+}
+
+private const val REFERENCE_DENSITY = 2.5f
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.scaled(px: Float): Float =
+    px * density / REFERENCE_DENSITY
+
+/** Dual-tone crosshair marking the exact pixel under the finger. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCrosshair(center: Offset) {
+    val arm = scaled(14f)
+    val strokes = listOf(
+        OfmContentColors.MediaBackground.copy(alpha = 0.7f) to scaled(5f),
+        OfmContentColors.OnMedia to scaled(2f)
+    )
+    for ((color, width) in strokes) {
+        drawLine(color, center - Offset(arm, 0f), center + Offset(arm, 0f), strokeWidth = width)
+        drawLine(color, center - Offset(0f, arm), center + Offset(0f, arm), strokeWidth = width)
     }
 }
